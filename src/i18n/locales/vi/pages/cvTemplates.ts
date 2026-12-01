@@ -1,11 +1,11 @@
 export const cvTemplates = {
   routeLabel: 'Mẫu CV',
   hero: {
-    inventoryLabel: '01 mẫu đang khả dụng · CV builder có xuất PDF',
+    inventoryLabel: '03 mẫu dựng sẵn · CV builder có xuất PDF',
     title: 'Tạo CV từ mẫu chuẩn tuyển dụng',
     description:
       'Chọn mẫu đang hỗ trợ trong builder, chỉnh nội dung theo hồ sơ của bạn và xuất PDF khi sẵn sàng ứng tuyển.',
-    primaryAction: 'Dùng mẫu Professional',
+    primaryAction: 'Bắt đầu với mẫu CV',
     secondaryAction: 'Xem danh sách mẫu',
   },
   stats: {
@@ -43,7 +43,7 @@ export const cvTemplates = {
     title: 'Flow hiện tại',
     items: [
       'Dữ liệu nhập trong builder được giữ khi đổi tab cấu hình.',
-      'Template Professional đã có renderer thật và dùng được ngay.',
+      'Các mẫu Professional, Minimal và Modern đều có renderer thật và dùng được ngay.',
       'Các mẫu mới sẽ bật nút dùng khi có renderer tương ứng.',
     ],
   },

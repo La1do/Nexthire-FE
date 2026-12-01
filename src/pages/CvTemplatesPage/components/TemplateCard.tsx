@@ -1,9 +1,11 @@
+import { useState } from 'react';
 import { Link } from 'react-router-dom';
 
 import type {
   CvTemplatesTranslations,
 } from '../../../i18n/types';
 
+import { CvTemplatePreview } from '../../_components/cv-templates/CvTemplatePreview';
 import type {
   CvTemplateCatalogItem,
   CvTemplateCategory,
@@ -20,11 +22,13 @@ export const TemplateCard = ({
   labels,
   template,
 }: TemplateCardProps) => {
+  const [failedThumbnailUrl, setFailedThumbnailUrl] = useState<string | null>(null);
   const categories = template.categories.filter(
     (category) => category !== 'all',
   );
   const visibleCategories = categories.slice(0, 1);
   const hiddenCategoryCount = categories.length - visibleCategories.length;
+  const showImage = Boolean(template.thumbnail && failedThumbnailUrl !== template.thumbnail);
 
   return (
     <article className="cv-template-card">
@@ -33,11 +37,23 @@ export const TemplateCard = ({
         className="cv-template-card__media"
         to={`/cv-builder/${template.id}`}
       >
-        <img
-          alt=""
-          decoding="async"
-          src={template.thumbnail}
-        />
+        {showImage ? (
+          <img
+            alt=""
+            decoding="async"
+            onError={() => setFailedThumbnailUrl(template.thumbnail ?? null)}
+            src={template.thumbnail ?? undefined}
+          />
+        ) : template.canvas?.pages?.length ? (
+          <CvTemplatePreview
+            canvas={template.canvas}
+            className="cv-template-card__preview"
+          />
+        ) : (
+          <div aria-hidden="true" className="cv-template-card__fallback">
+            <span>{template.name}</span>
+          </div>
+        )}
       </Link>
 
       <div className="cv-template-card__body">

@@ -2,14 +2,15 @@ import {
   useMemo,
   useState,
 } from 'react';
+import { AlertCircle, Loader2, RefreshCcw } from 'lucide-react';
 import { Link } from 'react-router-dom';
 
 import { useAsync } from '../../hooks/useAsync';
 import { useLocale, useTranslations } from '../../i18n';
 import { cvTemplatePresetService } from '../../services/cvTemplatePreset.service';
-import type { PublicCvTemplatePreset } from '../../types/cvTemplatePreset.types';
+import { getCvTemplateUiMessages } from './../_components/cv-templates/cvTemplateMessages';
 import {
-  CV_TEMPLATE_CATALOG,
+  resolveCatalogViewState,
   type CvTemplateCategory,
 } from './../_components/cv-templates/TemplateCatalog';
 
@@ -31,37 +32,15 @@ function formatCount(template: string, count: number) {
   return template.replace('{{count}}', String(count));
 }
 
-function firstText(value: Record<'vi' | 'en' | 'ja', string>, locale: string) {
-  return value[locale as 'vi' | 'en' | 'ja'] || value.vi || value.en || value.ja
-}
-
-function toCatalogItem(
-  template: PublicCvTemplatePreset,
-  locale: string,
-): (typeof CV_TEMPLATE_CATALOG)[number] {
-  const fallbackThumbnail =
-    CV_TEMPLATE_CATALOG.find((item) => item.id === template.key)?.thumbnail ??
-    CV_TEMPLATE_CATALOG[0]?.thumbnail
-
-  return {
-    id: template.key,
-    name: firstText(template.name, locale),
-    description: firstText(template.description, locale),
-    thumbnail: template.thumbnailUrl ?? fallbackThumbnail,
-    categories:
-      template.categories.length > 0
-        ? (['all', ...template.categories] as CvTemplateCategory[])
-        : ['all'],
-  }
-}
-
 export function CvTemplatesPage() {
   const { locale } = useLocale();
   const { pages } = useTranslations();
   const content = pages.cvTemplates;
+  const uiMessages = getCvTemplateUiMessages(locale);
+  const [reloadNonce, setReloadNonce] = useState(0);
   const presetsState = useAsync(
-    () => cvTemplatePresetService.list({ includeCanvas: false }),
-    [],
+    () => cvTemplatePresetService.list({ includeCanvas: true }),
+    [reloadNonce],
   );
 
   const [
@@ -72,10 +51,18 @@ export function CvTemplatesPage() {
       'all',
     );
 
-  const templates = useMemo(() => {
-    const remote = presetsState.data?.map((template) => toCatalogItem(template, locale)) ?? []
-    return remote.length > 0 ? remote : CV_TEMPLATE_CATALOG
-  }, [locale, presetsState.data]);
+  const catalogState = useMemo(
+    () =>
+      resolveCatalogViewState({
+        loading: presetsState.loading,
+        error: presetsState.error,
+        data: presetsState.data,
+        locale,
+      }),
+    [locale, presetsState.data, presetsState.error, presetsState.loading],
+  );
+
+  const templates = catalogState.items;
 
   const categoryItems = useMemo(
     () =>
@@ -132,7 +119,11 @@ export function CvTemplatesPage() {
 
         <dl className="cv-templates-stats" aria-label={content.routeLabel}>
           <div>
-            <dt>{formatCount(content.stats.readyTemplates, templates.length)}</dt>
+            <dt>
+              {catalogState.status === 'loading'
+                ? '…'
+                : formatCount(content.stats.readyTemplates, templates.length)}
+            </dt>
             <dd>{content.card.readyLabel}</dd>
           </div>
           <div>
@@ -150,7 +141,11 @@ export function CvTemplatesPage() {
         <div className="cv-templates-section-head">
           <div>
             <h2 id="cv-template-list-title">{content.routeLabel}</h2>
-            <p>{formatCount(content.filters.countLabel, filteredTemplates.length)}</p>
+            <p>
+              {catalogState.status === 'loading'
+                ? uiMessages.catalog.loadingTitle
+                : formatCount(content.filters.countLabel, filteredTemplates.length)}
+            </p>
           </div>
         </div>
 
@@ -162,6 +157,7 @@ export function CvTemplatesPage() {
               <button
                 aria-pressed={isActive}
                 className={isActive ? 'is-active' : ''}
+                disabled={catalogState.status !== 'ready'}
                 key={category.id}
                 onClick={() => setActiveCategory(category.id)}
                 type="button"
@@ -173,17 +169,68 @@ export function CvTemplatesPage() {
           })}
         </div>
 
-        {filteredTemplates.length ? (
-          <div className="cv-templates-grid">
-            {filteredTemplates.map((template) => (
-              <TemplateCard
-                categoryLabels={content.categories}
-                key={template.id}
-                labels={content.card}
-                template={template}
-              />
-            ))}
+        {catalogState.status === 'loading' ? (
+          <div
+            aria-busy="true"
+            className="cv-templates-status cv-templates-status--loading"
+            role="status"
+          >
+            <div className="cv-templates-status__head">
+              <Loader2 aria-hidden="true" className="cv-templates-spinner" size={18} />
+              <div>
+                <h3>{uiMessages.catalog.loadingTitle}</h3>
+                <p>{uiMessages.catalog.loadingDescription}</p>
+              </div>
+            </div>
+            <div aria-hidden="true" className="cv-templates-skeleton-grid">
+              {[0, 1, 2].map((index) => (
+                <div className="cv-template-card cv-template-card--skeleton" key={index}>
+                  <div className="cv-template-card__media cv-template-card__media--skeleton" />
+                  <div className="cv-template-card__body">
+                    <span className="cv-template-skeleton-line cv-template-skeleton-line--title" />
+                    <span className="cv-template-skeleton-line" />
+                    <span className="cv-template-skeleton-line cv-template-skeleton-line--cta" />
+                  </div>
+                </div>
+              ))}
+            </div>
           </div>
+        ) : catalogState.status === 'error' ? (
+          <div className="cv-templates-status cv-templates-status--error" role="alert">
+            <div className="cv-templates-status__head">
+              <AlertCircle aria-hidden="true" size={20} />
+              <div>
+                <h3>{uiMessages.catalog.errorTitle}</h3>
+                <p>{uiMessages.catalog.errorDescription}</p>
+              </div>
+            </div>
+            <button
+              className="cv-templates-retry-button"
+              onClick={() => setReloadNonce((current) => current + 1)}
+              type="button"
+            >
+              <RefreshCcw aria-hidden="true" size={16} />
+              <span>{uiMessages.catalog.retry}</span>
+            </button>
+          </div>
+        ) : filteredTemplates.length ? (
+          <>
+            {catalogState.isBuiltInFallback ? (
+              <p className="cv-templates-fallback-notice" role="status">
+                {uiMessages.catalog.builtInFallbackNotice}
+              </p>
+            ) : null}
+            <div className="cv-templates-grid">
+              {filteredTemplates.map((template) => (
+                <TemplateCard
+                  categoryLabels={content.categories}
+                  key={template.id}
+                  labels={content.card}
+                  template={template}
+                />
+              ))}
+            </div>
+          </>
         ) : (
           <div className="cv-templates-empty">
             <h3>{content.filters.emptyTitle}</h3>

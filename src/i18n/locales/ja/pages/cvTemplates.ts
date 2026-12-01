@@ -1,11 +1,11 @@
 export const cvTemplates = {
   routeLabel: 'CVテンプレート',
   hero: {
-    inventoryLabel: '利用可能なテンプレート1件 · ビルダーでPDF出力',
+    inventoryLabel: '標準テンプレート3件 · ビルダーでPDF出力',
     title: '採用向けCVテンプレートから作成',
     description:
       'ビルダーに接続済みのテンプレートを選び、プロフィールに合わせて編集し、応募前にPDFで出力できます。',
-    primaryAction: 'Professionalを使う',
+    primaryAction: 'テンプレートで始める',
     secondaryAction: 'テンプレートを見る',
   },
   stats: {
@@ -43,7 +43,7 @@ export const cvTemplates = {
     title: '現在のフロー',
     items: [
       '設定タブを切り替えても、ビルダーに入力した内容は保持されます。',
-      'Professionalは実際のレンダラーがあり、すぐに利用できます。',
+      'Professional・Minimal・Modernの3種は実際のレンダラーを備え、すぐ利用できます。',
       '新しいテンプレートは対応レンダラー実装後に有効化します。',
     ],
   },

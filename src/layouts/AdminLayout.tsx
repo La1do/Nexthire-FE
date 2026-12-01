@@ -41,14 +41,14 @@ export function AdminLayout({ children }: PropsWithChildren) {
   const { pathname: currentPath } = useLocation()
   const pageTitle = currentPath.startsWith('/admin/dashboard')
     ? pages.adminDashboard.pageTitle
-    : currentPath.startsWith('/admin/ai-management')
-      ? pages.adminAiManagement.pageTitle
-    : currentPath.startsWith('/admin/skill-dictionary')
-      ? 'Từ điển kỹ năng'
     : currentPath.startsWith('/admin/jobs')
       ? pages.adminJobs.pageTitle
     : currentPath.startsWith('/admin/job-moderation-policies')
       ? pages.adminJobModerationPolicies.pageTitle
+    : currentPath.startsWith('/admin/cv-templates/new')
+      ? pages.adminCvTemplates.form.createTitle
+    : currentPath.startsWith('/admin/cv-templates/') && currentPath.endsWith('/edit')
+      ? pages.adminCvTemplates.form.editTitle
     : currentPath.startsWith('/admin/cv-templates')
       ? pages.adminCvTemplates.pageTitle
     : currentPath.startsWith('/admin/settings')
@@ -184,14 +184,6 @@ export function AdminLayout({ children }: PropsWithChildren) {
               to="/admin/cv-templates"
             >
               {pages.adminCvTemplates.sidebarLabel}
-            </NavLink>
-            <NavLink
-              className={({ isActive }) => `admin-sidebar__link${isActive ? ' is-active' : ''}`}
-              onClick={() => setSidebarOpen(false)}
-              tabIndex={isSidebarHidden ? -1 : undefined}
-              to="/admin/ai-management"
-            >
-              {pages.adminAiManagement.sidebarLabel}
             </NavLink>
             <NavLink
               className={({ isActive }) => `admin-sidebar__link${isActive ? ' is-active' : ''}`}

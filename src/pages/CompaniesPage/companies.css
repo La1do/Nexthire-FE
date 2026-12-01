@@ -309,6 +309,11 @@
   flex-wrap: wrap;
   gap: var(--space-md);
   justify-content: space-between;
+  min-width: 0;
+}
+
+.companies-section-heading > div {
+  min-width: 0;
 }
 
 .companies-section-heading h2 {
@@ -572,6 +577,7 @@
 .companies-latest-panel {
   display: grid;
   gap: var(--space-lg);
+  min-width: 0;
   padding: clamp(var(--space-md), 3vw, var(--space-xl));
 }
 

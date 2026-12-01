@@ -3,6 +3,7 @@ import { AiActivityIcon, AiCostIcon, AiTokenIcon } from '../../../assets/icons/a
 import type { AdminAiManagementTranslations } from '../../../i18n/types'
 import type { AdminAiConfig, AdminAiUsageSummary } from '../../../types/admin.types'
 import { LoadingSkeleton } from '../../_components/admin/LoadingSkeleton'
+import { isAdminAiProvider } from '../configValidation'
 import { AdminAiInlineError } from './AdminAiInlineError'
 
 type Props = { config?: AdminAiConfig; content: AdminAiManagementTranslations; data?: AdminAiUsageSummary[]; isError: boolean; isLoading: boolean; onRetry: () => void }
@@ -15,7 +16,8 @@ export function AdminAiOverview({ config, content, data, isError, isLoading, onR
   const rows = data ?? []
   const totals = rows.reduce((value, row) => ({ requests: value.requests + row.totalRequests, succeeded: value.succeeded + row.succeededRequests, failed: value.failed + row.failedRequests, tokens: value.tokens + row.totalTokens, cost: value.cost + (row.estimatedCostUsd == null ? 0 : Number(row.estimatedCostUsd)), hasCost: value.hasCost || row.estimatedCostUsd != null }), { requests: 0, succeeded: 0, failed: 0, tokens: 0, cost: 0, hasCost: false })
   const successRate = totals.requests ? (totals.succeeded / totals.requests) * 100 : 0
-  const activeProvider = config?.currentConfig.activeProvider
+  const rawProvider = config?.currentConfig?.activeProvider
+  const activeProvider = isAdminAiProvider(rawProvider) ? rawProvider : undefined
   return <section className="admin-ai-overview">
     <header className="admin-ai-section-heading"><div><h2>{content.summary.title}</h2><p>{content.summary.description}</p></div>{activeProvider && <span className={`admin-ai-provider-pill admin-ai-provider-pill--${activeProvider.toLowerCase()}`}>{activeProvider}</span>}</header>
     <div className="admin-ai-kpis">

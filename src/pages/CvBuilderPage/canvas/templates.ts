@@ -1,9 +1,12 @@
 // Bộ template CV dựng sẵn (freeform). Mỗi template build ra CanvasPage[]
 // với id mới mỗi lần áp dụng để tránh trùng id.
+import type { Locale } from '../../../i18n/types';
+import type { CvTemplatePresetCategory } from '../../../types/cvTemplatePreset.types';
 import {
   genId,
   CANVAS_PAGE_WIDTH,
   CANVAS_PAGE_HEIGHT,
+  type CanvasDocument,
   type CanvasElement,
   type CanvasPage,
   type IconElement,
@@ -538,11 +541,22 @@ const buildModern = (): CanvasPage[] => {
   return wrap(els);
 };
 
+const ALL_TEMPLATE_CATEGORIES: CvTemplatePresetCategory[] = [
+  'it',
+  'marketing',
+  'sales',
+  'hr',
+];
+
 export interface CvTemplate {
   id: string;
   name: string;
   description: string;
   accent: string;
+  nameI18n: Record<Locale, string>;
+  descriptionI18n: Record<Locale, string>;
+  categories: CvTemplatePresetCategory[];
+  sortOrder: number;
   build: () => CanvasPage[];
 }
 
@@ -552,6 +566,18 @@ export const CV_TEMPLATES: CvTemplate[] = [
     name: 'Chuyên nghiệp',
     description: 'Header màu nổi bật, bố cục 1 cột rõ ràng.',
     accent: '#2563eb',
+    nameI18n: {
+      vi: 'Chuyên nghiệp',
+      en: 'Professional',
+      ja: 'プロフェッショナル',
+    },
+    descriptionI18n: {
+      vi: 'Header màu nổi bật, bố cục 1 cột rõ ràng.',
+      en: 'A polished one-column layout with a strong header.',
+      ja: '印象的なヘッダーを備えた明快な1カラム構成です。',
+    },
+    categories: ALL_TEMPLATE_CATEGORIES,
+    sortOrder: 10,
     build: buildProfessional,
   },
   {
@@ -559,6 +585,18 @@ export const CV_TEMPLATES: CvTemplate[] = [
     name: 'Tối giản',
     description: 'Nhiều khoảng trắng, canh giữa, thanh lịch.',
     accent: '#111827',
+    nameI18n: {
+      vi: 'Tối giản',
+      en: 'Minimal',
+      ja: 'ミニマル',
+    },
+    descriptionI18n: {
+      vi: 'Nhiều khoảng trắng, canh giữa, thanh lịch.',
+      en: 'A quiet, spacious layout with centered identity and clean sections.',
+      ja: '余白を活かした、中央配置の上品で読みやすい構成です。',
+    },
+    categories: ALL_TEMPLATE_CATEGORIES,
+    sortOrder: 20,
     build: buildMinimal,
   },
   {
@@ -566,6 +604,52 @@ export const CV_TEMPLATES: CvTemplate[] = [
     name: 'Hiện đại',
     description: 'Sidebar tối 2 cột, có chỗ đặt ảnh đại diện.',
     accent: '#1f2937',
+    nameI18n: {
+      vi: 'Hiện đại',
+      en: 'Modern',
+      ja: 'モダン',
+    },
+    descriptionI18n: {
+      vi: 'Sidebar tối 2 cột, có chỗ đặt ảnh đại diện.',
+      en: 'A two-column layout with a dark sidebar and avatar space.',
+      ja: '暗色サイドバーとアバター枠を備えた2カラム構成です。',
+    },
+    categories: ALL_TEMPLATE_CATEGORIES,
+    sortOrder: 30,
     build: buildModern,
   },
 ];
+
+export function getBuiltInCvTemplate(id: string): CvTemplate | undefined {
+  return CV_TEMPLATES.find((template) => template.id === id);
+}
+
+export function getLocalizedBuiltInTemplateCopy(
+  template: CvTemplate,
+  locale: string,
+): { name: string; description: string } {
+  const key = locale as Locale;
+  return {
+    name: template.nameI18n[key] || template.nameI18n.vi || template.name,
+    description:
+      template.descriptionI18n[key] ||
+      template.descriptionI18n.vi ||
+      template.description,
+  };
+}
+
+export function buildBuiltInCanvasDocument(
+  template: CvTemplate,
+  locale: string = 'vi',
+): CanvasDocument {
+  const localized = getLocalizedBuiltInTemplateCopy(template, locale);
+  return {
+    id: `builtin-${template.id}`,
+    name: localized.name,
+    pageSize: {
+      width: CANVAS_PAGE_WIDTH,
+      height: CANVAS_PAGE_HEIGHT,
+    },
+    pages: template.build(),
+  };
+}

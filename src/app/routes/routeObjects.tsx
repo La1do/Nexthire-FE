@@ -1,6 +1,6 @@
-import { AdminSkillDictionaryPage } from '../../pages/AdminSkillDictionaryPage'
 import { Navigate } from 'react-router-dom'
 import { AdminLayout } from '../../layouts/AdminLayout'
+import { AiManagementLayout } from '../../layouts/AiManagementLayout'
 import { AdminAiManagementPage } from '../../pages/AdminAiManagementPage'
 import { AuthLayout } from '../../layouts/AuthLayout'
 import { BlankLayout } from '../../layouts/BlankLayout'
@@ -11,12 +11,12 @@ import { AdminCompaniesPage } from '../../pages/AdminCompaniesPage'
 import { AdminCompanyDetailPage } from '../../pages/AdminCompanyDetailPage'
 import { AdminDashboardPage } from '../../pages/AdminDashboardPage'
 import { AdminCvTemplatesPage } from '../../pages/AdminCvTemplatesPage'
+import { AdminCvTemplateEditorPage } from '../../pages/AdminCvTemplateEditorPage'
 import { AdminJobsPage } from '../../pages/AdminJobsPage'
 import { AdminJobModerationPoliciesPage } from '../../pages/AdminJobModerationPoliciesPage'
 import { AdminSettingsPage } from '../../pages/AdminSettingsPage'
 import { AdminUsersPage } from '../../pages/AdminUsersPage'
 import { AdminUserDetailPage } from '../../pages/AdminUserDetailPage'
-import { ComingSoonPage } from '../../pages/ComingSoonPage'
 import { CareerGuidePage } from '../../pages/CareerGuidePage'
 import { CareerGuideDetailPage } from '../../pages/CareerGuideDetailPage'
 import { CompaniesPage } from '../../pages/CompaniesPage'
@@ -258,13 +258,6 @@ export function getRoutes({ common, pages }: Translations): AppRoute[] {
       access: candidateAccess,
     },
     {
-      path: '/profile/messages',
-      label: comingSoon.pages.profileMessages.title,
-      element: <ComingSoonPage pageKey="profileMessages" />,
-      layout: CandidateLayout,
-      access: candidateAccess,
-    },
-    {
       path: '/profile/settings',
       label: pages.candidateSettings.routeLabel,
       element: <CandidateSettingsPage />,
@@ -341,13 +334,6 @@ export function getRoutes({ common, pages }: Translations): AppRoute[] {
       access: recruiterAccess,
     },
     {
-      path: '/recruiter/messages',
-      label: comingSoon.pages.recruiterMessages.title,
-      element: <ComingSoonPage pageKey="recruiterMessages" />,
-      layout: RecruiterLayout,
-      access: recruiterAccess,
-    },
-    {
       path: '/recruiter/settings',
       label: pages.recruiterSettings.routeLabel,
       element: <RecruiterSettingsPage />,
@@ -418,23 +404,23 @@ export function getRoutes({ common, pages }: Translations): AppRoute[] {
       access: adminAccess,
     },
     {
-      path: '/admin/ai-management',
+      path: '/ai-management',
       label: pages.adminAiManagement.routeLabel,
       element: <AdminAiManagementPage />,
-      layout: AdminLayout,
+      layout: AiManagementLayout,
+      access: adminAccess,
+    },
+    {
+      path: '/admin/ai-management',
+      label: pages.adminAiManagement.routeLabel,
+      element: <Navigate replace to="/ai-management" />,
+      layout: BlankLayout,
       access: adminAccess,
     },
     {
       path: '/admin/jobs',
       label: pages.adminJobs.routeLabel,
       element: <AdminJobsPage />,
-      layout: AdminLayout,
-      access: adminAccess,
-    },
-    {
-      path: '/admin/skill-dictionary',
-      label: 'Từ điển kỹ năng',
-      element: <AdminSkillDictionaryPage />,
       layout: AdminLayout,
       access: adminAccess,
     },
@@ -449,6 +435,20 @@ export function getRoutes({ common, pages }: Translations): AppRoute[] {
       path: '/admin/cv-templates',
       label: pages.adminCvTemplates.routeLabel,
       element: <AdminCvTemplatesPage />,
+      layout: AdminLayout,
+      access: adminAccess,
+    },
+    {
+      path: '/admin/cv-templates/new',
+      label: pages.adminCvTemplates.form.createTitle,
+      element: <AdminCvTemplateEditorPage />,
+      layout: AdminLayout,
+      access: adminAccess,
+    },
+    {
+      path: '/admin/cv-templates/:presetId/edit',
+      label: pages.adminCvTemplates.form.editTitle,
+      element: <AdminCvTemplateEditorPage />,
       layout: AdminLayout,
       access: adminAccess,
     },

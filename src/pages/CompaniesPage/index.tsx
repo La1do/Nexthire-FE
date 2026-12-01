@@ -364,7 +364,7 @@ export function CompaniesPage() {
 
                 <button className="companies-search-submit" type="submit">
                   <Search aria-hidden="true" />
-                  <span>{pages.home.hero.submit}</span>
+                  <span>{pages.home?.hero?.submit ?? content.hero.searchLabel}</span>
                 </button>
               </div>
 
@@ -502,7 +502,7 @@ function CompanyCard({ company, content, jobLabels, locale }: CompanyCardProps) 
 
   return (
     <article className="company-directory-card">
-      <a className="company-card-banner" href={companyHref}>
+      <a className="company-card-banner" href={companyHref} title={company.name}>
         <span className="company-card-logo-wrap">
           <CompanyLogoMark
             alt={`${company.name} logo`}
@@ -526,7 +526,11 @@ function CompanyCard({ company, content, jobLabels, locale }: CompanyCardProps) 
           <ul className="company-card-jobs-list">
             {previewJobs.map((job) => (
               <li key={job.id}>
-                <a className="company-card-job-row" href={createJobDetailHrefById(job.id)}>
+                <a
+                  className="company-card-job-row"
+                  href={createJobDetailHrefById(job.id)}
+                  title={job.title}
+                >
                   <span className="company-card-job-title">{job.title}</span>
                   <span className="company-card-job-salary">
                     {formatSalary(job, locale, jobLabels.salaryNegotiable)}
