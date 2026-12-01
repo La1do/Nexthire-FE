@@ -10,6 +10,7 @@ type ApplicationTableHandlers = {
 
 type ApplicationTableProps = {
   actions: RecruiterApplicationsTranslations['results']
+  ai2Ranks?: Readonly<Record<string, number>>
   applications: ReadonlyArray<RecruiterApplicationItem>
   columns: RecruiterApplicationsTranslations['results']['columns']
   handlers: ApplicationTableHandlers
@@ -56,6 +57,7 @@ function ResumeIcon() {
 
 export function ApplicationTable({
   actions,
+  ai2Ranks,
   applications,
   columns,
   handlers,
@@ -100,7 +102,14 @@ export function ApplicationTable({
                     {getInitials(application.candidateName)}
                   </span>
                   <div>
-                    <p className="recruiter-applications-candidate-cell__name">{application.candidateName}</p>
+                    <p className="recruiter-applications-candidate-cell__name">
+                      {ai2Ranks?.[application.id] !== undefined && (
+                        <span className="recruiter-ai2-rank-badge" title="Thứ tự gợi ý AI2">
+                          #{ai2Ranks[application.id]}
+                        </span>
+                      )}
+                      {application.candidateName}
+                    </p>
                     <p className="recruiter-applications-candidate-cell__email">{application.candidateEmail}</p>
                   </div>
                 </div>

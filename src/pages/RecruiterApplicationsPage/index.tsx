@@ -646,6 +646,7 @@ export function RecruiterApplicationsPage() {
           <>
             <ApplicationTable
               actions={content.results}
+              ai2Ranks={activeAi2Order?.ranks}
               applications={pagedApplications}
               columns={content.results.columns}
               handlers={{
@@ -659,6 +660,7 @@ export function RecruiterApplicationsPage() {
             />
             <ApplicationMobileList
               actions={content.results}
+              ai2Ranks={activeAi2Order?.ranks}
               applications={pagedApplications}
               columns={content.results.columns}
               handlers={{
@@ -677,7 +679,7 @@ export function RecruiterApplicationsPage() {
 
       {selectedApplication ? (
         <ApplicationDetailDrawer
-          key={`${selectedApplication.id}:${selectedApplication.jobId}`}
+          key={selectedApplication.jobId}
           application={selectedApplication}
           applications={orderedApplications}
           currentIndex={selectedIndex >= 0 ? selectedIndex + 1 : undefined}

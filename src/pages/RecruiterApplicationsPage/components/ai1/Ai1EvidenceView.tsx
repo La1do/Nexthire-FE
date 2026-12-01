@@ -106,7 +106,8 @@ function extractMatchingKeywords(passageText: string, reqText: string): string[]
   if (!passageText || !reqText) return []
   const normPassage = passageText.toLowerCase()
   const rawTerms = reqText
-    .replace(/[.,;!?()]/g, ' ')
+    .replace(/[,;!?()]/g, ' ')
+    .replace(/\.(?=\s|$)/g, ' ')
     .split(/\s+/)
     .map(w => w.trim())
     .filter(w => w.length >= 2)
@@ -141,7 +142,10 @@ function extractMatchingKeywords(passageText: string, reqText: string): string[]
   const result: string[] = []
   for (const item of found) {
     const lower = item.toLowerCase()
-    if (!seen.has(lower)) {
+    const coveredByExisting = [...seen].some(
+      existing => existing !== lower && (existing.includes(`.${lower}`) || existing.includes(`${lower}.`) || existing.includes(` ${lower}`) || existing.includes(`${lower} `)),
+    )
+    if (!seen.has(lower) && !coveredByExisting) {
       seen.add(lower)
       const m = passageText.match(new RegExp(`\\b${item.replace(/[-/\\^$*+?.()|[\]{}]/g, '\\$&')}\\b`, 'i'))
       result.push(m ? m[0] : item)
