@@ -5,6 +5,7 @@ import { getAuthUserDisplayName, getInitials, useAuth, useToast } from '../conte
 import { useTranslations } from '../i18n'
 import { BrandMark, LanguageSwitch } from '../pages/_components'
 import { UserNotificationPopover } from './components/UserNotificationPopover'
+import './recruiter-layout.css'
 
 function MenuIcon() {
   return (
@@ -65,7 +66,6 @@ export function RecruiterLayout({ children }: PropsWithChildren) {
     { href: '/recruiter/applications', label: pages.recruiterApplications.routeLabel },
     { href: '/recruiter/candidates', label: content.sidebar.candidates },
     { href: '/recruiter/company', label: content.sidebar.company },
-    { href: '/recruiter/messages', label: content.sidebar.messages },
     { href: '/recruiter/settings', label: content.sidebar.settings },
   ]
 

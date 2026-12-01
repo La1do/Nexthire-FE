@@ -2,6 +2,7 @@
 .recruiter-candidates-empty {
   display: grid;
   gap: 1.1rem;
+  min-width: 0;
 }
 
 .recruiter-candidates-hero,
@@ -42,8 +43,12 @@
   align-items: end;
   display: grid;
   gap: 0.85rem;
-  grid-template-columns: minmax(16rem, 1fr) minmax(12rem, 0.35fr) minmax(12rem, 0.35fr) auto;
+  grid-template-columns: minmax(12rem, 1.4fr) minmax(9.5rem, 0.55fr) minmax(9.5rem, 0.55fr) auto;
   padding: 1rem;
+}
+
+.recruiter-candidates-filters>* {
+  min-width: 0;
 }
 
 .recruiter-candidates-search .admin-moderation-search-control {
@@ -85,6 +90,7 @@
 .recruiter-candidates-results {
   display: grid;
   gap: 0.85rem;
+  min-width: 0;
   padding: 1rem;
 }
 
@@ -98,18 +104,19 @@
 .recruiter-candidates-list {
   display: grid;
   gap: 0;
+  min-width: 0;
 }
 
 .recruiter-candidates-list-header,
 .recruiter-candidate-card {
   display: grid;
-  gap: 1rem;
+  gap: 0.75rem;
   grid-template-columns:
-    minmax(17rem, 1.35fr)
-    minmax(14rem, 1fr)
-    minmax(8rem, 0.55fr)
-    minmax(8rem, 0.65fr)
-    minmax(8rem, 0.7fr);
+    minmax(0, 1.55fr)
+    minmax(0, 1.05fr)
+    minmax(max-content, 0.6fr)
+    minmax(6.5rem, 0.65fr)
+    8.25rem;
 }
 
 .recruiter-candidate-card>* {
@@ -157,6 +164,7 @@
 }
 
 .recruiter-candidate-card__main>span:last-child {
+  flex: 1;
   min-width: 0;
 }
 
@@ -224,7 +232,26 @@
   color: var(--color-text-secondary);
   font-size: 0.76rem;
   font-weight: 850;
+  max-width: 100%;
+  overflow-wrap: anywhere;
   padding: 0.35rem 0.55rem;
+}
+
+.recruiter-candidate-card__mobile-label {
+  display: none;
+}
+
+.recruiter-candidate-card__latest-job,
+.recruiter-candidate-card__status,
+.recruiter-candidate-card__date-cell {
+  min-width: 0;
+}
+
+.recruiter-candidate-card .recruiter-application-status,
+.recruiter-candidate-history .recruiter-application-status {
+  justify-self: start;
+  max-width: 100%;
+  width: fit-content;
 }
 
 .recruiter-candidate-card__latest-job strong {
@@ -380,32 +407,41 @@
   border: 0;
   border-radius: 999px;
   color: var(--color-text-secondary);
+  cursor: pointer;
+  flex: 0 0 auto;
   font-size: 1.35rem;
-  height: 2.25rem;
-  width: 2.25rem;
+  height: 2.75rem;
+  width: 2.75rem;
 }
 
 .recruiter-candidate-drawer__identity {
   align-items: center;
   display: flex;
   gap: 0.9rem;
+  min-width: 0;
+}
+
+.recruiter-candidate-drawer__identity>div {
+  min-width: 0;
 }
 
 .recruiter-candidate-drawer__identity p,
 .recruiter-candidate-drawer__identity span {
   color: var(--color-text-muted);
   margin: 0;
+  overflow-wrap: anywhere;
 }
 
 .recruiter-candidate-drawer__identity h2 {
   color: var(--color-text-primary);
   margin: 0.1rem 0;
+  overflow-wrap: anywhere;
 }
 
 .recruiter-candidate-drawer__summary {
   display: grid;
   gap: 0.75rem;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   margin: 0;
 }
 
@@ -479,9 +515,14 @@
   text-decoration: none;
 }
 
+.recruiter-candidate-history a>span {
+  min-width: 0;
+}
+
 .recruiter-candidate-history strong,
 .recruiter-candidate-history small {
   display: block;
+  overflow-wrap: anywhere;
 }
 
 .recruiter-candidate-history small {
@@ -495,7 +536,18 @@
 }
 
 @media (max-width: 1100px) {
-  .recruiter-candidates-filters,
+  .recruiter-candidates-filters {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .recruiter-candidates-search {
+    grid-column: 1 / -1;
+  }
+
+  .recruiter-candidates-filters>button {
+    justify-self: start;
+  }
+
   .recruiter-candidates-list-header,
   .recruiter-candidate-card {
     grid-template-columns: 1fr;
@@ -505,16 +557,67 @@
     display: none;
   }
 
+  .recruiter-candidate-card {
+    align-items: stretch;
+    gap: 0.7rem;
+    padding: 0.95rem 0.75rem;
+  }
+
+  .recruiter-candidate-card__mobile-label {
+    color: var(--color-text-muted);
+    display: block;
+    font-size: 0.72rem;
+    font-weight: 850;
+    letter-spacing: 0.04em;
+    margin-bottom: 0.2rem;
+    text-transform: uppercase;
+  }
+
+  .recruiter-candidate-card__latest-job,
+  .recruiter-candidate-card__status,
+  .recruiter-candidate-card__date-cell {
+    display: grid;
+    gap: 0.15rem;
+    justify-items: start;
+  }
+
   .recruiter-candidate-card footer {
     align-items: flex-start;
+  }
+
+  .recruiter-candidate-card footer button {
+    min-height: 2.75rem;
   }
 }
 
 @media (max-width: 760px) {
   .recruiter-candidates-stats,
-  .recruiter-candidate-drawer__summary,
   .recruiter-candidate-drawer__facts,
   .recruiter-candidate-history a {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 640px) {
+  .recruiter-candidates-filters {
+    grid-template-columns: 1fr;
+  }
+
+  .recruiter-candidates-filters>button {
+    justify-self: stretch;
+    width: 100%;
+  }
+
+  .recruiter-candidate-card footer button {
+    align-items: center;
+    display: flex;
+    justify-content: space-between;
+    width: 100%;
+  }
+}
+
+@media (max-width: 560px) {
+  .recruiter-candidate-drawer__summary {
     grid-template-columns: 1fr;
   }
 }

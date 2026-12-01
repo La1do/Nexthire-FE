@@ -1,0 +1,1069 @@
+.admin-cv-editor-page {
+  display: grid;
+  gap: 1rem;
+  margin-inline: auto;
+  max-width: 1440px;
+  min-width: 0;
+  padding: clamp(0.85rem, 2vw, 1.35rem);
+  width: 100%;
+}
+
+.admin-cv-editor-header {
+  align-items: center;
+  background: var(--color-surface-card);
+  border: 1px solid var(--color-border-subtle);
+  border-radius: 12px;
+  box-shadow: var(--shadow-control);
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem 1rem;
+  justify-content: space-between;
+  padding: 0.75rem 1rem;
+  position: sticky;
+  top: 72px;
+  z-index: 4;
+}
+
+.admin-cv-editor-header__left {
+  align-items: center;
+  display: flex;
+  flex: 1 1 20rem;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  min-width: 0;
+}
+
+.admin-cv-editor-back-btn,
+.admin-cv-editor-back-link {
+  align-items: center;
+  background: var(--color-surface-subtle);
+  border: 1px solid var(--color-border-default);
+  border-radius: 8px;
+  color: var(--color-text-secondary);
+  cursor: pointer;
+  display: inline-flex;
+  font: inherit;
+  font-size: 0.85rem;
+  font-weight: 600;
+  gap: 0.4rem;
+  min-height: 36px;
+  padding: 0.4rem 0.75rem;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.admin-cv-editor-back-btn:hover,
+.admin-cv-editor-back-btn:focus-visible,
+.admin-cv-editor-back-link:hover,
+.admin-cv-editor-back-link:focus-visible {
+  border-color: var(--color-brand-solid);
+  color: var(--color-brand-solid);
+  outline: 0;
+}
+
+.admin-cv-editor-header__title-group {
+  align-items: center;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.55rem;
+  min-width: 0;
+}
+
+.admin-cv-editor-header__title-group h1 {
+  color: var(--color-text-primary);
+  font-size: 1.12rem;
+  font-weight: 700;
+  line-height: 1.25;
+  margin: 0;
+  max-width: 34ch;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.admin-cv-editor-header__badges {
+  align-items: center;
+  display: inline-flex;
+  gap: 0.4rem;
+}
+
+.admin-cv-editor-dirty-pill {
+  align-items: center;
+  background: var(--color-home-warning-soft);
+  border: 1px solid rgba(179, 120, 13, 0.3);
+  border-radius: 999px;
+  color: var(--color-status-locked);
+  display: inline-flex;
+  font-size: 0.72rem;
+  font-weight: 700;
+  min-height: 24px;
+  padding: 0.12rem 0.55rem;
+}
+
+.admin-cv-editor-header__actions {
+  align-items: center;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.admin-cv-editor-mobile-tabs {
+  display: none;
+}
+
+.admin-cv-editor-workspace {
+  align-items: start;
+  display: grid;
+  gap: 1.15rem;
+  grid-template-columns: minmax(22rem, 0.85fr) minmax(0, 1.15fr);
+  min-width: 0;
+}
+
+.admin-cv-editor-form {
+  display: grid;
+  gap: 0.9rem;
+  min-width: 0;
+}
+
+.admin-cv-editor-card,
+.admin-cv-editor-disclosure {
+  background: var(--color-surface-card);
+  border: 1px solid var(--color-border-subtle);
+  border-radius: 12px;
+  min-width: 0;
+}
+
+.admin-cv-editor-card {
+  display: grid;
+  gap: 0.9rem;
+  padding: 1rem;
+}
+
+.admin-cv-editor-card__head {
+  display: grid;
+  gap: 0.25rem;
+}
+
+.admin-cv-editor-card__head h2 {
+  color: var(--color-text-primary);
+  font-size: 0.98rem;
+  font-weight: 700;
+  margin: 0;
+}
+
+.admin-cv-editor-card__head p {
+  color: var(--color-text-muted);
+  font-size: 0.84rem;
+  line-height: 1.45;
+  margin: 0;
+}
+
+/* Source Picker */
+
+.admin-cv-editor-source-tabs {
+  background: var(--color-surface-subtle);
+  border: 1px solid var(--color-border-subtle);
+  border-radius: 10px;
+  display: grid;
+  gap: 0.25rem;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  padding: 0.25rem;
+}
+
+.admin-cv-editor-source-tabs button {
+  align-items: center;
+  background: transparent;
+  border: 0;
+  border-radius: 7px;
+  color: var(--color-text-secondary);
+  cursor: pointer;
+  display: inline-flex;
+  font: inherit;
+  font-size: 0.82rem;
+  font-weight: 600;
+  gap: 0.35rem;
+  justify-content: center;
+  min-height: 36px;
+  padding: 0.4rem 0.5rem;
+  transition: background-color 150ms var(--motion-ease-standard),
+    color 150ms var(--motion-ease-standard);
+}
+
+.admin-cv-editor-source-tabs button:hover,
+.admin-cv-editor-source-tabs button:focus-visible {
+  background: var(--color-surface-muted);
+  color: var(--color-text-primary);
+  outline: 0;
+}
+
+.admin-cv-editor-source-tabs button.is-active {
+  background: var(--color-surface-card);
+  box-shadow: var(--shadow-control);
+  color: var(--color-brand-solid);
+}
+
+.admin-cv-editor-starter-grid {
+  display: grid;
+  gap: 0.65rem;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.admin-cv-editor-starter-card {
+  background: var(--color-surface-subtle);
+  border: 1px solid var(--color-border-default);
+  border-radius: 10px;
+  color: var(--color-text-primary);
+  cursor: pointer;
+  display: grid;
+  gap: 0.55rem;
+  min-width: 0;
+  padding: 0.6rem;
+  text-align: left;
+  transition: border-color 150ms var(--motion-ease-standard),
+    background-color 150ms var(--motion-ease-standard);
+}
+
+.admin-cv-editor-starter-card:hover,
+.admin-cv-editor-starter-card:focus-visible {
+  border-color: var(--color-brand-solid);
+  outline: 0;
+}
+
+.admin-cv-editor-starter-card.is-selected {
+  background: var(--color-brand-soft);
+  border-color: var(--color-brand-solid);
+}
+
+.admin-cv-editor-starter-card__thumb {
+  aspect-ratio: 794 / 1123;
+  background: #ffffff;
+  border: 1px solid var(--color-border-subtle);
+  border-radius: 6px;
+  display: block;
+  overflow: hidden;
+  width: 100%;
+}
+
+.admin-cv-editor-starter-card__copy {
+  display: grid;
+  gap: 0.15rem;
+  min-width: 0;
+}
+
+.admin-cv-editor-starter-card__copy strong {
+  font-size: 0.82rem;
+  font-weight: 700;
+}
+
+.admin-cv-editor-starter-card__copy small {
+  color: var(--color-text-muted);
+  display: -webkit-box;
+  font-size: 0.73rem;
+  line-height: 1.35;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.admin-cv-editor-blank-guide {
+  align-items: flex-start;
+  background: var(--color-surface-subtle);
+  border: 1px dashed var(--color-border-default);
+  border-radius: 10px;
+  color: var(--color-text-secondary);
+  display: flex;
+  gap: 0.75rem;
+  padding: 0.85rem;
+}
+
+.admin-cv-editor-blank-guide svg {
+  color: var(--color-text-muted);
+  flex: 0 0 auto;
+  margin-top: 2px;
+}
+
+.admin-cv-editor-blank-guide strong {
+  color: var(--color-text-primary);
+  display: block;
+  font-size: 0.88rem;
+  margin-bottom: 0.2rem;
+}
+
+.admin-cv-editor-blank-guide p {
+  color: var(--color-text-muted);
+  font-size: 0.82rem;
+  line-height: 1.45;
+  margin: 0;
+}
+
+/* Primary & Disclosure Form Controls */
+
+.admin-cv-editor-fields {
+  display: grid;
+  gap: 0.85rem;
+}
+
+.admin-cv-editor-field {
+  display: grid;
+  gap: 0.35rem;
+  min-width: 0;
+}
+
+.admin-cv-editor-field > span,
+.admin-cv-editor-field__label {
+  color: var(--color-text-secondary);
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+
+.admin-cv-editor-field input,
+.admin-cv-editor-field textarea {
+  background: var(--color-surface-card);
+  border: 1px solid var(--color-border-default);
+  border-radius: 8px;
+  color: var(--color-text-primary);
+  font: inherit;
+  font-size: 0.9rem;
+  min-width: 0;
+  padding: 0.62rem 0.75rem;
+  width: 100%;
+}
+
+.admin-cv-editor-field input:focus,
+.admin-cv-editor-field textarea:focus {
+  border-color: var(--color-brand-solid);
+  box-shadow: 0 0 0 3px var(--color-brand-soft);
+  outline: 0;
+}
+
+.admin-cv-editor-field input[aria-invalid='true'],
+.admin-cv-editor-field textarea[aria-invalid='true'],
+.admin-cv-editor-json[aria-invalid='true'] {
+  border-color: var(--color-text-danger);
+}
+
+.admin-cv-editor-field__error {
+  color: var(--color-text-danger);
+  font-size: 0.78rem;
+  font-weight: 600;
+}
+
+.admin-cv-editor-hint {
+  color: var(--color-text-muted);
+  font-size: 0.78rem;
+  line-height: 1.45;
+  margin: 0;
+}
+
+.admin-cv-template-category-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+}
+
+.admin-cv-template-category {
+  align-items: center;
+  background: var(--color-surface-subtle);
+  border: 1px solid var(--color-border-default);
+  border-radius: 999px;
+  color: var(--color-text-secondary);
+  cursor: pointer;
+  display: inline-flex;
+  font-size: 0.82rem;
+  font-weight: 600;
+  gap: 0.4rem;
+  min-height: 36px;
+  padding: 0.35rem 0.75rem;
+}
+
+.admin-cv-template-category input {
+  margin: 0;
+  width: auto;
+}
+
+.admin-cv-template-category.is-active {
+  background: var(--color-brand-soft);
+  border-color: var(--color-border-brand-soft);
+  color: var(--color-brand-solid);
+}
+
+/* Progressive Disclosures */
+
+.admin-cv-editor-disclosure summary {
+  color: var(--color-text-primary);
+  cursor: pointer;
+  font-size: 0.92rem;
+  font-weight: 700;
+  list-style: none;
+  padding: 0.85rem 1rem;
+}
+
+.admin-cv-editor-disclosure summary::-webkit-details-marker {
+  display: none;
+}
+
+.admin-cv-editor-disclosure summary::after {
+  content: '▾';
+  float: right;
+  color: var(--color-text-muted);
+  transition: transform 160ms var(--motion-ease-standard);
+}
+
+.admin-cv-editor-disclosure[open] summary::after {
+  transform: rotate(180deg);
+}
+
+.admin-cv-editor-disclosure[open] summary {
+  border-bottom: 1px solid var(--color-border-subtle);
+}
+
+.admin-cv-editor-disclosure__body {
+  display: grid;
+  gap: 0.9rem;
+  padding: 0.95rem 1rem;
+}
+
+.admin-cv-editor-locale-group h3 {
+  color: var(--color-text-secondary);
+  font-size: 0.82rem;
+  font-weight: 700;
+  margin: 0 0 0.5rem;
+}
+
+.admin-cv-editor-locale-grid {
+  display: grid;
+  gap: 0.65rem;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.admin-cv-editor-config-grid {
+  display: grid;
+  gap: 0.75rem;
+  grid-template-columns: minmax(0, 1.7fr) minmax(0, 0.7fr);
+}
+
+.admin-cv-editor-key-row {
+  align-items: stretch;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.admin-cv-editor-key-row input {
+  flex: 1 1 11rem;
+}
+
+.admin-cv-editor-key-row button {
+  flex: 0 0 auto;
+  gap: 0.35rem;
+  white-space: nowrap;
+}
+
+.admin-cv-editor-key-conflict {
+  background: rgba(220, 38, 38, 0.06);
+  border: 1px solid rgba(220, 38, 38, 0.24);
+  border-radius: 8px;
+  color: var(--color-text-danger);
+  display: grid;
+  gap: 0.5rem;
+  justify-items: start;
+  padding: 0.65rem 0.8rem;
+}
+
+.admin-cv-editor-key-conflict p {
+  font-size: 0.8rem;
+  font-weight: 600;
+  margin: 0;
+}
+
+.admin-cv-editor-key-conflict button {
+  gap: 0.35rem;
+}
+
+.admin-cv-editor-meta-list {
+  background: var(--color-surface-subtle);
+  border: 1px solid var(--color-border-subtle);
+  border-radius: 8px;
+  display: grid;
+  gap: 0.6rem;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  margin: 0;
+  padding: 0.65rem 0.8rem;
+}
+
+.admin-cv-editor-meta-list dt {
+  color: var(--color-text-muted);
+  font-size: 0.74rem;
+}
+
+.admin-cv-editor-meta-list dd {
+  color: var(--color-text-primary);
+  font-size: 0.84rem;
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+  margin: 0.15rem 0 0;
+}
+
+/* Color & Thumbnail */
+
+.admin-cv-template-color-field {
+  align-items: center;
+  display: flex;
+  gap: 0.5rem;
+}
+
+.admin-cv-template-color-input {
+  appearance: none;
+  background: var(--color-surface-card);
+  border: 1px solid var(--color-border-default);
+  border-radius: 8px;
+  cursor: pointer;
+  flex: 0 0 2.75rem;
+  height: 2.75rem;
+  padding: 0.2rem;
+  width: 2.75rem !important;
+}
+
+.admin-cv-template-color-preview {
+  align-items: center;
+  background: var(--color-surface-subtle);
+  border: 1px solid var(--color-border-default);
+  border-radius: 8px;
+  display: inline-flex;
+  gap: 0.5rem;
+  min-height: 2.5rem;
+  padding: 0.45rem 0.75rem;
+}
+
+.admin-cv-template-color-preview__swatch {
+  border: 1px solid rgba(15, 23, 42, 0.12);
+  border-radius: 999px;
+  height: 1rem;
+  width: 1rem;
+}
+
+.admin-cv-editor-thumbnail {
+  display: grid;
+  gap: 0.65rem;
+}
+
+.admin-cv-editor-thumbnail__head strong {
+  color: var(--color-text-secondary);
+  font-size: 0.82rem;
+}
+
+.admin-cv-editor-thumbnail__head p {
+  color: var(--color-text-muted);
+  font-size: 0.78rem;
+  margin: 0.2rem 0 0;
+}
+
+.admin-cv-editor-thumbnail__preview-row {
+  align-items: start;
+  display: grid;
+  gap: 0.75rem;
+  grid-template-columns: 76px minmax(0, 1fr);
+}
+
+.admin-cv-editor-thumbnail__box {
+  align-items: center;
+  aspect-ratio: 794 / 1123;
+  background: #ffffff;
+  border: 1px solid var(--color-border-subtle);
+  border-radius: 6px;
+  color: var(--color-text-muted);
+  display: flex;
+  font-size: 0.75rem;
+  font-weight: 700;
+  justify-content: center;
+  overflow: hidden;
+  width: 76px;
+}
+
+.admin-cv-editor-thumbnail__box img {
+  display: block;
+  height: 100%;
+  object-fit: cover;
+  width: 100%;
+}
+
+.admin-cv-editor-thumbnail__controls {
+  display: grid;
+  gap: 0.55rem;
+  min-width: 0;
+}
+
+.admin-cv-editor-thumbnail__buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+}
+
+.admin-cv-editor-thumbnail__controls input {
+  background: var(--color-surface-card);
+  border: 1px solid var(--color-border-default);
+  border-radius: 8px;
+  color: var(--color-text-primary);
+  font: inherit;
+  font-size: 0.85rem;
+  min-width: 0;
+  padding: 0.5rem 0.7rem;
+  width: 100%;
+}
+
+.admin-cv-editor-thumbnail__error {
+  background: rgba(220, 38, 38, 0.06);
+  border: 1px solid rgba(220, 38, 38, 0.24);
+  border-radius: 8px;
+  color: var(--color-text-danger);
+  display: grid;
+  gap: 0.55rem;
+  padding: 0.7rem 0.85rem;
+}
+
+.admin-cv-editor-thumbnail__error p {
+  font-size: 0.82rem;
+  margin: 0;
+}
+
+.admin-cv-editor-thumbnail__error-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+/* JSON Advanced */
+
+.admin-cv-editor-json-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.admin-cv-editor-json {
+  background: var(--color-surface-subtle);
+  border: 1px solid var(--color-border-default);
+  border-radius: 8px;
+  color: var(--color-text-primary);
+  font-family: var(--font-mono);
+  font-size: 0.8rem;
+  line-height: 1.5;
+  min-height: 260px;
+  padding: 0.75rem;
+  resize: vertical;
+  width: 100%;
+}
+
+.admin-cv-editor-json-note {
+  font-size: 0.82rem;
+  margin: 0;
+}
+
+.admin-cv-editor-json-note--success {
+  color: var(--color-home-accent);
+}
+
+.admin-cv-editor-json-note--error {
+  color: var(--color-text-danger);
+}
+
+/* Right Preview Pane */
+
+.admin-cv-editor-preview-pane {
+  min-width: 0;
+  position: sticky;
+  top: 138px;
+}
+
+.admin-cv-editor-preview {
+  background: var(--color-surface-card);
+  border: 1px solid var(--color-border-subtle);
+  border-radius: 12px;
+  display: grid;
+  overflow: hidden;
+}
+
+.admin-cv-editor-preview__toolbar {
+  align-items: center;
+  border-bottom: 1px solid var(--color-border-subtle);
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.65rem;
+  justify-content: space-between;
+  padding: 0.65rem 0.9rem;
+}
+
+.admin-cv-editor-preview__pager,
+.admin-cv-editor-preview__zoom {
+  align-items: center;
+  display: inline-flex;
+  gap: 0.4rem;
+}
+
+.admin-cv-editor-preview__pager button,
+.admin-cv-editor-preview__zoom button {
+  align-items: center;
+  background: var(--color-surface-subtle);
+  border: 1px solid var(--color-border-default);
+  border-radius: 7px;
+  color: var(--color-text-secondary);
+  cursor: pointer;
+  display: inline-flex;
+  font: inherit;
+  font-size: 0.8rem;
+  font-weight: 600;
+  gap: 0.3rem;
+  height: 32px;
+  justify-content: center;
+  min-width: 32px;
+  padding: 0 0.55rem;
+}
+
+.admin-cv-editor-preview__pager button:hover:not(:disabled),
+.admin-cv-editor-preview__zoom button:hover:not(:disabled) {
+  border-color: var(--color-brand-solid);
+  color: var(--color-brand-solid);
+}
+
+.admin-cv-editor-preview__pager button:disabled,
+.admin-cv-editor-preview__zoom button:disabled {
+  cursor: not-allowed;
+  opacity: 0.45;
+}
+
+.admin-cv-editor-preview__zoom button.is-active {
+  background: var(--color-brand-soft);
+  border-color: var(--color-border-brand-soft);
+  color: var(--color-brand-solid);
+}
+
+.admin-cv-editor-preview__pager span,
+.admin-cv-editor-preview__zoom-val {
+  color: var(--color-text-secondary);
+  font-size: 0.8rem;
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+  min-width: 3.4rem;
+  text-align: center;
+}
+
+.admin-cv-editor-preview__banner {
+  align-items: center;
+  background: var(--color-home-warning-soft);
+  border-bottom: 1px solid rgba(179, 120, 13, 0.25);
+  color: var(--color-status-locked);
+  display: flex;
+  font-size: 0.82rem;
+  font-weight: 600;
+  gap: 0.5rem;
+  padding: 0.55rem 0.9rem;
+}
+
+.admin-cv-editor-preview__stage {
+  background: var(--color-surface-muted);
+  display: grid;
+  gap: 0.75rem;
+  justify-items: center;
+  max-height: calc(100dvh - 220px);
+  overflow: auto;
+  padding: clamp(0.85rem, 2vw, 1.5rem);
+}
+
+.admin-cv-editor-preview__paper {
+  background: #ffffff;
+  border: 1px solid var(--color-border-default);
+  border-radius: 6px;
+  box-shadow: 0 12px 30px rgba(17, 24, 39, 0.12);
+  overflow: hidden;
+}
+
+.admin-cv-editor-preview__empty-note {
+  color: var(--color-text-muted);
+  font-size: 0.82rem;
+  margin: 0;
+  text-align: center;
+}
+
+.admin-cv-editor-error-wrap {
+  display: grid;
+  gap: 1rem;
+  justify-items: start;
+}
+
+/* AI PDF Import Panel */
+
+.admin-cv-template-ai {
+  display: grid;
+  gap: 0.75rem;
+}
+
+.admin-cv-template-ai__head h3 {
+  color: var(--color-text-primary);
+  font-size: 0.9rem;
+  font-weight: 700;
+  margin: 0;
+}
+
+.admin-cv-template-ai__head p {
+  color: var(--color-text-muted);
+  font-size: 0.8rem;
+  line-height: 1.45;
+  margin: 0.2rem 0 0;
+}
+
+.admin-cv-template-ai__dropzone {
+  align-items: center;
+  background: var(--color-surface-subtle);
+  border: 1.5px dashed var(--color-border-default);
+  border-radius: 10px;
+  color: var(--color-text-secondary);
+  display: grid;
+  gap: 0.55rem;
+  justify-items: center;
+  padding: 1.25rem 1rem;
+  text-align: center;
+  transition: border-color 150ms var(--motion-ease-standard),
+    background-color 150ms var(--motion-ease-standard);
+}
+
+.admin-cv-template-ai__dropzone.is-dragging {
+  background: var(--color-brand-soft);
+  border-color: var(--color-brand-solid);
+}
+
+.admin-cv-template-ai__dropzone-prompt {
+  color: var(--color-text-primary);
+  font-size: 0.86rem;
+  font-weight: 600;
+  margin: 0;
+}
+
+.admin-cv-template-ai__constraints {
+  color: var(--color-text-muted);
+  font-size: 0.75rem;
+  line-height: 1.4;
+  max-width: 48ch;
+}
+
+.admin-cv-template-ai__file {
+  background: var(--color-surface-subtle);
+  border: 1px solid var(--color-border-subtle);
+  border-radius: 7px;
+  color: var(--color-text-primary);
+  font-size: 0.82rem;
+  font-weight: 600;
+  margin: 0;
+  padding: 0.45rem 0.7rem;
+}
+
+.admin-cv-template-ai__status {
+  align-items: center;
+  color: var(--color-text-secondary);
+  display: flex;
+  font-size: 0.86rem;
+  gap: 0.5rem;
+}
+
+.admin-cv-template-ai__error {
+  align-items: flex-start;
+  background: rgba(220, 38, 38, 0.06);
+  border: 1px solid rgba(220, 38, 38, 0.25);
+  border-radius: 8px;
+  color: var(--color-text-danger);
+  display: flex;
+  font-size: 0.84rem;
+  gap: 0.55rem;
+  padding: 0.7rem 0.85rem;
+}
+
+.admin-cv-template-ai__error svg {
+  flex: 0 0 auto;
+  margin-top: 2px;
+}
+
+.admin-cv-template-ai__error-body {
+  display: grid;
+  gap: 0.45rem;
+  min-width: 0;
+}
+
+.admin-cv-template-ai__details {
+  color: var(--color-text-secondary);
+  font-size: 0.76rem;
+}
+
+.admin-cv-template-ai__details summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+
+.admin-cv-template-ai__details dl {
+  display: grid;
+  gap: 0.3rem;
+  margin: 0.4rem 0 0;
+}
+
+.admin-cv-template-ai__details dt {
+  color: var(--color-text-muted);
+}
+
+.admin-cv-template-ai__details dd {
+  margin: 0;
+}
+
+.admin-cv-template-ai__result {
+  display: grid;
+  gap: 0.85rem;
+  grid-template-columns: minmax(140px, 180px) minmax(0, 1fr);
+}
+
+.admin-cv-template-ai__preview-frame {
+  background: #ffffff;
+  border: 1px solid var(--color-border-subtle);
+  border-radius: 8px;
+  overflow: hidden;
+}
+
+.admin-cv-template-ai__preview-pager {
+  align-items: center;
+  color: var(--color-text-muted);
+  display: flex;
+  font-size: 0.78rem;
+  gap: 0.6rem;
+  justify-content: center;
+  margin-top: 0.45rem;
+}
+
+.admin-cv-template-ai__preview-pager button {
+  background: transparent;
+  border: 1px solid var(--color-border-subtle);
+  border-radius: 6px;
+  color: inherit;
+  cursor: pointer;
+  padding: 0.15rem 0.55rem;
+}
+
+.admin-cv-template-ai__preview-pager button:disabled {
+  cursor: default;
+  opacity: 0.4;
+}
+
+.admin-cv-template-ai__side {
+  display: grid;
+  gap: 0.65rem;
+  min-width: 0;
+}
+
+.admin-cv-template-ai__report {
+  color: var(--color-text-secondary);
+  font-size: 0.8rem;
+  line-height: 1.55;
+  margin: 0;
+  padding-left: 1.1rem;
+}
+
+.admin-cv-template-ai__report--warn {
+  color: var(--color-text-danger);
+}
+
+.admin-cv-template-ai__parsed h4 {
+  color: var(--color-text-muted);
+  font-size: 0.74rem;
+  letter-spacing: 0.04em;
+  margin: 0 0 0.25rem;
+  text-transform: uppercase;
+}
+
+.admin-cv-template-ai__parsed p {
+  color: var(--color-text-primary);
+  font-size: 0.82rem;
+  margin: 0 0 0.15rem;
+}
+
+.admin-cv-template-ai__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+/* Responsive */
+
+@media (max-width: 1080px) {
+  .admin-cv-editor-header {
+    position: static;
+  }
+
+  .admin-cv-editor-mobile-tabs {
+    background: var(--color-surface-card);
+    border: 1px solid var(--color-border-subtle);
+    border-radius: 10px;
+    display: grid;
+    gap: 0.25rem;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    padding: 0.25rem;
+  }
+
+  .admin-cv-editor-mobile-tabs button {
+    align-items: center;
+    background: transparent;
+    border: 0;
+    border-radius: 7px;
+    color: var(--color-text-secondary);
+    cursor: pointer;
+    display: inline-flex;
+    font: inherit;
+    font-size: 0.88rem;
+    font-weight: 600;
+    gap: 0.4rem;
+    justify-content: center;
+    min-height: 44px;
+  }
+
+  .admin-cv-editor-mobile-tabs button.is-active {
+    background: var(--color-brand-soft);
+    color: var(--color-brand-solid);
+  }
+
+  .admin-cv-editor-workspace {
+    grid-template-columns: 1fr;
+  }
+
+  .admin-cv-editor-preview-pane {
+    position: static;
+  }
+
+  .admin-cv-editor-form:not(.is-active-tab),
+  .admin-cv-editor-preview-pane:not(.is-active-tab) {
+    display: none;
+  }
+
+  .admin-cv-editor-preview__stage {
+    max-height: none;
+  }
+}
+
+@media (max-width: 680px) {
+  .admin-cv-editor-starter-grid,
+  .admin-cv-editor-locale-grid,
+  .admin-cv-editor-config-grid,
+  .admin-cv-editor-meta-list,
+  .admin-cv-template-ai__result {
+    grid-template-columns: 1fr;
+  }
+
+  .admin-cv-editor-source-tabs {
+    grid-template-columns: 1fr;
+  }
+
+  .admin-cv-editor-header__actions {
+    width: 100%;
+  }
+
+  .admin-cv-editor-header__actions > * {
+    flex: 1 1 auto;
+  }
+
+  .admin-cv-editor-back-btn {
+    min-height: 44px;
+  }
+}

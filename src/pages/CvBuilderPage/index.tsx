@@ -1,17 +1,21 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
-import { useParams } from 'react-router-dom';
+import { Link, useNavigate, useParams } from 'react-router-dom';
 import {
+  AlertCircle,
   Copy,
+  Loader2,
   PanelLeftClose,
   PanelLeftOpen,
   PanelRightClose,
   PanelRightOpen,
+  RefreshCcw,
   Trash2,
 } from 'lucide-react';
 import { CanvasHeader } from './canvas/components/CanvasHeader';
 import { InsertPanel } from './canvas/components/InsertPanel';
 import { TemplatesPanel } from './canvas/components/TemplatesPanel';
+import { TemplateReplaceDialog } from './canvas/components/TemplateReplaceDialog';
 import { MyCvsPanel } from './canvas/components/MyCvsPanel';
 import { ColorField } from './canvas/components/ColorField';
 import { CanvasStage } from './canvas/components/CanvasStage';
@@ -19,10 +23,15 @@ import { PropertiesPanel } from './canvas/components/PropertiesPanel';
 import { LayersPanel } from './canvas/components/LayersPanel';
 import { useCanvasStore } from './canvas/store/useCanvasStore';
 import { useCanvasKeyboard } from './canvas/hooks/useCanvasKeyboard';
-import { CV_TEMPLATES } from './canvas/templates';
-import { cvTemplatePresetService } from '../../services/cvTemplatePreset.service';
-import { useLocale } from '../../i18n';
 import type { CanvasDocument } from './canvas/canvas.types';
+import {
+  resolveRoutePresetLoadOutcome,
+  resolveTemplateSelectionResult,
+  type PresetSelectionResolution,
+} from './presetLoad';
+import { cvTemplatePresetService } from '../../services/cvTemplatePreset.service';
+import { useLocale, useTranslations } from '../../i18n';
+import { getCvTemplateUiMessages } from '../_components/cv-templates/cvTemplateMessages';
 
 type RightTab = 'properties' | 'layers';
 type LeftTab = 'insert' | 'templates' | 'mine';
@@ -116,24 +125,11 @@ const MIN_W = 220;
 const MAX_W = 460;
 const DEFAULT_RIGHT_W = 268;
 
-function firstLocalizedText(value: Record<'vi' | 'en' | 'ja', string>, locale: string) {
-  return value[locale as 'vi' | 'en' | 'ja'] || value.vi || value.en || value.ja;
-}
-
-function normalizePresetDocument(document: CanvasDocument, name: string): CanvasDocument {
-  return {
-    ...document,
-    id: document.id || `template-${Date.now()}`,
-    name: document.name || name,
-    pageSize: document.pageSize ?? { width: 794, height: 1123 },
-    pages: document.pages.map((page, index) => ({
-      ...page,
-      id: page.id || `template-page-${index + 1}`,
-      background: page.background || '#ffffff',
-      elements: Array.isArray(page.elements) ? page.elements : [],
-    })),
-  };
-}
+type PresetLoadStatus =
+  | { status: 'idle' }
+  | { status: 'loading' }
+  | { status: 'loaded' }
+  | { status: 'error'; errorKind: 'not-found' | 'load-failed' };
 
 // Thanh kéo để đổi bề rộng sidebar.
 const ResizeHandle = ({
@@ -224,10 +220,14 @@ const MobileDrawer = ({
 
 export function CvBuilderPage() {
   useCanvasKeyboard();
+  const navigate = useNavigate();
   const { locale } = useLocale();
+  const { pages } = useTranslations();
+  const uiMessages = getCvTemplateUiMessages(locale);
   const { templateId } = useParams<{ templateId?: string }>();
   const loadDocument = useCanvasStore((s) => s.loadDocument);
-  const applyTemplate = useCanvasStore((s) => s.applyTemplate);
+  const localeRef = useRef(locale);
+  localeRef.current = locale;
   const [rightTab, setRightTab] = useState<RightTab>('properties');
   const [leftTab, setLeftTab] = useState<LeftTab>('insert');
   const [leftOpen, setLeftOpen] = useState(true);
@@ -235,6 +235,14 @@ export function CvBuilderPage() {
   const [leftW, setLeftW] = useState(280);
   const [rightW, setRightW] = useState(DEFAULT_RIGHT_W);
   const [mobilePanel, setMobilePanel] = useState<MobilePanel>(null);
+  const [presetLoadState, setPresetLoadState] = useState<PresetLoadStatus>(() =>
+    templateId ? { status: 'loading' } : { status: 'idle' },
+  );
+  const [presetReloadNonce, setPresetReloadNonce] = useState(0);
+  const [pendingRoutePreset, setPendingRoutePreset] = useState<{
+    document: CanvasDocument;
+    templateName: string;
+  } | null>(null);
 
   // Trang CV builder tự quản scroll nội bộ (canvas + 2 sidebar),
   // khóa scroll toàn trang để không bị cuộn ngoài ý muốn.
@@ -250,39 +258,88 @@ export function CvBuilderPage() {
   }, []);
 
   useEffect(() => {
+    setPendingRoutePreset(null);
+
     if (!templateId) {
+      setPresetLoadState({ status: 'idle' });
       return;
     }
 
     let active = true;
-    const localTemplate = CV_TEMPLATES.find((template) => template.id === templateId);
+    setPresetLoadState({ status: 'loading' });
 
-    cvTemplatePresetService.get(templateId)
+    const applyResolution = (resolution: PresetSelectionResolution) => {
+      const outcome = resolveRoutePresetLoadOutcome({
+        resolution,
+        currentDocument: useCanvasStore.getState().document,
+      });
+
+      if (outcome.action === 'loaded') {
+        loadDocument(outcome.document, null);
+        setPresetLoadState({ status: 'loaded' });
+        return;
+      }
+
+      if (outcome.action === 'confirm-replace') {
+        setPendingRoutePreset({
+          document: outcome.document,
+          templateName: outcome.templateName,
+        });
+        setPresetLoadState({ status: 'idle' });
+        return;
+      }
+
+      setPresetLoadState({
+        status: 'error',
+        errorKind: outcome.errorKind,
+      });
+    };
+
+    cvTemplatePresetService
+      .get(templateId)
       .then((preset) => {
         if (!active) return;
-        if (preset.canvas?.pages?.length) {
-          loadDocument(
-            normalizePresetDocument(
-              preset.canvas,
-              firstLocalizedText(preset.name, locale),
-            ),
-            null,
-          );
-          return;
-        }
-        if (localTemplate) {
-          applyTemplate(localTemplate.build(), localTemplate.name);
-        }
+        applyResolution(
+          resolveTemplateSelectionResult({
+            templateId,
+            preset,
+            locale: localeRef.current,
+          }),
+        );
       })
-      .catch(() => {
-        if (!active || !localTemplate) return;
-        applyTemplate(localTemplate.build(), localTemplate.name);
+      .catch((error: unknown) => {
+        if (!active) return;
+        applyResolution(
+          resolveTemplateSelectionResult({
+            templateId,
+            error,
+            locale: localeRef.current,
+          }),
+        );
       });
 
     return () => {
       active = false;
     };
-  }, [applyTemplate, loadDocument, locale, templateId]);
+  }, [loadDocument, presetReloadNonce, templateId]);
+
+  const handleCancelPendingPreset = useCallback(() => {
+    setPendingRoutePreset(null);
+    setPresetLoadState({ status: 'idle' });
+    if (templateId) {
+      navigate('/cv-builder', { replace: true });
+    }
+  }, [navigate, templateId]);
+
+  const handleConfirmPendingPreset = useCallback(() => {
+    if (!pendingRoutePreset) {
+      return;
+    }
+
+    loadDocument(pendingRoutePreset.document, null);
+    setPendingRoutePreset(null);
+    setPresetLoadState({ status: 'loaded' });
+  }, [loadDocument, pendingRoutePreset]);
 
   const tabBtn = (active: boolean) =>
     `flex-1 whitespace-nowrap border-b-2 px-2 py-2 text-[13px] font-medium ${
@@ -377,6 +434,65 @@ export function CvBuilderPage() {
 
         {/* Center: canvas */}
         <main className="relative flex min-w-0 flex-1 overflow-hidden">
+          {presetLoadState.status === 'loading' ? (
+            <div
+              aria-live="polite"
+              className="absolute inset-x-4 top-4 z-20 mx-auto flex max-w-md items-center gap-2.5 rounded-lg border border-[#d9d9e3] bg-white px-4 py-2.5 text-sm font-medium text-[#111827] shadow-md"
+              role="status"
+            >
+              <Loader2 aria-hidden="true" className="h-4 w-4 shrink-0 animate-spin text-[#2563eb]" />
+              <span>{uiMessages.builder.presetLoading}</span>
+            </div>
+          ) : null}
+
+          {presetLoadState.status === 'error' ? (
+            <div
+              className="absolute inset-x-4 top-4 z-20 mx-auto flex max-w-lg flex-col gap-3 rounded-lg border border-[#fecaca] bg-white p-4 text-[#111827] shadow-lg"
+              role="alert"
+            >
+              <div className="flex items-start gap-2.5">
+                <AlertCircle aria-hidden="true" className="mt-0.5 h-5 w-5 shrink-0 text-[#dc2626]" />
+                <div className="min-w-0 flex-1">
+                  <h2 className="text-sm font-semibold text-[#111827]">
+                    {presetLoadState.errorKind === 'not-found'
+                      ? uiMessages.builder.presetNotFoundTitle
+                      : uiMessages.builder.presetErrorTitle}
+                  </h2>
+                  <p className="mt-1 text-xs leading-relaxed text-[#4b5563]">
+                    {presetLoadState.errorKind === 'not-found'
+                      ? uiMessages.builder.presetNotFoundDescription
+                      : uiMessages.builder.presetErrorDescription}
+                  </p>
+                </div>
+              </div>
+              <div className="flex flex-wrap items-center gap-2">
+                {presetLoadState.errorKind === 'load-failed' ? (
+                  <button
+                    className="inline-flex min-h-[36px] items-center gap-1.5 rounded-md bg-[#111827] px-3 py-1.5 text-xs font-semibold text-white transition-opacity hover:opacity-90"
+                    onClick={() => setPresetReloadNonce((current) => current + 1)}
+                    type="button"
+                  >
+                    <RefreshCcw aria-hidden="true" className="h-3.5 w-3.5" />
+                    <span>{uiMessages.builder.retry}</span>
+                  </button>
+                ) : null}
+                <Link
+                  className="inline-flex min-h-[36px] items-center rounded-md border border-[#d9d9e3] bg-white px-3 py-1.5 text-xs font-semibold text-[#111827] hover:bg-[#f7f6fb]"
+                  to="/cv-templates"
+                >
+                  {uiMessages.builder.backToTemplates}
+                </Link>
+                <button
+                  className="ml-auto inline-flex min-h-[36px] items-center rounded-md px-2.5 py-1.5 text-xs font-medium text-[#6b7280] hover:bg-[#f7f6fb] hover:text-[#111827]"
+                  onClick={() => setPresetLoadState({ status: 'idle' })}
+                  type="button"
+                >
+                  {uiMessages.builder.dismiss}
+                </button>
+              </div>
+            </div>
+          ) : null}
+
           <CanvasStage />
         </main>
 
@@ -493,6 +609,14 @@ export function CvBuilderPage() {
           <PageControls />
         </div>
       </MobileDrawer>
+
+      <TemplateReplaceDialog
+        isOpen={Boolean(pendingRoutePreset)}
+        onCancel={handleCancelPendingPreset}
+        onConfirm={handleConfirmPendingPreset}
+        templateName={pendingRoutePreset?.templateName ?? ''}
+        translations={pages.cvTemplates.templateReplaceDialog}
+      />
     </div>
   );
 }
