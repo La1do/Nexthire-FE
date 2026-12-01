@@ -21,9 +21,9 @@ const scoreInvalidatingPoolReasons = new Set([
   'CURRENT_CV_CHANGED', 'CURRENT_CV_UNAVAILABLE',
 ])
 
-export function Ai2DemoPanel({ applicationId, jobId, updatedAt, isMatching }: Props) {
+export function Ai2DemoPanel({ applicationId, jobId, isMatching }: Props) {
   const { locale } = useLocale()
-  const identity = `${applicationId}:${jobId}:${updatedAt}:${isMatching}`
+  const identity = `${applicationId}:${jobId}:${isMatching}`
   const [state, setState] = useState<State | null>(null)
   const enabled = import.meta.env.DEV
 
@@ -45,7 +45,8 @@ export function Ai2DemoPanel({ applicationId, jobId, updatedAt, isMatching }: Pr
     ])
       .then(([value, pool]) => {
         window.clearTimeout(timeout)
-        const bindingMismatch = pool.status === 'READY' && (!value || value.status !== 'READY' || pool.resultId !== value.resultId || pool.modelVersion !== value.modelVersion || pool.referenceDate !== value.referenceDate || pool.jobSnapshotSha256 !== value.jobSnapshotSha256 || pool.inputContract !== value.inputContract || pool.planSchemaVersion !== value.planSchemaVersion || pool.planContentSha256 !== value.planContentSha256)
+        const dateIncompatible = !pool.referenceDate || !value?.referenceDate || value.referenceDate > pool.referenceDate
+        const bindingMismatch = pool.status === 'READY' && (!value || value.status !== 'READY' || pool.resultId !== value.resultId || pool.modelVersion !== value.modelVersion || dateIncompatible || pool.jobSnapshotSha256 !== value.jobSnapshotSha256 || pool.inputContract !== value.inputContract || pool.planSchemaVersion !== value.planSchemaVersion || pool.planContentSha256 !== value.planContentSha256)
 
         const sourceInvalidated = value?.status === 'READY' && pool.status === 'UNAVAILABLE' && scoreInvalidatingPoolReasons.has(pool.reason ?? '')
         const boundPool = bindingMismatch ? { ...unavailable, reason: 'INCOMPATIBLE_PLAN_BINDINGS' } : pool

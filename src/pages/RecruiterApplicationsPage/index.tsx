@@ -134,7 +134,7 @@ export function RecruiterApplicationsPage() {
   const [applicationMeta, setApplicationMeta] = useState<ApiMeta>(emptyApplicationMeta)
   const [applicationStats, setApplicationStats] = useState<RecruiterApplicationStats>(emptyApplicationStats)
   const [jobOptions, setJobOptions] = useState<ReadonlyArray<RecruiterApplicationJobOption>>([])
-  const [criteria, setCriteria] = useState<RecruiterApplicationCriteria>(() => readApplicationCriteria(searchParams))
+  const criteria = useMemo(() => readApplicationCriteria(searchParams), [searchParams])
   const [isLoading, setLoading] = useState(true)
   const [loadError, setLoadError] = useState<string | undefined>(undefined)
   const [matchingApplicationIds, setMatchingApplicationIds] = useState<ReadonlySet<string>>(new Set())
@@ -217,7 +217,7 @@ export function RecruiterApplicationsPage() {
   }, [])
 
   const loadApplications = useCallback(
-    async ({ silent = false }: { silent?: boolean } = {}) => {
+    async ({ silent = false, signal }: { silent?: boolean; signal?: AbortSignal } = {}) => {
       const requestId = ++listRequest.current
       if (!silent) {
         setLoading(true)
@@ -225,21 +225,24 @@ export function RecruiterApplicationsPage() {
       }
 
       try {
-        const response = await applicationService.getRecruiterApplications({
-          ...getApplicationQueryParams(),
-          jobId: criteria.jobId === 'all' ? undefined : criteria.jobId,
-          limit: PAGE_SIZE,
-          page,
-          search: criteria.query.trim() || undefined,
-          status: criteria.status === 'all' ? undefined : criteria.status,
-        })
-        if (requestId !== listRequest.current) return
+        const response = await applicationService.getRecruiterApplications(
+          {
+            ...getApplicationQueryParams(),
+            jobId: criteria.jobId === 'all' ? undefined : criteria.jobId,
+            limit: PAGE_SIZE,
+            page,
+            search: criteria.query.trim() || undefined,
+            status: criteria.status === 'all' ? undefined : criteria.status,
+          },
+          signal,
+        )
+        if (signal?.aborted || requestId !== listRequest.current) return
         const nextApplications = response.data.map(mapApplication)
 
         setApplications(nextApplications)
         setApplicationMeta(response.meta)
       } catch (error) {
-        if (requestId !== listRequest.current) return
+        if (signal?.aborted || requestId !== listRequest.current) return
         const errorMessage = getApiErrorEnvelope(error)?.error.message ?? content.states.errorDescription
 
         if (silent) {
@@ -249,7 +252,7 @@ export function RecruiterApplicationsPage() {
 
         setLoadError(errorMessage)
       } finally {
-        if (!silent && requestId === listRequest.current) {
+        if (!silent && !signal?.aborted && requestId === listRequest.current) {
           setLoading(false)
         }
       }
@@ -322,8 +325,12 @@ export function RecruiterApplicationsPage() {
 
   useEffect(() => {
     if (activeAi2Order) return
-    void loadApplications()
-    return () => { listRequest.current += 1 }
+    const controller = new AbortController()
+    void loadApplications({ signal: controller.signal })
+    return () => {
+      listRequest.current += 1
+      controller.abort()
+    }
   }, [loadApplications, activeAi2Order])
 
   useEffect(() => {
@@ -349,19 +356,6 @@ export function RecruiterApplicationsPage() {
       ignore = true
     }
   }, [])
-
-  useEffect(() => {
-    const nextCriteria = readApplicationCriteria(searchParams)
-
-    setCriteria((current) => (
-      current.jobId === nextCriteria.jobId &&
-        current.query === nextCriteria.query &&
-        current.sort === nextCriteria.sort &&
-        current.status === nextCriteria.status
-        ? current
-        : nextCriteria
-    ))
-  }, [searchParams])
 
   useEffect(() => {
     if (selectedApplicationId) {
@@ -407,7 +401,6 @@ export function RecruiterApplicationsPage() {
       setPage(1)
     }
 
-    setCriteria(nextCriteria)
     setSearchParams((currentParams) => {
       const nextParams = new URLSearchParams(currentParams)
 

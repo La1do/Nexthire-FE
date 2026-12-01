@@ -3,7 +3,7 @@ export const ai1Copy = {
     contextNeeded: 'Chưa chọn được đoạn có đủ ngữ cảnh. Hãy mở các đoạn đã truy hồi hoặc đối chiếu CV gốc.',
     sharedEvidence: 'Dùng các đoạn bằng chứng đã hiển thị ở trên.',
     cvSources: 'Nguồn trong CV', rank: 'Thứ tự gợi ý', unknownNotice: 'Có lưu ý cần kiểm tra', allGroups: 'Tất cả nhóm cần xét', oneOf: 'Một trong các ý', importance: { core: 'Cốt lõi', preferred: 'Ưu tiên', supplementary: 'Hỗ trợ', unknown: 'Chưa phân loại' },
-    navigation: 'Yêu cầu JD', selected: 'Đang xem', passage: 'Đoạn', fullQuote: 'Đọc toàn bộ nội dung', technical: 'Dành cho kỹ thuật / Debug', how: 'Cách đọc kết quả', duplicate: 'Cùng nội dung tại', positions: 'vị trí', planUnavailable: 'Không tải được cấu trúc JD; vẫn xem bằng chứng',
+    navigation: 'Yêu cầu JD', selected: 'Đang xem', passage: 'Đoạn', fullQuote: 'Đọc toàn bộ nội dung', technical: 'Dành cho kỹ thuật / Debug', how: 'Cách đọc kết quả', duplicate: 'Cùng nội dung tại', positions: 'vị trí', planUnavailable: 'Chạy đối chiếu khi chưa có cấu trúc JD (vẫn xem bằng chứng)',
     hasEvidenceGroup: 'Đã có bằng chứng', needReviewGroup: 'Chưa thấy / Cần đối chiếu', criteriaReview: 'tiêu chí đối soát', hasEvidenceCount: 'có bằng chứng', needReviewCount: 'cần đối chiếu', foundInSkills: '✓ Tìm thấy trong mục Kỹ năng', relevanceHigh: 'Similarity cao', relevanceMedium: 'Similarity vừa', relevanceLow: 'Similarity thấp',
     skillNotFound: 'Chưa thấy trong hồ sơ ứng viên', skillNotFoundDesc: 'Các đoạn truy hồi chưa xác lập kỹ năng "{skill}"; cần đọc CV gốc, không kết luận toàn bộ hồ sơ thiếu kỹ năng.',
     matchedKeywordsLabel: 'Từ khóa phát hiện', jumpToPdf: 'Soi trên PDF',
