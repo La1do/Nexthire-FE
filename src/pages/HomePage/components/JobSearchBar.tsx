@@ -4,6 +4,7 @@ import { SelectField } from '../../_components'
 
 type JobSearchBarProps = {
   content: HomeTranslations['hero']
+  locationOptions?: ReadonlyArray<string>
 }
 
 function SearchIcon() {
@@ -67,10 +68,11 @@ function buildSearchParams(
   return params
 }
 
-export function JobSearchBar({ content }: JobSearchBarProps) {
+export function JobSearchBar({ content, locationOptions }: JobSearchBarProps) {
   const [keyword, setKeyword] = useState('')
   const [location, setLocation] = useState('')
   const [activeFilters, setActiveFilters] = useState<ReadonlySet<QuickFilterKey>>(() => new Set())
+  const effectiveLocationOptions = locationOptions?.length ? locationOptions : content.locationOptions
 
   function toggleFilter(key: QuickFilterKey) {
     setActiveFilters((current) => {
@@ -121,7 +123,7 @@ export function JobSearchBar({ content }: JobSearchBarProps) {
               onChange={setLocation}
               options={[
                 { label: content.locationPlaceholder, value: '' },
-                ...content.locationOptions.map((option) => ({ label: option, value: option })),
+                ...effectiveLocationOptions.map((option) => ({ label: option, value: option })),
               ]}
               value={location}
             />

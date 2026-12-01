@@ -31,10 +31,17 @@ export type JobCardView = {
   }
 }
 
+export type FeaturedCompanyJobPreview = {
+  id: string
+  title: string
+  salary: string
+}
+
 export type FeaturedCompanyView = {
   companyId: string
   name: string
   openRoles: string
+  previewJobs: ReadonlyArray<FeaturedCompanyJobPreview>
   logo: {
     alt: string
     fallbackText: string

@@ -1,15 +1,16 @@
 import { useMemo } from 'react'
 import { useTranslations } from '../../i18n'
 import { useSavedJobsHydrate } from '../../hooks/useSavedJobsHydrate'
+import { AiShowcaseBand } from './components/AiShowcaseBand'
 import { ArticleGrid } from './components/ArticleGrid'
-import { CategoryGrid } from './components/CategoryGrid'
-import { EmployerStrip } from './components/EmployerStrip'
+import { CvBuilderBanner } from './components/CvBuilderBanner'
+import { CvTemplatesShowcase } from './components/CvTemplatesShowcase'
 import { HeroPanel } from './components/HeroPanel'
-import { IndustryJobs } from './components/IndustryJobs'
+import { HomeFaqSection } from './components/HomeFaqSection'
 import { JobSections } from './components/JobSections'
-import { NewsletterPanel } from './components/NewsletterPanel'
-import { PhotoPromoBanner } from './components/PhotoPromoBanner'
+import { PlatformFeaturesSection } from './components/PlatformFeaturesSection'
 import { PromoBanner } from './components/PromoBanner'
+import { TopCompaniesSection } from './components/TopCompaniesSection'
 import { useHomeData } from './hooks/useHomeData'
 import { useHomeReveal } from './hooks/useHomeReveal'
 import './home.css'
@@ -21,76 +22,53 @@ export function HomePage() {
   const data = useHomeData()
   const homeRef = useHomeReveal()
 
-  const homeJobIds = useMemo(() => {
-    const ids = new Set<string>()
+  const homeJobIds = useMemo(
+    () => data.jobs.data.map((job) => job.id),
+    [data.jobs.data],
+  )
+
+  const heroBanner = useMemo(
+    () => home.promoBanners.find((banner) => banner.id === 'talent-network'),
+    [home.promoBanners],
+  )
+
+  const liveLocationOptions = useMemo(() => {
+    const seen = new Set<string>()
     for (const job of data.jobs.data) {
-      ids.add(job.id)
-    }
-    for (const group of data.industryGroups.data) {
-      for (const job of group.jobs) {
-        ids.add(job.id)
+      const value = job.location.trim()
+      if (value) {
+        seen.add(value)
       }
     }
-    return Array.from(ids)
-  }, [data.jobs.data, data.industryGroups.data])
-
-  const banners = useMemo(() => {
-    const byId = new Map(home.promoBanners.map((banner) => [banner.id, banner]))
-    return {
-      talentNetwork: byId.get('talent-network'),
-      cvTemplates: byId.get('cv-templates'),
-      salaryInsights: byId.get('salary-insights'),
-      careerGuides: byId.get('career-guides'),
-      jobAlerts: byId.get('job-alerts'),
-    }
-  }, [home.promoBanners])
+    return Array.from(seen)
+  }, [data.jobs.data])
 
   useSavedJobsHydrate(homeJobIds)
 
   return (
     <div className="home-page" ref={homeRef}>
-      <HeroPanel
-        content={home.hero}
-        spotlight={data.companies.data.slice(0, 3)}
-        stats={data.stats.data}
+      <HeroPanel content={home.hero} locationOptions={liveLocationOptions} stats={data.stats.data} />
+      <PromoBanner content={heroBanner} />
+      <JobSections
+        content={home.jobs}
+        error={data.jobs.error}
+        jobs={data.jobs.data}
+        loading={data.jobs.loading}
+        states={states}
       />
-      <EmployerStrip
+      <TopCompaniesSection
         companies={data.companies.data}
-        content={home.employers}
+        content={home.topCompanies}
         error={data.companies.error}
         loading={data.companies.loading}
         states={states}
       />
-      <PromoBanner content={banners.talentNetwork} />
-      <PhotoPromoBanner content={banners.cvTemplates} />
-      <div className="home-discovery-grid">
-        <JobSections
-          content={home.jobs}
-          error={data.jobs.error}
-          jobs={data.jobs.data}
-          loading={data.jobs.loading}
-          states={states}
-        />
-        <CategoryGrid
-          categories={data.categories.data}
-          content={home.categories}
-          error={data.categories.error}
-          loading={data.categories.loading}
-          states={states}
-        />
-      </div>
-      <IndustryJobs
-        content={home.industryJobs}
-        error={data.industryGroups.error}
-        groups={data.industryGroups.data}
-        loading={data.industryGroups.loading}
-        states={states}
-      />
-      <PromoBanner content={banners.salaryInsights} />
+      <CvBuilderBanner content={home.cvBanner} />
+      <PlatformFeaturesSection content={home.features} />
+      <AiShowcaseBand content={home.aiShowcase} />
+      <CvTemplatesShowcase content={home.cvTemplatesShowcase} />
       <ArticleGrid content={home.articles} />
-      <PhotoPromoBanner content={banners.careerGuides} />
-      <PhotoPromoBanner content={banners.jobAlerts} />
-      <NewsletterPanel content={home.newsletter} />
+      <HomeFaqSection faq={home.faq} newsletter={home.newsletter} />
     </div>
   )
 }
