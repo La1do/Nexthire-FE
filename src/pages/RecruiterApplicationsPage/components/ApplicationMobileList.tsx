@@ -10,6 +10,7 @@ type ApplicationMobileListHandlers = {
 
 type ApplicationMobileListProps = {
   actions: RecruiterApplicationsTranslations['results']
+  ai2Ranks?: Readonly<Record<string, number>>
   applications: ReadonlyArray<RecruiterApplicationItem>
   columns: RecruiterApplicationsTranslations['results']['columns']
   handlers: ApplicationMobileListHandlers
@@ -26,6 +27,7 @@ function getInitials(name?: string | null) {
 
 export function ApplicationMobileList({
   actions,
+  ai2Ranks,
   applications,
   columns,
   handlers,
@@ -41,7 +43,14 @@ export function ApplicationMobileList({
               {getInitials(application.candidateName)}
             </span>
             <div>
-              <p className="recruiter-applications-candidate-cell__name">{application.candidateName}</p>
+              <p className="recruiter-applications-candidate-cell__name">
+                {ai2Ranks?.[application.id] !== undefined && (
+                  <span className="recruiter-ai2-rank-badge" title="Thứ tự gợi ý AI2">
+                    #{ai2Ranks[application.id]}
+                  </span>
+                )}
+                {application.candidateName}
+              </p>
               <p className="recruiter-applications-candidate-cell__email">{application.candidateEmail}</p>
             </div>
           </div>

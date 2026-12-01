@@ -1,4 +1,4 @@
-.jd-plan { margin-block: 24px; padding: clamp(16px, 3vw, 28px); color: var(--color-text-primary); min-width: 0; scroll-margin-top: 24px; }
+.jd-plan { margin-block: 24px; padding: clamp(16px, 3vw, 28px); color: var(--color-text-primary); min-width: 0; scroll-margin-top: 96px; }
 .jd-plan p { line-height: 1.6; }
 .jd-plan__sources { display: grid; gap: 14px; min-width: 0; }
 .jd-plan__sources article { min-width: 0; overflow-wrap: anywhere; }

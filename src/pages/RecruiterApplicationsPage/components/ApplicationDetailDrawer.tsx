@@ -154,7 +154,6 @@ export function ApplicationDetailDrawer({
   useEffect(() => {
     setHrReview(null)
     setJumpTarget(null)
-    setReviewTab('evidence')
   }, [application.id])
 
   const candidateCvSkills = useMemo(() => {
@@ -467,6 +466,14 @@ export function ApplicationDetailDrawer({
             </nav>
             <div hidden={reviewTab !== 'evidence' && reviewTab !== 'interview'}><JobSourceReference key={application.jobId} jobId={application.jobId} /></div>
             <div className="recruiter-review-tab-content" hidden={reviewTab !== 'evidence'}>
+            {hrReview?.assessmentStatus === 'PENDING_REVIEW' && (
+              <div className="recruiter-review-handoff">
+                <span>Đọc xong bằng chứng? Xác nhận từng tiêu chí trong phiếu đánh giá HR.</span>
+                <button type="button" onClick={() => setReviewTab('interview')}>
+                  Mở phiếu xác nhận HR →
+                </button>
+              </div>
+            )}
             <Ai1EvidencePanel
               key={application.id}
               applicationId={application.id}

@@ -21,13 +21,38 @@
 .recruiter-review-tabs {
   position: sticky;
   top: 0;
-  z-index: 10;
+  z-index: 20;
   display: flex;
   gap: 0.25rem;
   padding: 0.4rem;
+  margin-bottom: 0.5rem;
   background: var(--color-surface-card);
   border: 1px solid var(--color-border-subtle);
   border-radius: 10px;
+  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.06);
+}
+
+.recruiter-review-handoff {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+  padding: 0.6rem 0.85rem;
+  border-radius: 8px;
+  background: var(--color-surface-subtle, #f8fafc);
+  border: 1px solid var(--color-border-subtle);
+  font-size: 0.82rem;
+  color: var(--color-text-secondary);
+}
+
+.recruiter-review-handoff button {
+  padding: 0.35rem 0.7rem;
+  border-radius: 6px;
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: var(--color-brand-solid);
+  background: var(--color-brand-soft);
 }
 
 .recruiter-review-tabs button {

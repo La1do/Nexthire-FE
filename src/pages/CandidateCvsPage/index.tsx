@@ -593,6 +593,15 @@ export function CandidateCvsPage() {
                       ) : null}
                     </div>
                     <div className="candidate-cv-card__actions">
+                      {cv.parseStatus === 'PARSED' ? (
+                        <button
+                          onClick={() => navigate(`/profile/jobs?cvId=${encodeURIComponent(cv.id)}`)}
+                          type="button"
+                        >
+                          <Sparkles aria-hidden="true" />
+                          <span>Xem việc làm phù hợp</span>
+                        </button>
+                      ) : null}
                       <button className="is-danger" onClick={() => setPendingProfileDeleteId(cv.id)} type="button">
                         <Trash2 aria-hidden="true" />
                         <span>{content.actions.delete}</span>

@@ -387,7 +387,7 @@ function ReviewWorkspaceContent({
           type="button"
         >
           <FileText size={16} />
-          <span>Xem trước CV (CV Preview)</span>
+          <span>Xem trước CV</span>
           {cvData && <span className="recruiter-review-workspace__tab-badge">PDF</span>}
         </button>
 
@@ -399,7 +399,7 @@ function ReviewWorkspaceContent({
           type="button"
         >
           <ListChecks size={16} />
-          <span>Tiêu chí tin tuyển dụng (Job Criteria)</span>
+          <span>Tiêu chí tin tuyển dụng</span>
           <span className="recruiter-review-workspace__tab-badge">{skillsToReview.length}</span>
         </button>
       </nav>

@@ -123,19 +123,28 @@ export function ToastProvider({ children }: PropsWithChildren) {
     (toast: ToastInput) => {
       const id = toast.id ?? createToastId()
       const duration = toast.duration ?? DEFAULT_TOAST_DURATION_MS
+      const nextTone = toast.tone ?? 'info'
       const nextToast: ToastRecord = {
         action: toast.action,
         createdAt: Date.now(),
         id,
         message: toast.message,
         title: toast.title,
-        tone: toast.tone ?? 'info',
+        tone: nextTone,
       }
 
       clearToastTimer(id)
       setToasts((currentToasts) => [
         nextToast,
-        ...currentToasts.filter((currentToast) => currentToast.id !== id),
+        ...currentToasts.filter(
+          (currentToast) =>
+            currentToast.id !== id &&
+            !(
+              currentToast.tone === nextTone &&
+              currentToast.message === toast.message &&
+              currentToast.title === toast.title
+            ),
+        ),
       ].slice(0, MAX_VISIBLE_TOASTS))
 
       if (duration > 0) {

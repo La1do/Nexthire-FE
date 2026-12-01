@@ -3329,3 +3329,18 @@
   filter: brightness(1.08);
 }
 
+
+.recruiter-ai2-rank-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  margin-right: 0.4rem;
+  padding: 0.1rem 0.45rem;
+  border-radius: 999px;
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: var(--color-brand-solid, #ef4444);
+  background: var(--color-brand-soft, #fef2f2);
+  border: 1px solid currentColor;
+  vertical-align: middle;
+}

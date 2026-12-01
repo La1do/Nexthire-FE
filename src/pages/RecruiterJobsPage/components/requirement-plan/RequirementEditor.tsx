@@ -83,7 +83,7 @@ export function RequirementEditor({ rows, onChange, readOnly, copy, onStagedChan
         <header className="jd-plan__dialog-header"><h3 id={titleId}>{copy.requirement} {selection.index + 1}</h3><button type="button" aria-label={copy.closeDialog} onClick={() => dismiss()}>×</button></header>
         <p className="jd-plan__dialog-source">{row.original_text}</p>
         {stale && <p role="alert" className="jd-plan__notice">{copy.conflict}</p>}
-        <div className="jd-plan__dialog-body"><fieldset disabled={disabled} className="jd-plan__fields jd-plan__dialog-fields">
+        <div className="jd-plan__dialog-body"><fieldset className="jd-plan__fields jd-plan__dialog-fields">
           {row.components.length > 1 && <p className="jd-plan__relation-hint">{copy.relationHint}</p>}
           <div className="jd-plan__edit-table-wrap"><table className="jd-plan__edit-table"><thead><tr>{row.components.length > 1 && <th>{copy.connection}</th>}<th>{copy.itemText}</th><th>{copy.importanceLabel}</th>{!disabled && <th><span className="jd-plan__sr-only">{copy.actionsLabel}</span></th>}</tr></thead>
             <tbody>{ordered.map((c, index) => <tr className="jd-plan__component" key={c.id}>
@@ -108,7 +108,7 @@ export function RequirementEditor({ rows, onChange, readOnly, copy, onStagedChan
             {row.all_of.map((group, i) => <p key={i}>{group.map(id => row.components.find(c => c.id === id)?.query ?? copy.incomplete).join(` ${copy.orWord} `)}</p>)}
             {!disabled && <div className="jd-plan__actions"><button type="button" onClick={() => update({ ...row, all_of: row.components.map(c => [c.id]) })}>{copy.useAll}</button><button type="button" onClick={() => update({ ...row, all_of: [row.components.map(c => c.id)] })}>{copy.useAny}</button></div>}
           </details>}
-          {row.components.length > 1 && <details className="jd-plan__context-settings"><summary>{copy.contextSettings}</summary><p>{copy.contextHint}</p><label className="jd-plan__check"><input type="checkbox" checked={row.joint_context_required} onChange={e => update({ ...row, joint_context_required: e.target.checked })} /><span>{copy.joint}</span></label></details>}
+          {row.components.length > 1 && <details className="jd-plan__context-settings"><summary>{copy.contextSettings}</summary><p>{copy.contextHint}</p><label className="jd-plan__check"><input type="checkbox" disabled={disabled} checked={row.joint_context_required} onChange={e => update({ ...row, joint_context_required: e.target.checked })} /><span>{copy.joint}</span></label></details>}
           {errors.length > 0 && <ul className="jd-plan__validation" aria-live="polite">{errors.map(issue => <li key={issue}>{copy.errors[issue]}</li>)}</ul>}
         </fieldset></div>
         {row.components.length > 1 && <div className="jd-plan__rule jd-plan__dialog-preview"><strong>{copy.previewLabel}</strong><p>{ruleText(row, copy)}</p></div>}

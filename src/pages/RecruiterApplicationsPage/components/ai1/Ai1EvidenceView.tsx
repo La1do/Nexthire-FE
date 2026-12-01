@@ -106,7 +106,8 @@ function extractMatchingKeywords(passageText: string, reqText: string): string[]
   if (!passageText || !reqText) return []
   const normPassage = passageText.toLowerCase()
   const rawTerms = reqText
-    .replace(/[.,;!?()]/g, ' ')
+    .replace(/[,;!?()]/g, ' ')
+    .replace(/\.(?=\s|$)/g, ' ')
     .split(/\s+/)
     .map(w => w.trim())
     .filter(w => w.length >= 2)
@@ -141,7 +142,10 @@ function extractMatchingKeywords(passageText: string, reqText: string): string[]
   const result: string[] = []
   for (const item of found) {
     const lower = item.toLowerCase()
-    if (!seen.has(lower)) {
+    const coveredByExisting = [...seen].some(
+      existing => existing !== lower && (existing.includes(`.${lower}`) || existing.includes(`${lower}.`) || existing.includes(` ${lower}`) || existing.includes(`${lower} `)),
+    )
+    if (!seen.has(lower) && !coveredByExisting) {
       seen.add(lower)
       const m = passageText.match(new RegExp(`\\b${item.replace(/[-/\\^$*+?.()|[\]{}]/g, '\\$&')}\\b`, 'i'))
       result.push(m ? m[0] : item)
@@ -150,8 +154,18 @@ function extractMatchingKeywords(passageText: string, reqText: string): string[]
   return result
 }
 
-function hasEvidence(q: HrReview['requirements'][number]): boolean {
-  return q.retrievalStatus === 'CANDIDATE_EVIDENCE' && q.evidence != null && q.evidence.length > 0
+function hasEvidence(q: HrReview['requirements'][number], contextual = false): boolean {
+  if (q.retrievalStatus !== 'CANDIDATE_EVIDENCE' || !q.evidence || q.evidence.length === 0) {
+    return false
+  }
+  const visibleItems = q.evidence.filter(item => !hasLexicalPenalty(item))
+  if (visibleItems.length === 0) {
+    return false
+  }
+  if (contextual && q.text) {
+    return selectEvidencePreview(visibleItems, q.text).index !== null
+  }
+  return true
 }
 
 export function getBestSearchPhrase(hit: HrEvidence): string {
@@ -434,8 +448,9 @@ function Review({ review, copy, onJumpToPdf }: { review: HrReview; copy: Ai1Copy
     UNAVAILABLE: copy.planUnavailable,
   }
 
-  const withEvidenceList = review.requirements.map((q, index) => ({ q, index })).filter(item => hasEvidence(item.q))
-  const needReviewList = review.requirements.map((q, index) => ({ q, index })).filter(item => !hasEvidence(item.q))
+  const contextual = review.assessmentSource === 'M1_RETRIEVAL'
+  const withEvidenceList = review.requirements.map((q, index) => ({ q, index })).filter(item => hasEvidence(item.q, contextual))
+  const needReviewList = review.requirements.map((q, index) => ({ q, index })).filter(item => !hasEvidence(item.q, contextual))
 
   return (
     <>
@@ -463,7 +478,7 @@ function Review({ review, copy, onJumpToPdf }: { review: HrReview; copy: Ai1Copy
             </span>
           )}
           {review.planStatus === 'UNAVAILABLE' && (
-            <span className="ai1-evidence__badge-indicator ai1-evidence__badge-indicator--warning">
+            <span className="ai1-evidence__badge-indicator ai1-evidence__badge-indicator--pending">
               {copy.planUnavailable}
             </span>
           )}
@@ -503,7 +518,7 @@ function Review({ review, copy, onJumpToPdf }: { review: HrReview; copy: Ai1Copy
                   </span>
                 </div>
                 {review.requirements.map((q, i) => {
-                  const itemHasEvidence = hasEvidence(q)
+                  const itemHasEvidence = hasEvidence(q, contextual)
                   return (
                     <button
                       type="button"

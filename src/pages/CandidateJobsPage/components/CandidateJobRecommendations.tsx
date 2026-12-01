@@ -1,7 +1,8 @@
 import { useContext, useEffect, useRef, useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useSearchParams } from 'react-router-dom'
 import { getApiErrorCode } from '../../../lib/api/apiError'
 import { AuthContext } from '../../../context/authContextValue'
+import { applicationService } from '../../../services/application.service'
 import { candidateService, type CandidateJobRecommendations as Recommendations, type RecommendationCv } from '../../../services/candidate.service'
 import { Button } from '../../_components'
 import { createJobDetailHrefById } from '../../_utils/jobRoutes'
@@ -43,8 +44,11 @@ export function CandidateJobRecommendations() {
 }
 
 function RecommendationSelector({ userId, isCurrent }: { userId: string; isCurrent: () => boolean }) {
+  const [searchParams] = useSearchParams()
+  const initialCvId = searchParams.get('cvId')?.trim() || ''
   const [cvs, setCvs] = useState<RecommendationCv[]>([])
-  const [selectedId, setSelectedId] = useState('')
+  const [selectedId, setSelectedId] = useState(initialCvId)
+  const [appliedJobIds, setAppliedJobIds] = useState<ReadonlySet<string>>(new Set())
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
   const [attempt, setAttempt] = useState(0)
@@ -68,12 +72,16 @@ function RecommendationSelector({ userId, isCurrent }: { userId: string; isCurre
     setLoading(true); setError('')
     candidateService.getRecommendationCvs(userId, controller.signal).then(data => {
       if (controller.signal.aborted || !currentIdentity.current() || generation.current !== run) return
-      setCvs(data); setSelectedId(id => data.some(cv => cv.id === id) ? id : '')
+      setCvs(data); setSelectedId(id => data.some(cv => cv.id === id) ? id : (initialCvId && data.some(cv => cv.id === initialCvId) ? initialCvId : ''))
     }).catch(cause => {
       if (!controller.signal.aborted && currentIdentity.current() && generation.current === run) { setCvs([]); setError(readError(cause)) }
     }).finally(() => { if (!controller.signal.aborted && currentIdentity.current() && generation.current === run) setLoading(false) })
+    applicationService.getMyApplications({ limit: 100, page: 1 }).then(res => {
+      if (controller.signal.aborted || !currentIdentity.current()) return
+      setAppliedJobIds(new Set(res.data.map(app => app.jobId)))
+    }).catch(() => { /* optional badge */ })
     return () => controller.abort()
-  }, [userId, attempt])
+  }, [userId, attempt, initialCvId])
 
   useEffect(() => () => parseRequest.current?.abort(), [])
 
@@ -191,7 +199,13 @@ function RecommendationSelector({ userId, isCurrent }: { userId: string; isCurre
         CV dùng để đối chiếu
         <select aria-label="CV dùng để đối chiếu" value={selectedId} onChange={event => selectCv(event.target.value)}>
           <option value="">Chọn CV</option>
-          {cvs.map((cv, index) => <option key={cv.id} value={cv.id}>{cv.title?.trim() || `CV ${index + 1}`} — {cvParseStatusLabels[cv.parseStatus]}</option>)}
+          {cvs.map((cv, index) => {
+            const baseTitle = cv.title?.trim() || `CV ${index + 1}`
+            const updatedLabel = cv.updatedAt ? new Date(cv.updatedAt).toLocaleDateString('vi-VN') : ''
+            const hasDuplicateTitle = cvs.filter(item => (item.title?.trim() || '') === (cv.title?.trim() || '')).length > 1
+            const suffix = hasDuplicateTitle ? ` (#${index + 1}${updatedLabel ? ` · ${updatedLabel}` : ''})` : (updatedLabel ? ` (${updatedLabel})` : '')
+            return <option key={cv.id} value={cv.id}>{baseTitle}{suffix} — {cvParseStatusLabels[cv.parseStatus]}</option>
+          })}
         </select>
       </label>
     )}
@@ -205,11 +219,11 @@ function RecommendationSelector({ userId, isCurrent }: { userId: string; isCurre
         {feedback && <p role={parsingCvId ? 'status' : 'alert'}>{feedback}</p>}
       </>
     )}
-    {binding && readyCv && <RecommendationResults key={binding} cv={readyCv} isCurrent={() => currentIdentity.current() && liveBinding.current === binding} />}
+    {binding && readyCv && <RecommendationResults key={binding} cv={readyCv} appliedJobIds={appliedJobIds} isCurrent={() => currentIdentity.current() && liveBinding.current === binding} />}
   </section>
 }
 
-function RecommendationResults({ cv, isCurrent }: { cv: RecommendationCv; isCurrent: () => boolean }) {
+function RecommendationResults({ cv, appliedJobIds, isCurrent }: { cv: RecommendationCv; appliedJobIds: ReadonlySet<string>; isCurrent: () => boolean }) {
   const [data, setData] = useState<Recommendations | null>(null)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
@@ -251,7 +265,7 @@ function RecommendationResults({ cv, isCurrent }: { cv: RecommendationCv; isCurr
       {data.warnings?.includes('SHORTLIST_CHANGED_DURING_READ') && <p>Một số tin đã thay đổi hoặc không còn công khai trong lúc tải và đã được loại khỏi kết quả.</p>}
       {data.status === 'EMPTY' && data.reason && data.reason !== 'JD_INDEX_PENDING' && <p>{emptyReasons[data.reason]} Bạn vẫn có thể <Link to="/search">tìm việc làm</Link> theo tiêu chí riêng.</p>}
       <ol className="candidate-recommendations__list">{data.items.map(item => <li key={item.job.id}>
-        <article><div className="candidate-recommendations__job-heading"><div><span>Thứ tự {item.rank}</span><h3><Link to={createJobDetailHrefById(item.job.id)}>{item.job.title}</Link></h3><p>{item.job.companyName || 'Chưa có tên doanh nghiệp'}</p></div>{'semanticScore' in item ? <strong>Điểm tương đồng {item.semanticScore.toFixed(3)}</strong> : <strong>Điểm từ khóa: {item.keywordScore}</strong>}</div>
+        <article><div className="candidate-recommendations__job-heading"><div><span>Thứ tự {item.rank}{appliedJobIds.has(item.job.id) ? ' · Đã ứng tuyển' : ''}</span><h3><Link to={createJobDetailHrefById(item.job.id)}>{item.job.title}</Link></h3><p>{item.job.companyName || 'Chưa có tên doanh nghiệp'}</p></div>{'semanticScore' in item ? <strong>Điểm tương đồng {item.semanticScore.toFixed(3)}</strong> : <strong>Điểm từ khóa: {item.keywordScore}</strong>}</div>
           <p>{[item.job.location, item.job.workingType ? workingTypes[item.job.workingType] || item.job.workingType : null, item.job.experienceLevel ? experienceLevels[item.job.experienceLevel] || item.job.experienceLevel : null].filter(Boolean).join(' · ') || 'Chưa có thông tin địa điểm và hình thức làm việc'}</p>
           {'evidence' in item ? (
             item.evidence.length > 0 && <details>
