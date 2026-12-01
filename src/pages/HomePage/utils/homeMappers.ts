@@ -103,6 +103,7 @@ export function mapFeaturedCompany(
     companyId: company.companyId,
     name,
     openRoles: `${company.activeJobCount} ${labels.rolesCountSuffix}`,
+    previewJobs: [],
     logo: {
       alt: `${name} logo`,
       fallbackText: initials(name),

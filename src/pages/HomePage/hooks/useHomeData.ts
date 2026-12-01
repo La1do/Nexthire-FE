@@ -3,8 +3,10 @@ import { useLocale } from '../../../i18n'
 import { useAsync } from '../../../hooks/useAsync'
 import { categoryService } from '../../../services/category.service'
 import { jobService } from '../../../services/job.service'
+import { formatSalary } from '../../_utils/jobFormat'
 import type {
   CategoryView,
+  FeaturedCompanyJobPreview,
   FeaturedCompanyView,
   HeroStatView,
   IndustryGroupView,
@@ -19,7 +21,8 @@ import {
   type JobLabels,
 } from '../utils/homeMappers'
 
-const JOB_LIST_LIMIT = 8
+const JOB_LIST_LIMIT = 24
+const FEATURED_COMPANY_LIMIT = 9
 
 export type HomeDataSection<TData> = {
   data: TData
@@ -56,7 +59,37 @@ export function useHomeData(): HomeData {
     () => jobService.getJobs({ limit: JOB_LIST_LIMIT, sort: 'latest' }),
     [],
   )
-  const companiesState = useAsync(() => jobService.getFeaturedCompanies(6), [])
+  const companiesState = useAsync(() => jobService.getFeaturedCompanies(FEATURED_COMPANY_LIMIT), [])
+  const spotlightIdsKey = useMemo(
+    () =>
+      (companiesState.data ?? [])
+        .slice(0, 3)
+        .map((company) => company.companyId)
+        .join(','),
+    [companiesState.data],
+  )
+  const spotlightJobsState = useAsync(async () => {
+    if (!spotlightIdsKey) {
+      return {} as Record<string, ReadonlyArray<FeaturedCompanyJobPreview>>
+    }
+
+    const ids = spotlightIdsKey.split(',').filter(Boolean)
+    const results = await Promise.allSettled(
+      ids.map((id) => jobService.getJobsByCompany(id, { limit: 2, sort: 'latest' })),
+    )
+
+    const mapped: Record<string, ReadonlyArray<FeaturedCompanyJobPreview>> = {}
+    results.forEach((result, index) => {
+      const companyId = ids[index]
+      if (!companyId || result.status !== 'fulfilled') return
+      mapped[companyId] = (result.value.data ?? []).slice(0, 2).map((job) => ({
+        id: job.id,
+        title: job.title,
+        salary: formatSalary(job, locale, jobLabels.salaryNegotiable),
+      }))
+    })
+    return mapped
+  }, [spotlightIdsKey, locale, jobLabels.salaryNegotiable])
   const categoriesState = useAsync(() => categoryService.getCategories(), [])
   const statsState = useAsync(() => jobService.getHomeStats(), [])
 
@@ -70,10 +103,21 @@ export function useHomeData(): HomeData {
     [categoriesState.data, jobLabels],
   )
 
-  const companies = useMemo<ReadonlyArray<FeaturedCompanyView>>(
-    () => (companiesState.data ?? []).map((company) => mapFeaturedCompany(company, jobLabels)),
-    [companiesState.data, jobLabels],
-  )
+  const companies = useMemo<ReadonlyArray<FeaturedCompanyView>>(() => {
+    const previewMap = spotlightJobsState.data ?? {}
+    return (companiesState.data ?? []).map((company) => {
+      const base = mapFeaturedCompany(company, jobLabels)
+      const fetchedPreviews = previewMap[company.companyId]
+      if (fetchedPreviews?.length) {
+        return { ...base, previewJobs: fetchedPreviews }
+      }
+      const fallbackPreviews = jobCards
+        .filter((job) => job.companyId === company.companyId)
+        .slice(0, 2)
+        .map((job) => ({ id: job.id, title: job.title, salary: job.salary }))
+      return { ...base, previewJobs: fallbackPreviews }
+    })
+  }, [companiesState.data, jobLabels, spotlightJobsState.data, jobCards])
 
   const stats = useMemo<ReadonlyArray<HeroStatView>>(
     () =>

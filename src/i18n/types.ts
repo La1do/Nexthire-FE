@@ -315,9 +315,77 @@ export type HomeTranslations = {
   jobs: {
     eyebrow: string
     title: string
+    subtitle: string
+    viewAll: string
+    locationFilterLabel: string
+    allLocations: string
     tabs: ReadonlyArray<string>
     loadMore: string
     saveLabel: string
+  }
+  topCompanies: {
+    title: string
+    subtitle: string
+    viewAll: string
+    verifiedLabel: string
+    exploreCompany: string
+  }
+  cvBanner: {
+    eyebrow: string
+    title: string
+    description: string
+    cta: string
+    href: string
+  }
+  features: {
+    title: string
+    subtitle: string
+    viewAll: string
+    items: ReadonlyArray<{
+      id: string
+      badge: string
+      title: string
+      description: string
+      cta: string
+      href: string
+      previewTitle: string
+      previewTags: ReadonlyArray<string>
+    }>
+  }
+  aiShowcase: {
+    eyebrow: string
+    title: string
+    description: string
+    bullets: ReadonlyArray<string>
+    cta: string
+    href: string
+    cardHeader: string
+    cardCandidate: string
+    cardScoreLabel: string
+    cardScoreValue: string
+    cardMetrics: ReadonlyArray<{
+      label: string
+      score: string
+      width: string
+    }>
+    cardSummary: string
+  }
+  cvTemplatesShowcase: {
+    title: string
+    subtitle: string
+    viewAll: string
+    useTemplate: string
+    ctaButton: string
+  }
+  faq: {
+    title: string
+    subtitle: string
+    supportTitle: string
+    supportDescription: string
+    items: ReadonlyArray<{
+      question: string
+      answer: string
+    }>
   }
   categories: {
     eyebrow: string
