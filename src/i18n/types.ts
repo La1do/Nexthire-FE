@@ -568,6 +568,8 @@ export type CvTemplatesTranslations = {
   filters: {
     label: string
     countLabel: string
+    searchPlaceholder: string
+    reset: string
     emptyTitle: string
     emptyDescription: string
   }
@@ -1261,6 +1263,10 @@ export type CompanyDetailTranslations = {
   routeLabel: string
   backToSearch: string
   verifiedLabel: string
+  breadcrumb: {
+    home: string
+    companies: string
+  }
   states: {
     loading: string
     errorTitle: string
@@ -1268,6 +1274,7 @@ export type CompanyDetailTranslations = {
   }
   hero: {
     openJobs: string
+    viewOpenJobs: string
     follow: string
     websiteLabel: string
   }
@@ -1291,6 +1298,7 @@ export type CompanyDetailTranslations = {
   }
   sections: {
     about: string
+    aboutEmpty: string
     mission: string
     culture: string
     openJobs: string
@@ -1311,6 +1319,8 @@ export type CompanyDetailTranslations = {
     emptyTitle: string
     emptyDescription: string
     saveLabel: string
+    prevPage: string
+    nextPage: string
   }
   notFound: {
     title: string

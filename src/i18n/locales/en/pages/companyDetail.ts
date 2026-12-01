@@ -4,6 +4,10 @@ export const companyDetail: CompanyDetailTranslations = {
   routeLabel: 'Company detail',
   backToSearch: 'Back to search',
   verifiedLabel: 'Verified',
+  breadcrumb: {
+    home: 'Home',
+    companies: 'Companies',
+  },
   states: {
     loading: 'Loading company...',
     errorTitle: 'Could not load company',
@@ -11,6 +15,7 @@ export const companyDetail: CompanyDetailTranslations = {
   },
   hero: {
     openJobs: 'open roles',
+    viewOpenJobs: 'View open positions',
     follow: 'Follow company',
     websiteLabel: 'Open company website',
   },
@@ -34,6 +39,7 @@ export const companyDetail: CompanyDetailTranslations = {
   },
   sections: {
     about: 'Company overview',
+    aboutEmpty: 'The employer has not added a company overview yet.',
     mission: 'What they are building',
     culture: 'Work environment',
     openJobs: 'Open roles',
@@ -50,14 +56,16 @@ export const companyDetail: CompanyDetailTranslations = {
     viewJobs: 'View roles',
   },
   openJobs: {
-    description: 'Open roles are synced from the current sample job list.',
+    description: 'Open positions synced directly from currently published roles.',
     emptyTitle: 'No open roles yet',
-    emptyDescription: 'This company has no matching jobs in the sample data.',
+    emptyDescription: 'This company has no open positions at the moment.',
     saveLabel: 'Save job',
+    prevPage: 'Previous jobs',
+    nextPage: 'Next jobs',
   },
   notFound: {
     title: 'Company not found',
-    description: 'This company profile is not available in the sample data or the link is incorrect.',
+    description: 'This company profile does not exist or the URL is incorrect.',
     action: 'Back to search',
   },
   fallbackProfile: {

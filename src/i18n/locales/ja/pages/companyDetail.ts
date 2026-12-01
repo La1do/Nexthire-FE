@@ -4,6 +4,10 @@ export const companyDetail: CompanyDetailTranslations = {
   routeLabel: '企業詳細',
   backToSearch: '検索に戻る',
   verifiedLabel: '認証済み',
+  breadcrumb: {
+    home: 'ホーム',
+    companies: '企業一覧',
+  },
   states: {
     loading: '会社情報を読み込み中...',
     errorTitle: '会社情報を読み込めませんでした',
@@ -11,6 +15,7 @@ export const companyDetail: CompanyDetailTranslations = {
   },
   hero: {
     openJobs: '募集中',
+    viewOpenJobs: '募集中の求人を見る',
     follow: '企業をフォロー',
     websiteLabel: '企業サイトを開く',
   },
@@ -34,6 +39,7 @@ export const companyDetail: CompanyDetailTranslations = {
   },
   sections: {
     about: '企業紹介',
+    aboutEmpty: '企業紹介はまだ登録されていません。',
     mission: '取り組んでいること',
     culture: '働く環境',
     openJobs: '募集中の求人',
@@ -50,14 +56,16 @@ export const companyDetail: CompanyDetailTranslations = {
     viewJobs: '求人を見る',
   },
   openJobs: {
-    description: '募集中の求人は現在のサンプル求人リストから表示しています。',
+    description: '現在公開中の求人リストから同期されています。',
     emptyTitle: '募集中の求人はありません',
-    emptyDescription: 'この企業にはサンプルデータ内で該当する求人がありません。',
+    emptyDescription: '現在、この企業の募集中の求人はありません。',
     saveLabel: '求人を保存',
+    prevPage: '前の求人',
+    nextPage: '次の求人',
   },
   notFound: {
     title: '企業が見つかりません',
-    description: 'この企業プロフィールはサンプルデータにないか、リンクが正しくありません。',
+    description: 'この企業プロフィールは存在しないか、URLが正しくありません。',
     action: '検索に戻る',
   },
   fallbackProfile: {

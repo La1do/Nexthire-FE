@@ -7,9 +7,10 @@ import { initials, pickTone } from '../../_utils/jobFormat'
 
 export type CompanyDetailViewModel = Omit<
   CompanyDetailProfile,
-  'culture' | 'heroImage' | 'mission' | 'perks' | 'values'
+  'culture' | 'description' | 'heroImage' | 'mission' | 'perks' | 'values'
 > & {
   culture: string | null
+  description: string | null
   heroImageUrl: string | null
   isVerified: boolean
   logo: {
@@ -38,23 +39,21 @@ function cleanList(values: ReadonlyArray<string> | null | undefined) {
 export function mapCompanyDetail(
   profile: PublicCompanyProfile,
   openJobsRaw: ReadonlyArray<PublicJobListItem>,
-  fallback: CompanyDetailTranslations['fallbackProfile'],
+  _fallback: CompanyDetailTranslations['fallbackProfile'],
   locale: string,
   jobLabels: JobLabels,
 ): CompanyDetailViewModel {
   const openJobs = openJobsRaw.map((job) => mapJobToCard(job, locale, jobLabels))
 
   return {
-    // Generic copy fills legacy/sample facts when the public endpoint omits them.
-    ...fallback,
-    // Real data from the public company endpoint wins where available.
     name: profile.name,
-    description: cleanOptionalString(profile.description) ?? fallback.description,
-    founded: profile.foundedYear ? String(profile.foundedYear) : fallback.founded,
-    industry: cleanOptionalString(profile.industry) ?? fallback.industry,
+    description: cleanOptionalString(profile.description),
+    founded: profile.foundedYear ? String(profile.foundedYear) : '',
+    industry: cleanOptionalString(profile.industry) ?? '',
     website: cleanOptionalString(profile.website) ?? '',
-    location: cleanOptionalString(profile.address) ?? fallback.location,
-    size: cleanOptionalString(profile.size) ?? fallback.size,
+    location: cleanOptionalString(profile.address) ?? '',
+    size: cleanOptionalString(profile.size) ?? '',
+    responseTime: '',
     mission: cleanOptionalString(profile.mission),
     culture: cleanOptionalString(profile.culture),
     values: cleanList(profile.values),

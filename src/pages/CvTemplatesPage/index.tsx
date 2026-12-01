@@ -2,7 +2,16 @@ import {
   useMemo,
   useState,
 } from 'react';
-import { AlertCircle, Loader2, RefreshCcw } from 'lucide-react';
+import {
+  AlertCircle,
+  ArrowDown,
+  ArrowRight,
+  Loader2,
+  RefreshCcw,
+  RotateCcw,
+  Search,
+  Sparkles,
+} from 'lucide-react';
 import { Link } from 'react-router-dom';
 
 import { useAsync } from '../../hooks/useAsync';
@@ -38,6 +47,7 @@ export function CvTemplatesPage() {
   const content = pages.cvTemplates;
   const uiMessages = getCvTemplateUiMessages(locale);
   const [reloadNonce, setReloadNonce] = useState(0);
+  const [query, setQuery] = useState('');
   const presetsState = useAsync(
     () => cvTemplatePresetService.list({ includeCanvas: true }),
     [reloadNonce],
@@ -79,62 +89,154 @@ export function CvTemplatesPage() {
     [content.categories, templates],
   );
 
+  const normalizedQuery = query.trim().toLowerCase();
+
   const filteredTemplates =
     useMemo(
       () =>
-        templates.filter(
-          (template) =>
-            activeCategory ===
-              'all' ||
-            template.categories.includes(
-              activeCategory,
-            ),
-        ),
-      [activeCategory, templates],
+        templates.filter((template) => {
+          const matchesCategory =
+            activeCategory === 'all' || template.categories.includes(activeCategory);
+
+          if (!matchesCategory) {
+            return false;
+          }
+
+          if (!normalizedQuery) {
+            return true;
+          }
+
+          const haystack = `${template.name} ${template.description}`.toLowerCase();
+          return haystack.includes(normalizedQuery);
+        }),
+      [activeCategory, normalizedQuery, templates],
     );
 
   const firstTemplate = templates[0];
-  const availableCategoryCount = CATEGORY_IDS.filter((id) => id !== 'all').length;
+  const activeCategoryCount =
+    categoryItems.filter((category) => category.id !== 'all' && category.count > 0).length ||
+    CATEGORY_IDS.filter((id) => id !== 'all').length;
+  const inventoryText =
+    catalogState.status === 'loading'
+      ? '…'
+      : catalogState.isBuiltInFallback
+        ? content.hero.inventoryLabel
+        : `${formatCount(content.stats.readyTemplates, templates.length)} · ${content.stats.exportReady}`;
+  const hasActiveFilters = Boolean(normalizedQuery || activeCategory !== 'all');
+
+  function handleBrowseClick(event: React.MouseEvent<HTMLAnchorElement>) {
+    const target = document.getElementById('cv-template-list');
+    if (!target) return;
+    event.preventDefault();
+    target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+
+  function resetFilters() {
+    setQuery('');
+    setActiveCategory('all');
+  }
 
   return (
     <article className="cv-templates-page">
       <header className="cv-templates-hero">
-        <div className="cv-templates-hero__copy">
-          <p className="cv-templates-hero__inventory">{content.hero.inventoryLabel}</p>
-          <h1>{content.hero.title}</h1>
-          <p>{content.hero.description}</p>
-          <div className="cv-templates-hero__actions">
-            {firstTemplate ? (
-              <Link className="cv-templates-button cv-templates-button--primary" to={`/cv-builder/${firstTemplate.id}`}>
-                <span>{content.hero.primaryAction}</span>
-                <span aria-hidden="true">→</span>
-              </Link>
-            ) : null}
-            <a className="cv-templates-button cv-templates-button--secondary" href="#cv-template-list">
-              <span>{content.hero.secondaryAction}</span>
-              <span aria-hidden="true">↓</span>
-            </a>
-          </div>
-        </div>
+        <div aria-hidden="true" className="cv-templates-hero-glow" />
+        <div className="cv-templates-hero-stage">
+          <p className="cv-templates-hero__inventory">
+            <Sparkles aria-hidden="true" size={14} />
+            <span>{inventoryText}</span>
+          </p>
 
-        <dl className="cv-templates-stats" aria-label={content.routeLabel}>
-          <div>
-            <dt>
-              {catalogState.status === 'loading'
-                ? '…'
-                : formatCount(content.stats.readyTemplates, templates.length)}
-            </dt>
-            <dd>{content.card.readyLabel}</dd>
+          <div className="cv-templates-hero__copy">
+            <h1>{content.hero.title}</h1>
+            <p className="cv-templates-hero__description">{content.hero.description}</p>
           </div>
-          <div>
-            <dt>{formatCount(content.stats.categoryGroups, availableCategoryCount)}</dt>
-            <dd>{content.filters.label}</dd>
-          </div>
-          <div>
-            <dt>{content.stats.exportReady}</dt>
-            <dd>PDF</dd>
-          </div>
-        </dl>
+
+          <form
+            className="cv-templates-search-bar"
+            onSubmit={(event) => {
+              event.preventDefault();
+              document
+                .getElementById('cv-template-list')
+                ?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            }}
+          >
+            <div className="cv-templates-search-fields">
+              <label className="cv-templates-search-field">
+                <span>{content.filters.searchPlaceholder}</span>
+                <span className="cv-templates-search-input-row">
+                  <Search aria-hidden="true" />
+                  <input
+                    autoComplete="off"
+                    onChange={(event) => setQuery(event.target.value)}
+                    placeholder={content.filters.searchPlaceholder}
+                    type="search"
+                    value={query}
+                  />
+                </span>
+              </label>
+
+              {firstTemplate ? (
+                <Link
+                  className="cv-templates-search-cta"
+                  to={`/cv-builder/${firstTemplate.id}`}
+                >
+                  <span>{content.hero.primaryAction}</span>
+                  <ArrowRight aria-hidden="true" size={16} />
+                </Link>
+              ) : (
+                <a
+                  className="cv-templates-search-cta"
+                  href="#cv-template-list"
+                  onClick={handleBrowseClick}
+                >
+                  <span>{content.hero.secondaryAction}</span>
+                  <ArrowDown aria-hidden="true" size={16} />
+                </a>
+              )}
+            </div>
+
+            <div className="cv-templates-hero__chips">
+              <a
+                className="cv-templates-hero-chip"
+                href="#cv-template-list"
+                onClick={handleBrowseClick}
+              >
+                <span>{content.hero.secondaryAction}</span>
+                <ArrowDown aria-hidden="true" size={14} />
+              </a>
+
+              {hasActiveFilters ? (
+                <button
+                  className="cv-templates-hero-chip cv-templates-hero-chip--reset"
+                  onClick={resetFilters}
+                  type="button"
+                >
+                  <RotateCcw aria-hidden="true" size={13} />
+                  <span>{content.filters.reset}</span>
+                </button>
+              ) : null}
+            </div>
+          </form>
+
+          <dl aria-label={content.routeLabel} className="cv-templates-stats">
+            <div className="cv-templates-stat-item">
+              <dt>
+                {catalogState.status === 'loading'
+                  ? '…'
+                  : formatCount(content.stats.readyTemplates, templates.length)}
+              </dt>
+              <dd>{content.card.readyLabel}</dd>
+            </div>
+            <div className="cv-templates-stat-item">
+              <dt>{formatCount(content.stats.categoryGroups, activeCategoryCount)}</dt>
+              <dd>{content.filters.label}</dd>
+            </div>
+            <div className="cv-templates-stat-item">
+              <dt>{content.stats.exportReady}</dt>
+              <dd>PDF</dd>
+            </div>
+          </dl>
+        </div>
       </header>
 
       <section aria-labelledby="cv-template-list-title" className="cv-templates-catalog" id="cv-template-list">
@@ -147,26 +249,26 @@ export function CvTemplatesPage() {
                 : formatCount(content.filters.countLabel, filteredTemplates.length)}
             </p>
           </div>
-        </div>
 
-        <div aria-label={content.filters.label} className="cv-templates-filter">
-          {categoryItems.map((category) => {
-            const isActive = activeCategory === category.id;
+          <div aria-label={content.filters.label} className="cv-templates-filter">
+            {categoryItems.map((category) => {
+              const isActive = activeCategory === category.id;
 
-            return (
-              <button
-                aria-pressed={isActive}
-                className={isActive ? 'is-active' : ''}
-                disabled={catalogState.status !== 'ready'}
-                key={category.id}
-                onClick={() => setActiveCategory(category.id)}
-                type="button"
-              >
-                <span>{category.label}</span>
-                <small>{category.count}</small>
-              </button>
-            );
-          })}
+              return (
+                <button
+                  aria-pressed={isActive}
+                  className={isActive ? 'is-active' : ''}
+                  disabled={catalogState.status !== 'ready'}
+                  key={category.id}
+                  onClick={() => setActiveCategory(category.id)}
+                  type="button"
+                >
+                  <span>{category.label}</span>
+                  <small>{category.count}</small>
+                </button>
+              );
+            })}
+          </div>
         </div>
 
         {catalogState.status === 'loading' ? (
@@ -235,36 +337,17 @@ export function CvTemplatesPage() {
           <div className="cv-templates-empty">
             <h3>{content.filters.emptyTitle}</h3>
             <p>{content.filters.emptyDescription}</p>
+            {hasActiveFilters ? (
+              <button
+                className="cv-templates-empty-reset"
+                onClick={resetFilters}
+                type="button"
+              >
+                {content.filters.reset}
+              </button>
+            ) : null}
           </div>
         )}
-      </section>
-
-      <section aria-label={content.notes.title} className="cv-templates-support">
-        <div className="cv-templates-notes">
-          <h2>{content.notes.title}</h2>
-          <ul>
-            {content.notes.items.map((item) => (
-              <li key={item}>{item}</li>
-            ))}
-          </ul>
-        </div>
-
-        <div className="cv-templates-upcoming">
-          <div>
-            <h2>{content.upcoming.title}</h2>
-            <p>{content.upcoming.description}</p>
-          </div>
-          <div className="cv-templates-upcoming__grid">
-            {content.upcoming.items.map((item) => (
-              <article aria-disabled="true" className="cv-template-upcoming-card" key={item.name}>
-                <span>{content.upcoming.badge}</span>
-                <h3>{item.name}</h3>
-                <p>{item.description}</p>
-                <small>{item.category}</small>
-              </article>
-            ))}
-          </div>
-        </div>
       </section>
     </article>
   );

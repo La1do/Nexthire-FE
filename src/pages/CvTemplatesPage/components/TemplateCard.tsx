@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { ArrowRight, CheckCircle2 } from 'lucide-react';
 import { Link } from 'react-router-dom';
 
 import type {
@@ -26,7 +27,7 @@ export const TemplateCard = ({
   const categories = template.categories.filter(
     (category) => category !== 'all',
   );
-  const visibleCategories = categories.slice(0, 1);
+  const visibleCategories = categories.slice(0, 2);
   const hiddenCategoryCount = categories.length - visibleCategories.length;
   const showImage = Boolean(template.thumbnail && failedThumbnailUrl !== template.thumbnail);
 
@@ -57,26 +58,31 @@ export const TemplateCard = ({
       </Link>
 
       <div className="cv-template-card__body">
-        <div className="cv-template-card__title-row">
-          <h2>{template.name}</h2>
-          <span>{labels.readyLabel}</span>
+        <div className="cv-template-card__content">
+          <div className="cv-template-card__title-row">
+            <h2>{template.name}</h2>
+            <span className="cv-template-card__ready">
+              <CheckCircle2 aria-hidden="true" size={13} />
+              <span>{labels.readyLabel}</span>
+            </span>
+          </div>
+
+          <p className="cv-template-card__description">{template.description}</p>
+
+          <dl className="cv-template-card__meta">
+            <dt>{labels.categoriesLabel}</dt>
+            <dd>
+              {visibleCategories.map((category) => (
+                <span key={category}>{categoryLabels[category]}</span>
+              ))}
+              {hiddenCategoryCount > 0 ? <span>+{hiddenCategoryCount}</span> : null}
+            </dd>
+          </dl>
         </div>
-
-        <p className="cv-template-card__description">{template.description}</p>
-
-        <dl className="cv-template-card__meta">
-          <dt>{labels.categoriesLabel}</dt>
-          <dd>
-            {visibleCategories.map((category) => (
-              <span key={category}>{categoryLabels[category]}</span>
-            ))}
-            {hiddenCategoryCount > 0 ? <span>+{hiddenCategoryCount}</span> : null}
-          </dd>
-        </dl>
 
         <Link className="cv-template-card__action" to={`/cv-builder/${template.id}`}>
           <span>{labels.useTemplate}</span>
-          <span aria-hidden="true">→</span>
+          <ArrowRight aria-hidden="true" size={15} />
         </Link>
       </div>
     </article>

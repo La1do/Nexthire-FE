@@ -4,6 +4,10 @@ export const companyDetail: CompanyDetailTranslations = {
   routeLabel: 'Chi tiết công ty',
   backToSearch: 'Quay lại tìm kiếm',
   verifiedLabel: 'Đã xác thực',
+  breadcrumb: {
+    home: 'Trang chủ',
+    companies: 'Công ty',
+  },
   states: {
     loading: 'Đang tải công ty...',
     errorTitle: 'Không tải được công ty',
@@ -11,6 +15,7 @@ export const companyDetail: CompanyDetailTranslations = {
   },
   hero: {
     openJobs: 'việc đang tuyển',
+    viewOpenJobs: 'Xem các vị trí đang tuyển',
     follow: 'Theo dõi công ty',
     websiteLabel: 'Mở website công ty',
   },
@@ -34,6 +39,7 @@ export const companyDetail: CompanyDetailTranslations = {
   },
   sections: {
     about: 'Giới thiệu công ty',
+    aboutEmpty: 'Nhà tuyển dụng chưa cập nhật phần giới thiệu công ty.',
     mission: 'Điều họ đang xây dựng',
     culture: 'Môi trường làm việc',
     openJobs: 'Việc làm đang tuyển',
@@ -52,12 +58,14 @@ export const companyDetail: CompanyDetailTranslations = {
   openJobs: {
     description: 'Các vị trí đang mở được đồng bộ từ danh sách việc làm hiện tại.',
     emptyTitle: 'Chưa có vị trí mở',
-    emptyDescription: 'Công ty này chưa có tin tuyển dụng phù hợp trong dữ liệu mẫu.',
+    emptyDescription: 'Công ty này hiện chưa có vị trí tuyển dụng nào đang mở.',
     saveLabel: 'Lưu việc làm',
+    prevPage: 'Trang trước',
+    nextPage: 'Trang sau',
   },
   notFound: {
     title: 'Không tìm thấy công ty',
-    description: 'Hồ sơ công ty này chưa có trong dữ liệu mẫu hoặc đường dẫn chưa chính xác.',
+    description: 'Hồ sơ công ty này không tồn tại hoặc đường dẫn chưa chính xác.',
     action: 'Quay lại tìm kiếm',
   },
   fallbackProfile: {

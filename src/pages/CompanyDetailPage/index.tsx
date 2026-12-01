@@ -31,7 +31,7 @@ export function CompanyDetailPage() {
   if (notFound) {
     return (
       <div className="company-detail-page">
-        <section className="company-detail-not-found company-detail-motion">
+        <section className="company-detail-not-found">
           <span>404</span>
           <h1>{content.notFound.title}</h1>
           <p>{content.notFound.description}</p>
@@ -56,21 +56,23 @@ export function CompanyDetailPage() {
 
   return (
     <div className="company-detail-page">
-      <a className="company-detail-back-link" href="/search">
-        {content.backToSearch}
-      </a>
+      <div className="company-detail-container">
+        <CompanyHero company={company} content={content} followControl={followControl} />
 
-      <CompanyHero company={company} content={content} followControl={followControl} />
-      <CompanySnapshot company={company} content={content.snapshot} />
-
-      <div className="company-detail-layout">
-        <main className="company-detail-main">
+        <div className="company-detail-overview-band">
           <CompanyAbout company={company} content={content.sections} />
-          <CompanyCulturePanel company={company} content={content.sections} />
-          <CompanyOpenJobs company={company} content={content.openJobs} title={content.sections.openJobs} />
-        </main>
+          <CompanySnapshot company={company} content={content} />
+        </div>
 
-        <CompanySidebar company={company} content={content} followControl={followControl} />
+        <CompanyOpenJobs
+          company={company}
+          content={content.openJobs}
+          title={content.sections.openJobs}
+        />
+
+        <CompanyCulturePanel company={company} content={content.sections} />
+
+        <CompanySidebar company={company} content={content} />
       </div>
     </div>
   )
