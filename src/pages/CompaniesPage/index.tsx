@@ -495,25 +495,28 @@ function CompanyCard({ company, content, jobLabels, locale }: CompanyCardProps) 
 
   return (
     <article className="company-directory-card">
-      <div className="company-card-topline">
-        <CompanyLogoMark
-          alt={`${company.name} logo`}
-          className="company-directory-logo"
-          fallbackText={initials(company.name)}
-          src={company.logoUrl}
-          tone={pickTone(company.companyId)}
-        />
-        <span>{content.card.verified}</span>
-      </div>
-
-      <div className="company-card-copy">
-        <h3>
-          <a href={companyHref}>{company.name}</a>
-        </h3>
-        <p>
-          {company.activeJobCount} {content.card.openRoles}
-        </p>
-      </div>
+      <header className="company-card-header">
+        <div className="company-card-identity">
+          <CompanyLogoMark
+            alt={`${company.name} logo`}
+            className="company-directory-logo"
+            fallbackText={initials(company.name)}
+            src={company.logoUrl}
+            tone={pickTone(company.companyId)}
+          />
+          <div className="company-card-copy">
+            <h3>
+              <a href={companyHref} title={company.name}>
+                {company.name}
+              </a>
+            </h3>
+            <p>
+              {company.activeJobCount} {content.card.openRoles}
+            </p>
+          </div>
+        </div>
+        <span className="company-card-verified">{content.card.verified}</span>
+      </header>
 
       {company.skills.length ? (
         <div className="company-skill-row" aria-label={content.card.rolesPreview}>
@@ -542,7 +545,7 @@ function CompanyCard({ company, content, jobLabels, locale }: CompanyCardProps) 
         <span>{content.card.rolesPreview}</span>
         {visibleJobs.length ? (
           visibleJobs.map((job) => (
-            <a href={createJobDetailHrefById(job.id)} key={job.id}>
+            <a href={createJobDetailHrefById(job.id)} key={job.id} title={job.title}>
               {job.title}
             </a>
           ))

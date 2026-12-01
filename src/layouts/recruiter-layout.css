@@ -1,0 +1,46 @@
+.recruiter-topbar__heading {
+  min-width: 0;
+}
+
+.recruiter-topbar__heading h1 {
+  font-size: 1.1rem;
+  font-weight: 800;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.recruiter-topbar__heading p {
+  color: var(--color-text-muted);
+  font-size: 0.82rem;
+  margin-top: 0.15rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+@media (max-width: 720px) {
+  .recruiter-topbar__heading p {
+    display: none;
+  }
+}
+
+@media (max-width: 560px) {
+  .recruiter-topbar {
+    gap: 0.65rem;
+    padding: 0.75rem 0.85rem;
+  }
+
+  .recruiter-topbar__actions {
+    gap: 0.35rem;
+    min-width: 0;
+  }
+
+  .recruiter-topbar__actions .language-switch .select-field__button {
+    min-width: 3.5rem;
+    padding-inline: 0.5rem 0.45rem;
+  }
+
+  .recruiter-topbar__heading h1 {
+    font-size: 0.98rem;
+  }
+}

@@ -6,6 +6,7 @@
   display: grid;
   font-family: var(--font-sans);
   gap: var(--space-xl);
+  min-width: 0;
 }
 
 .companies-hero,
@@ -22,7 +23,7 @@
 .companies-hero {
   display: grid;
   gap: var(--space-xl);
-  grid-template-columns: minmax(0, 1fr) minmax(21rem, 0.44fr);
+  grid-template-columns: minmax(0, 1fr) minmax(25.5rem, 0.46fr);
   overflow: clip;
   padding: clamp(var(--space-lg), 5vw, var(--space-2xl));
   position: relative;
@@ -141,6 +142,7 @@
   box-shadow: var(--shadow-home-panel);
   display: grid;
   gap: var(--space-md);
+  grid-template-columns: minmax(0, 1fr);
   min-width: 0;
   padding: var(--space-md);
 }
@@ -148,6 +150,7 @@
 .companies-field {
   display: grid;
   gap: var(--space-xs);
+  grid-template-columns: minmax(0, 1fr);
   min-width: 0;
 }
 
@@ -162,13 +165,17 @@
   background: var(--color-surface-subtle);
   border: var(--rule-home-hair) solid var(--color-border-default);
   border-radius: var(--radius-home-sm);
+  box-sizing: border-box;
   display: flex;
   gap: var(--space-xs);
+  max-width: 100%;
   min-height: 3.25rem;
+  min-width: 0;
   padding-inline: var(--space-md);
   transition:
     border-color var(--dur-micro) var(--ease-out),
     box-shadow var(--dur-micro) var(--ease-out);
+  width: 100%;
 }
 
 .companies-input-wrap:focus-within {
@@ -193,22 +200,29 @@
 .companies-input-wrap input {
   background: transparent;
   border: 0;
-  flex: 1;
+  flex: 1 1 0%;
+  min-width: 0;
   outline: none;
+  width: 100%;
 }
 
 .companies-field select {
   appearance: none;
   background:
-    linear-gradient(45deg, transparent 50%, var(--color-home-muted) 50%) calc(100% - 1.1rem) 52% / 0.42rem 0.42rem no-repeat,
+    linear-gradient(45deg, transparent 50%, var(--color-home-muted) 50%) calc(100% - 0.85rem) 52% / 0.42rem 0.42rem no-repeat,
     var(--color-surface-subtle);
   border: var(--rule-home-hair) solid var(--color-border-default);
   border-radius: var(--radius-home-sm);
+  max-width: 100%;
   min-height: 3.25rem;
-  padding-inline: var(--space-md) var(--space-xl);
+  min-width: 0;
+  overflow: hidden;
+  padding-inline: var(--space-sm) 1.9rem;
+  text-overflow: ellipsis;
   transition:
     border-color var(--dur-micro) var(--ease-out),
     box-shadow var(--dur-micro) var(--ease-out);
+  width: 100%;
 }
 
 .companies-field select:focus {
@@ -265,6 +279,7 @@
 .companies-latest-panel {
   display: grid;
   gap: var(--space-lg);
+  min-width: 0;
   padding: clamp(var(--space-md), 3vw, var(--space-xl));
 }
 
@@ -273,6 +288,10 @@
   display: flex;
   gap: var(--space-md);
   justify-content: space-between;
+  min-width: 0;
+}
+
+.companies-section-heading > div {
   min-width: 0;
 }
 
@@ -334,15 +353,17 @@
 .companies-grid {
   display: grid;
   gap: var(--space-md);
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 21rem), 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
 }
 
 .company-directory-card {
   background: var(--color-home-surface);
   border: var(--rule-home-hair) solid var(--color-border-subtle);
   border-radius: var(--radius-home-md);
-  display: grid;
-  gap: var(--space-md);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-sm);
+  height: 100%;
   min-width: 0;
   padding: var(--space-md);
   transition:
@@ -357,51 +378,69 @@
   transform: translateY(-2px);
 }
 
-.company-card-topline,
-.company-card-actions,
-.company-card-jobs a,
 .companies-latest-job {
   align-items: center;
   display: flex;
 }
 
-.company-card-topline {
+.company-card-header {
+  align-items: flex-start;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-sm);
   justify-content: space-between;
+  min-width: 0;
+}
+
+.company-card-identity {
+  align-items: center;
+  display: flex;
+  flex: 1 1 11rem;
+  gap: var(--space-sm);
+  min-width: 0;
 }
 
 .company-directory-logo {
   border-radius: var(--radius-home-sm);
-  height: 4rem;
-  width: 4rem;
+  flex: 0 0 auto;
+  height: 3.1rem;
+  width: 3.1rem;
 }
 
-.company-card-topline > span:last-child {
+.company-card-verified {
   background: var(--color-home-success-soft);
   border-radius: var(--radius-home-pill);
   color: var(--color-home-success);
+  flex: 0 0 auto;
   font-size: var(--text-xs);
   font-weight: 800;
   padding: var(--space-2xs) var(--space-sm);
+  white-space: nowrap;
 }
 
 .company-card-copy {
+  flex: 1;
   min-width: 0;
 }
 
 .company-card-copy h3 {
   color: var(--color-home-ink);
   font-family: var(--font-display);
-  font-size: var(--text-lg);
+  font-size: clamp(1.06rem, 1.35vw, 1.24rem);
   font-weight: 700;
   letter-spacing: 0;
-  line-height: 1.12;
+  line-height: 1.24;
   margin: 0;
-  overflow-wrap: anywhere;
 }
 
 .company-card-copy h3 a {
   color: inherit;
+  display: -webkit-box;
+  overflow: hidden;
+  overflow-wrap: anywhere;
   text-decoration: none;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
 }
 
 .company-card-copy h3 a:hover {
@@ -419,14 +458,16 @@
 
 .company-card-copy p {
   color: var(--color-home-muted);
+  font-size: var(--text-xs);
   font-weight: 700;
-  margin: var(--space-2xs) 0 0;
+  margin: 0.2rem 0 0;
 }
 
 .company-skill-row {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--space-xs);
+  gap: 0.35rem;
+  min-width: 0;
 }
 
 .company-skill-row span {
@@ -434,36 +475,48 @@
   border-radius: var(--radius-home-pill);
   color: var(--color-workbench-accent);
   font-size: var(--text-xs);
-  font-weight: 900;
-  padding: var(--space-2xs) var(--space-sm);
+  font-weight: 800;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  padding: 0.2rem 0.55rem;
 }
 
 .company-card-meta {
+  border-top: var(--rule-home-hair) solid var(--color-border-subtle);
   display: grid;
-  gap: var(--space-sm);
+  gap: var(--space-xs) var(--space-md);
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   margin: 0;
+  min-width: 0;
+  padding-block-start: var(--space-sm);
 }
 
 .company-card-meta div {
-  background: var(--color-surface-subtle);
-  border: var(--rule-home-hair) solid var(--color-border-subtle);
-  border-radius: var(--radius-home-sm);
   display: grid;
-  gap: var(--space-2xs);
+  gap: 0.12rem;
   min-width: 0;
-  padding: var(--space-sm);
+}
+
+.company-card-meta div:last-child {
+  align-items: baseline;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-xs);
+  grid-column: 1 / -1;
+  justify-content: space-between;
 }
 
 .company-card-meta dt,
 .company-card-jobs > span {
   color: var(--color-home-muted);
   font-size: var(--text-xs);
-  font-weight: 900;
+  font-weight: 800;
 }
 
 .company-card-meta dd {
   color: var(--color-home-ink);
-  font-weight: 800;
+  font-size: var(--text-sm);
+  font-weight: 700;
   margin: 0;
   min-width: 0;
   overflow-wrap: anywhere;
@@ -472,17 +525,25 @@
 .company-card-jobs {
   border-top: var(--rule-home-hair) solid var(--color-border-subtle);
   display: grid;
-  gap: var(--space-xs);
-  padding-block-start: var(--space-md);
+  gap: 0.2rem;
+  min-width: 0;
+  padding-block-start: var(--space-sm);
 }
 
 .company-card-jobs a {
   border-radius: var(--radius-home-sm);
   color: var(--color-home-ink);
+  display: block;
+  font-size: var(--text-sm);
   font-weight: 700;
+  line-height: 1.35;
   min-height: 2.25rem;
-  padding: var(--space-2xs) var(--space-xs);
+  min-width: 0;
+  overflow: hidden;
+  padding: 0.45rem var(--space-xs);
   text-decoration: none;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .company-card-jobs a:hover {
@@ -492,13 +553,17 @@
 
 .company-card-jobs p {
   color: var(--color-home-muted);
+  font-size: var(--text-sm);
   margin: 0;
 }
 
 .company-card-actions {
   border-top: var(--rule-home-hair) solid var(--color-border-subtle);
+  display: grid;
   gap: var(--space-sm);
-  padding-block-start: var(--space-md);
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  margin-top: auto;
+  padding-block-start: var(--space-sm);
 }
 
 .company-card-actions a {
@@ -510,7 +575,9 @@
   gap: var(--space-xs);
   justify-content: center;
   min-height: var(--size-home-touch);
-  padding-inline: var(--space-md);
+  min-width: 0;
+  padding-inline: var(--space-sm);
+  text-align: center;
   text-decoration: none;
 }
 
@@ -632,12 +699,28 @@
   }
 }
 
+@media (max-width: 78rem) {
+  .companies-filter-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
 @media (max-width: 72rem) {
   .companies-hero {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .companies-filter-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
   .companies-latest-list {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 68rem) {
+  .companies-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
@@ -662,7 +745,7 @@
   .companies-stats,
   .companies-filter-grid,
   .companies-latest-list {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
 
   .companies-section-heading {
@@ -678,10 +761,28 @@
   .companies-sort-tabs button {
     flex: 1 1 9rem;
   }
+}
 
-  .company-card-actions {
-    align-items: stretch;
+@media (max-width: 44rem) {
+  .companies-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 24rem) {
+  .company-card-header {
+    align-items: flex-start;
     flex-direction: column;
+  }
+
+  .company-card-identity {
+    flex: 0 0 auto;
+    width: 100%;
+  }
+
+  .company-card-meta,
+  .company-card-actions {
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 

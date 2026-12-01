@@ -91,7 +91,6 @@ export function CandidateLayout({ children }: PropsWithChildren) {
     { href: '/profile/applications', label: profile.sidebar.applications },
     { href: '/profile/cvs', label: candidateCvs.routeLabel },
     { href: '/profile', label: profile.sidebar.profile },
-    { href: '/profile/messages', label: profile.sidebar.messages },
     { href: '/profile/settings', label: candidateSettings.routeLabel },
   ]
   const pageTitle =

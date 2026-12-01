@@ -189,14 +189,21 @@ function CandidateCard({
         </span>
       </button>
       <div className="recruiter-candidate-card__latest-job">
+        <span className="recruiter-candidate-card__mobile-label">{translations.results.latestJob}</span>
         <strong title={candidate.latestJobTitle}>{candidate.latestJobTitle}</strong>
       </div>
-      <span className={`recruiter-application-status recruiter-application-status--${candidate.latestStatus}`}>
-        {statusLabels[candidate.latestStatus]}
-      </span>
-      <time className="recruiter-candidate-card__date" dateTime={candidate.lastAppliedAt}>
-        {formatDate(candidate.lastAppliedAt, locale, translations.detail.noData)}
-      </time>
+      <div className="recruiter-candidate-card__status">
+        <span className="recruiter-candidate-card__mobile-label">{translations.filters.statusLabel}</span>
+        <span className={`recruiter-application-status recruiter-application-status--${candidate.latestStatus}`}>
+          {statusLabels[candidate.latestStatus]}
+        </span>
+      </div>
+      <div className="recruiter-candidate-card__date-cell">
+        <span className="recruiter-candidate-card__mobile-label">{translations.results.lastApplied}</span>
+        <time className="recruiter-candidate-card__date" dateTime={candidate.lastAppliedAt}>
+          {formatDate(candidate.lastAppliedAt, locale, translations.detail.noData)}
+        </time>
+      </div>
       <footer>
         <button onClick={() => onOpen(candidate.candidateId)} type="button">
           <span>{translations.results.viewProfile}</span>
@@ -377,7 +384,7 @@ export function RecruiterCandidatesPage() {
 
   return (
     <div className="recruiter-candidates-page">
-      <section className="admin-users-stats recruiter-candidates-stats">
+      <section className="recruiter-candidates-stats">
         <AdminStatCard icon={<CandidateIcon />} label={content.stats.candidates} tone="blue" value={meta.total} />
         <AdminStatCard icon={<CandidateIcon />} label={content.stats.applications} tone="coral" value={stats.applications} />
       </section>

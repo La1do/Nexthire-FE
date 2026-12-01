@@ -1,11 +1,11 @@
 export const cvTemplates = {
   routeLabel: 'CV templates',
   hero: {
-    inventoryLabel: '1 live template · PDF export in the builder',
+    inventoryLabel: '3 built-in templates · PDF export in the builder',
     title: 'Start with a hiring-ready CV template',
     description:
       'Choose a template that is already wired to the builder, edit the content around your profile, and export a PDF when it is ready to send.',
-    primaryAction: 'Use Professional',
+    primaryAction: 'Start with a template',
     secondaryAction: 'Browse templates',
   },
   stats: {
@@ -43,7 +43,7 @@ export const cvTemplates = {
     title: 'Current flow',
     items: [
       'Builder data stays in place while candidates switch configuration tabs.',
-      'Professional has a real renderer and is ready to use now.',
+      'Professional, Minimal, and Modern each have a live renderer and are ready to use now.',
       'New templates should only enable the action after their renderer exists.',
     ],
   },
