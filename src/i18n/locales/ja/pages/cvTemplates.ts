@@ -16,8 +16,10 @@ export const cvTemplates = {
   filters: {
     label: '職種グループでCVテンプレートを絞り込む',
     countLabel: '{{count}}件',
+    searchPlaceholder: '名前やスタイルでCVテンプレートを検索...',
+    reset: 'フィルターをリセット',
     emptyTitle: '一致するテンプレートはまだありません',
-    emptyDescription: '「すべて」を選ぶか、新しいテンプレートの公開をお待ちください。',
+    emptyDescription: '「すべて」を選ぶか、検索キーワードを変更してください。',
   },
   categories: {
     all: 'すべて',

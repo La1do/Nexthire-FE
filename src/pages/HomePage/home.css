@@ -1518,14 +1518,28 @@ body {
   border-radius: 13px 13px 0 0;
   display: block;
   overflow: hidden;
+  position: relative;
 }
 
-.home-cv-template-media img {
+.home-cv-template-media img,
+.home-cv-template-preview {
   display: block;
   height: 100%;
   object-fit: cover;
   object-position: top;
   width: 100%;
+}
+
+.home-cv-template-fallback {
+  align-items: center;
+  color: var(--color-home-muted);
+  display: flex;
+  font-size: var(--text-sm);
+  font-weight: 700;
+  height: 100%;
+  justify-content: center;
+  padding: var(--space-md);
+  text-align: center;
 }
 
 .home-cv-template-body {

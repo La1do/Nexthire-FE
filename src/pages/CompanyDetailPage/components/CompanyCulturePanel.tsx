@@ -7,17 +7,29 @@ type CompanyCulturePanelProps = {
 }
 
 export function CompanyCulturePanel({ company, content }: CompanyCulturePanelProps) {
-  if (!company.culture) {
+  if (!company.mission && !company.culture) {
     return null
   }
 
-  return (
-    <section className="company-detail-panel company-detail-culture-text company-detail-motion">
-      <div className="company-detail-section-heading">
-        <h2>{content.culture}</h2>
-      </div>
+  const isSingle = !(company.mission && company.culture)
 
-      <p>{company.culture}</p>
+  return (
+    <section
+      className={`company-detail-section company-detail-culture-band${isSingle ? ' is-single' : ''}`}
+    >
+      {company.mission ? (
+        <article className="company-detail-editorial-card">
+          <h2>{content.mission}</h2>
+          <p>{company.mission}</p>
+        </article>
+      ) : null}
+
+      {company.culture ? (
+        <article className="company-detail-editorial-card">
+          <h2>{content.culture}</h2>
+          <p>{company.culture}</p>
+        </article>
+      ) : null}
     </section>
   )
 }

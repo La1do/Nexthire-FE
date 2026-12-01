@@ -1,59 +1,34 @@
-import { useMemo } from 'react'
+import { useMemo, useState } from 'react'
 import { useAsync } from '../../../hooks/useAsync'
 import { useLocale } from '../../../i18n'
 import type { HomeTranslations } from '../../../i18n/types'
 import { cvTemplatePresetService } from '../../../services/cvTemplatePreset.service'
-import type { PublicCvTemplatePreset } from '../../../types/cvTemplatePreset.types'
-import { CV_TEMPLATE_CATALOG } from '../../_components/cv-templates/TemplateCatalog'
+import { CvTemplatePreview } from '../../_components/cv-templates/CvTemplatePreview'
+import {
+  getBuiltInCatalogItems,
+  toPublicCatalogItem,
+  type CvTemplateCatalogItem,
+} from '../../_components/cv-templates/TemplateCatalog'
 
 type CvTemplatesShowcaseProps = {
   content: HomeTranslations['cvTemplatesShowcase']
 }
 
-type HomeTemplateItem = {
-  id: string
-  name: string
-  description: string
-  thumbnail: string
-}
-
-function pickLocalizedText(value: Record<'vi' | 'en' | 'ja', string>, locale: string) {
-  return value[locale as 'vi' | 'en' | 'ja'] || value.vi || value.en || value.ja
-}
-
-function mapPresetToCard(preset: PublicCvTemplatePreset, locale: string): HomeTemplateItem {
-  const fallbackThumb =
-    CV_TEMPLATE_CATALOG.find((item) => item.id === preset.key)?.thumbnail ??
-    CV_TEMPLATE_CATALOG[0]?.thumbnail ??
-    ''
-
-  return {
-    id: preset.key,
-    name: pickLocalizedText(preset.name, locale),
-    description: pickLocalizedText(preset.description, locale),
-    thumbnail: preset.thumbnailUrl ?? fallbackThumb,
-  }
-}
-
 export function CvTemplatesShowcase({ content }: CvTemplatesShowcaseProps) {
   const { locale } = useLocale()
+  const [failedThumbnails, setFailedThumbnails] = useState<ReadonlySet<string>>(() => new Set())
   const presetsState = useAsync(
-    () => cvTemplatePresetService.list({ includeCanvas: false }),
+    () => cvTemplatePresetService.list({ includeCanvas: true }),
     [],
   )
 
-  const templates = useMemo<HomeTemplateItem[]>(() => {
-    const remote = (presetsState.data ?? []).map((item) => mapPresetToCard(item, locale))
+  const templates = useMemo<CvTemplateCatalogItem[]>(() => {
+    const remote = (presetsState.data ?? []).map((item) => toPublicCatalogItem(item, locale))
     if (remote.length > 0) {
       return remote.slice(0, 4)
     }
 
-    return CV_TEMPLATE_CATALOG.slice(0, 4).map((item) => ({
-      id: item.id,
-      name: item.name,
-      description: item.description,
-      thumbnail: item.thumbnail,
-    }))
+    return getBuiltInCatalogItems(locale).slice(0, 4)
   }, [locale, presetsState.data])
 
   return (
@@ -70,21 +45,46 @@ export function CvTemplatesShowcase({ content }: CvTemplatesShowcaseProps) {
       </div>
 
       <div className="home-cv-templates-grid">
-        {templates.map((template) => (
-          <article className="home-cv-template-card" key={template.id}>
-            <a className="home-cv-template-media" href={`/cv-builder/${template.id}`}>
-              <img alt={template.name} decoding="async" loading="lazy" src={template.thumbnail} />
-            </a>
-            <div className="home-cv-template-body">
-              <h3>{template.name}</h3>
-              <p>{template.description}</p>
-              <a className="home-cv-template-link" href={`/cv-builder/${template.id}`}>
-                <span>{content.useTemplate}</span>
-                <span aria-hidden="true">→</span>
+        {templates.map((template) => {
+          const showImage = Boolean(template.thumbnail && !failedThumbnails.has(template.thumbnail))
+
+          return (
+            <article className="home-cv-template-card" key={template.id}>
+              <a className="home-cv-template-media" href={`/cv-builder/${template.id}`}>
+                {showImage ? (
+                  <img
+                    alt={template.name}
+                    decoding="async"
+                    loading="lazy"
+                    onError={() => {
+                      const url = template.thumbnail
+                      if (!url) return
+                      setFailedThumbnails((prev) => new Set(prev).add(url))
+                    }}
+                    src={template.thumbnail ?? undefined}
+                  />
+                ) : template.canvas?.pages?.length ? (
+                  <CvTemplatePreview
+                    canvas={template.canvas}
+                    className="home-cv-template-preview"
+                  />
+                ) : (
+                  <div aria-hidden="true" className="home-cv-template-fallback">
+                    <span>{template.name}</span>
+                  </div>
+                )}
               </a>
-            </div>
-          </article>
-        ))}
+              <div className="home-cv-template-body">
+                <h3>{template.name}</h3>
+                <p>{template.description}</p>
+                <a className="home-cv-template-link" href={`/cv-builder/${template.id}`}>
+                  <span>{content.useTemplate}</span>
+                  <span aria-hidden="true">→</span>
+                </a>
+              </div>
+            </article>
+          )
+        })}
       </div>
 
       <div className="home-cv-templates-footer">

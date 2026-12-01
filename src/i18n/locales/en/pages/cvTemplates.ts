@@ -16,8 +16,10 @@ export const cvTemplates = {
   filters: {
     label: 'Filter CV templates by career group',
     countLabel: '{{count}} templates',
+    searchPlaceholder: 'Search CV templates by name or style...',
+    reset: 'Reset filters',
     emptyTitle: 'No matching template yet',
-    emptyDescription: 'Try “All” or check back when NexHire opens more templates.',
+    emptyDescription: 'Try “All” or adjust your search keyword.',
   },
   categories: {
     all: 'All',

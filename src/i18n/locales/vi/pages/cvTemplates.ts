@@ -16,8 +16,10 @@ export const cvTemplates = {
   filters: {
     label: 'Lọc mẫu CV theo nhóm ngành',
     countLabel: '{{count}} mẫu',
+    searchPlaceholder: 'Tìm mẫu CV theo tên hoặc phong cách...',
+    reset: 'Đặt lại bộ lọc',
     emptyTitle: 'Chưa có mẫu phù hợp',
-    emptyDescription: 'Thử chọn “Tất cả” hoặc quay lại khi NexHire mở thêm template mới.',
+    emptyDescription: 'Thử chọn “Tất cả” hoặc đổi từ khóa tìm kiếm.',
   },
   categories: {
     all: 'Tất cả',

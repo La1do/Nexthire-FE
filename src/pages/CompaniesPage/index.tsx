@@ -1,13 +1,11 @@
 import { useMemo, useState } from 'react'
-import type { ReactNode } from 'react'
 import {
-  BriefcaseBusiness,
   Building2,
-  ExternalLink,
+  CheckCircle2,
+  Laptop,
   MapPin,
   RotateCcw,
   Search,
-  Sparkles,
 } from 'lucide-react'
 import { useAsync } from '../../hooks/useAsync'
 import { useLocale, useTranslations } from '../../i18n'
@@ -18,10 +16,9 @@ import type {
   PublicFeaturedCompany,
   PublicJobListItem,
 } from '../../types/job.types'
-import { CompanyLogoMark } from '../_components'
-import { Button } from '../_components'
+import { Button, CompanyLogoMark, SelectField } from '../_components'
 import { createCompanyDetailHrefById, createJobDetailHrefById } from '../_utils/jobRoutes'
-import { formatPostedAt, initials, intlLocale, pickTone } from '../_utils/jobFormat'
+import { formatPostedAt, formatSalary, initials, intlLocale, pickTone } from '../_utils/jobFormat'
 import './companies.css'
 
 const COMPANY_LIMIT = 20
@@ -210,22 +207,6 @@ function formatNumber(value: number, locale: string) {
   }).format(value)
 }
 
-function formatAbsoluteDate(value: string | null, locale: string, fallback: string) {
-  if (!value) return fallback
-
-  const date = new Date(value)
-
-  if (Number.isNaN(date.getTime())) {
-    return fallback
-  }
-
-  return new Intl.DateTimeFormat(intlLocale(locale), {
-    day: '2-digit',
-    month: 'short',
-    year: 'numeric',
-  }).format(date)
-}
-
 async function fetchCompaniesPageData(): Promise<CompaniesPageData> {
   const [featuredCompanies, jobsResponse] = await Promise.all([
     jobService.getFeaturedCompanies(COMPANY_LIMIT),
@@ -278,7 +259,7 @@ export function CompaniesPage() {
     [directory],
   )
   const jobLabels = common.job
-  const hasActiveFilters = Boolean(query.trim() || location || workMode)
+  const hasActiveFilters = Boolean(query.trim() || location || workMode || sort !== 'mostJobs')
 
   function resetFilters() {
     setQuery('')
@@ -315,83 +296,123 @@ export function CompaniesPage() {
   return (
     <div className="companies-page">
       <section className="companies-hero">
-        <div className="companies-hero-copy">
-          <span className="companies-hero-mark">
-            <Sparkles aria-hidden="true" />
-            {content.routeLabel}
-          </span>
-          <h1>{content.hero.title}</h1>
-          <p>{content.hero.description}</p>
+        <div className="companies-hero-glow" aria-hidden="true" />
+        <div className="companies-hero-stage">
+          <div className="companies-hero-copy">
+            <h1>{content.hero.title}</h1>
+            <p className="companies-hero-description">{content.hero.description}</p>
+          </div>
+
+          <div className="companies-search-shell">
+            <form
+              className="companies-search-bar"
+              onSubmit={(event) => {
+                event.preventDefault()
+              }}
+            >
+              <div className="companies-search-fields">
+                <label className="companies-search-field">
+                  <span>{content.hero.searchLabel}</span>
+                  <span className="companies-search-input-row">
+                    <Search aria-hidden="true" />
+                    <input
+                      autoComplete="off"
+                      onChange={(event) => setQuery(event.target.value)}
+                      placeholder={content.hero.searchPlaceholder}
+                      type="search"
+                      value={query}
+                    />
+                  </span>
+                </label>
+
+                <div className="companies-search-select-wrap">
+                  <SelectField
+                    className="companies-search-select"
+                    hideLabel
+                    icon={<MapPin aria-hidden="true" />}
+                    id="companies-location-filter"
+                    label={content.hero.locationLabel}
+                    name="location"
+                    onChange={setLocation}
+                    options={[
+                      { label: content.hero.locationAll, value: '' },
+                      ...locationOptions.map((item) => ({ label: item, value: item })),
+                    ]}
+                    value={location}
+                  />
+                </div>
+
+                <div className="companies-search-select-wrap">
+                  <SelectField
+                    className="companies-search-select"
+                    hideLabel
+                    icon={<Laptop aria-hidden="true" />}
+                    id="companies-workmode-filter"
+                    label={content.hero.workModeLabel}
+                    name="workMode"
+                    onChange={setWorkMode}
+                    options={[
+                      { label: content.hero.workModeAll, value: '' },
+                      ...Object.entries(jobLabels.workingType).map(([value, label]) => ({
+                        label,
+                        value,
+                      })),
+                    ]}
+                    value={workMode}
+                  />
+                </div>
+
+                <button className="companies-search-submit" type="submit">
+                  <Search aria-hidden="true" />
+                  <span>{pages.home?.hero?.submit ?? content.hero.searchLabel}</span>
+                </button>
+              </div>
+
+              <div className="companies-search-chips" role="group" aria-label={content.hero.workModeLabel}>
+                {Object.entries(jobLabels.workingType).map(([value, label]) => {
+                  const isActive = workMode === value
+                  return (
+                    <button
+                      aria-pressed={isActive}
+                      className={`companies-search-chip${isActive ? ' is-active' : ''}`}
+                      key={value}
+                      onClick={() => setWorkMode(isActive ? '' : value)}
+                      type="button"
+                    >
+                      {label}
+                    </button>
+                  )
+                })}
+
+                {hasActiveFilters ? (
+                  <button
+                    className="companies-search-chip companies-search-chip-reset"
+                    onClick={resetFilters}
+                    type="button"
+                  >
+                    <RotateCcw aria-hidden="true" size={13} />
+                    <span>{content.hero.reset}</span>
+                  </button>
+                ) : null}
+              </div>
+            </form>
+          </div>
 
           <div className="companies-stats" aria-label={content.routeLabel}>
-            <CompanyStat
-              icon={<Building2 aria-hidden="true" />}
-              label={content.stats.companies}
-              value={formatNumber(stats.companies, locale)}
-            />
-            <CompanyStat
-              icon={<BriefcaseBusiness aria-hidden="true" />}
-              label={content.stats.openRoles}
-              value={formatNumber(stats.openRoles, locale)}
-            />
-            <CompanyStat
-              icon={<MapPin aria-hidden="true" />}
-              label={content.stats.remoteFriendly}
-              value={formatNumber(stats.remoteFriendly, locale)}
-            />
+            <div className="companies-stat-item">
+              <strong>{formatNumber(stats.companies, locale)}</strong>
+              <small>{content.stats.companies}</small>
+            </div>
+            <div className="companies-stat-item">
+              <strong>{formatNumber(stats.openRoles, locale)}</strong>
+              <small>{content.stats.openRoles}</small>
+            </div>
+            <div className="companies-stat-item">
+              <strong>{formatNumber(stats.remoteFriendly, locale)}</strong>
+              <small>{content.stats.remoteFriendly}</small>
+            </div>
           </div>
         </div>
-
-        <form className="companies-filter-panel" onSubmit={(event) => event.preventDefault()}>
-          <label className="companies-field companies-search-field">
-            <span>{content.hero.searchLabel}</span>
-            <span className="companies-input-wrap">
-              <Search aria-hidden="true" />
-              <input
-                onChange={(event) => setQuery(event.target.value)}
-                placeholder={content.hero.searchPlaceholder}
-                type="search"
-                value={query}
-              />
-            </span>
-          </label>
-
-          <div className="companies-filter-grid">
-            <label className="companies-field">
-              <span>{content.hero.locationLabel}</span>
-              <select onChange={(event) => setLocation(event.target.value)} value={location}>
-                <option value="">{content.hero.locationAll}</option>
-                {locationOptions.map((item) => (
-                  <option key={item} value={item}>
-                    {item}
-                  </option>
-                ))}
-              </select>
-            </label>
-
-            <label className="companies-field">
-              <span>{content.hero.workModeLabel}</span>
-              <select onChange={(event) => setWorkMode(event.target.value)} value={workMode}>
-                <option value="">{content.hero.workModeAll}</option>
-                {Object.entries(jobLabels.workingType).map(([value, label]) => (
-                  <option key={value} value={value}>
-                    {label}
-                  </option>
-                ))}
-              </select>
-            </label>
-          </div>
-
-          <button
-            className="companies-reset-button"
-            disabled={!hasActiveFilters && sort === 'mostJobs'}
-            onClick={resetFilters}
-            type="button"
-          >
-            <RotateCcw aria-hidden="true" />
-            {content.hero.reset}
-          </button>
-        </form>
       </section>
 
       <section className="companies-directory">
@@ -463,22 +484,6 @@ export function CompaniesPage() {
   )
 }
 
-type CompanyStatProps = {
-  icon: ReactNode
-  label: string
-  value: string
-}
-
-function CompanyStat({ icon, label, value }: CompanyStatProps) {
-  return (
-    <div className="companies-stat">
-      <span>{icon}</span>
-      <strong>{value}</strong>
-      <small>{label}</small>
-    </div>
-  )
-}
-
 type CompanyCardProps = {
   company: CompanyDirectoryItem
   content: ReturnType<typeof useTranslations>['pages']['companies']
@@ -487,16 +492,18 @@ type CompanyCardProps = {
 }
 
 function CompanyCard({ company, content, jobLabels, locale }: CompanyCardProps) {
-  const visibleLocations = company.locations.slice(0, 2)
-  const visibleWorkModes = company.workModes.slice(0, 2).map((mode) => jobLabels.workingType[mode])
-  const visibleJobs = company.jobs.slice(0, 3)
+  const previewJobs = company.jobs.slice(0, 2)
+  const primaryLocation = company.locations[0] ?? ''
+  const subtitle = primaryLocation
+    ? `${content.card.verified} · ${primaryLocation}`
+    : content.card.verified
   const companyHref = createCompanyDetailHrefById(company.companyId)
   const companyJobsHref = createCompanyJobsHref(company)
 
   return (
     <article className="company-directory-card">
-      <header className="company-card-header">
-        <div className="company-card-identity">
+      <a className="company-card-banner" href={companyHref} title={company.name}>
+        <span className="company-card-logo-wrap">
           <CompanyLogoMark
             alt={`${company.name} logo`}
             className="company-directory-logo"
@@ -504,62 +511,49 @@ function CompanyCard({ company, content, jobLabels, locale }: CompanyCardProps) 
             src={company.logoUrl}
             tone={pickTone(company.companyId)}
           />
-          <div className="company-card-copy">
-            <h3>
-              <a href={companyHref} title={company.name}>
-                {company.name}
-              </a>
-            </h3>
-            <p>
-              {company.activeJobCount} {content.card.openRoles}
-            </p>
+        </span>
+        <div className="company-card-banner-meta">
+          <div className="company-card-banner-name">
+            <strong>{company.name}</strong>
+            <CheckCircle2 aria-label={content.card.verified} size={15} />
           </div>
+          <span className="company-card-banner-subtitle">{subtitle}</span>
         </div>
-        <span className="company-card-verified">{content.card.verified}</span>
-      </header>
+      </a>
 
-      {company.skills.length ? (
-        <div className="company-skill-row" aria-label={content.card.rolesPreview}>
-          {company.skills.map((skill) => (
-            <span key={skill}>{skill}</span>
-          ))}
-        </div>
-      ) : null}
-
-      <dl className="company-card-meta">
-        <div>
-          <dt>{content.card.locations}</dt>
-          <dd>{visibleLocations.length ? visibleLocations.join(', ') : content.card.noLocation}</dd>
-        </div>
-        <div>
-          <dt>{content.card.workModes}</dt>
-          <dd>{visibleWorkModes.length ? visibleWorkModes.join(', ') : content.card.noLocation}</dd>
-        </div>
-        <div>
-          <dt>{content.card.latestHiring}</dt>
-          <dd>{formatAbsoluteDate(company.latestPublishedAt, locale, content.card.noJobs)}</dd>
-        </div>
-      </dl>
-
-      <div className="company-card-jobs">
-        <span>{content.card.rolesPreview}</span>
-        {visibleJobs.length ? (
-          visibleJobs.map((job) => (
-            <a href={createJobDetailHrefById(job.id)} key={job.id} title={job.title}>
-              {job.title}
-            </a>
-          ))
+      <div className="company-card-body">
+        {previewJobs.length ? (
+          <ul className="company-card-jobs-list">
+            {previewJobs.map((job) => (
+              <li key={job.id}>
+                <a
+                  className="company-card-job-row"
+                  href={createJobDetailHrefById(job.id)}
+                  title={job.title}
+                >
+                  <span className="company-card-job-title">{job.title}</span>
+                  <span className="company-card-job-salary">
+                    {formatSalary(job, locale, jobLabels.salaryNegotiable)}
+                  </span>
+                </a>
+              </li>
+            ))}
+          </ul>
         ) : (
-          <p>{content.card.noJobs}</p>
+          <p className="company-card-no-jobs">{content.card.noJobs}</p>
         )}
-      </div>
 
-      <div className="company-card-actions">
-        <a href={companyHref}>
-          {content.actions.viewCompany}
-          <ExternalLink aria-hidden="true" />
-        </a>
-        <a href={companyJobsHref}>{content.actions.viewJobs}</a>
+        <div className="company-card-footer">
+          <a className="company-card-footer-primary" href={companyHref}>
+            <span>
+              {company.activeJobCount} {content.card.openRoles}
+            </span>
+            <span aria-hidden="true">→</span>
+          </a>
+          <a className="company-card-footer-secondary" href={companyJobsHref}>
+            {content.actions.viewJobs}
+          </a>
+        </div>
       </div>
     </article>
   )

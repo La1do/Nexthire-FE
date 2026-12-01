@@ -7,7 +7,7 @@ import { jobService } from '../../../services/job.service'
 import type { JobLabels } from '../../HomePage/utils/homeMappers'
 import { mapCompanyDetail, type CompanyDetailViewModel } from '../utils/companyDetailMappers'
 
-const OPEN_JOBS_LIMIT = 6
+const OPEN_JOBS_LIMIT = 24
 
 // Company does not exist / not approved, or the id is malformed → 404 state.
 const NOT_FOUND_CODES = new Set(['COMPANY.NOT_FOUND', 'COMMON.VALIDATION_ERROR'])

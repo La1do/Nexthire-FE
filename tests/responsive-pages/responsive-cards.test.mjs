@@ -119,6 +119,7 @@ function createCompaniesModule(asyncState) {
       Button: ({ children, ...props }) => React.createElement('button', props, children),
       CompanyLogoMark: ({ alt, className, fallbackText }) =>
         React.createElement('span', { className, 'aria-label': alt }, fallbackText),
+      SelectField: ({ label, value }) => React.createElement('div', { 'data-select': label }, value),
     },
     '../_utils/jobRoutes': jobRoutes,
     '../_utils/jobFormat': jobFormat,
@@ -208,7 +209,7 @@ test('RecruiterCandidatesPage CSS fixes laptop table overflow, filter tracks, st
   assert.ok(recruiterCss.includes('@media (max-width: 560px)'))
 })
 
-test('CompaniesPage renders compact header, preserved metadata/actions, and long text title attributes for 1-2 cards', () => {
+test('CompaniesPage renders spotlight banner header, job previews, and long text title attributes for 1-2 cards', () => {
   const longName = 'International Hyperion Quantum Distributed Engineering Corporation Vietnam LLC'
   const longJob = 'Principal Staff Site Reliability & Cloud Platform Infrastructure Engineer (Remote)'
   const { CompaniesPage } = createCompaniesModule({
@@ -248,42 +249,34 @@ test('CompaniesPage renders compact header, preserved metadata/actions, and long
   })
 
   const html = renderToStaticMarkup(React.createElement(CompaniesPage))
-  assert.ok(html.includes('class="company-card-header"'))
-  assert.ok(html.includes('class="company-card-identity"'))
-  assert.ok(html.includes('class="company-card-verified"'))
+  assert.ok(html.includes('class="companies-search-bar"'))
+  assert.ok(html.includes('class="company-card-banner"'))
+  assert.ok(html.includes('class="company-card-body"'))
+  assert.ok(html.includes('class="company-card-footer"'))
   assert.ok(html.includes(`title="${longName}"`))
   assert.ok(html.includes(`title="${longJob.replaceAll('&', '&amp;')}"`))
-  assert.ok(html.includes(companiesCopy.actions.viewCompany))
   assert.ok(html.includes(companiesCopy.actions.viewJobs))
-  assert.ok(html.includes(companiesCopy.card.locations))
-  assert.ok(html.includes(companiesCopy.card.workModes))
-  assert.ok(html.includes(companiesCopy.card.latestHiring))
+  assert.ok(html.includes(companiesCopy.card.openRoles))
   assert.ok(html.includes(companiesCopy.card.noJobs))
   assert.equal((html.match(/class="company-directory-card"/g) ?? []).length, 2)
 })
 
-test('CompaniesPage CSS enforces bounded 3/2/1 grid, lighter metadata, ellipsis links, and bottom-aligned actions', () => {
+test('CompaniesPage CSS enforces bounded 1/2/3 responsive grid, ellipsis links, and bottom-aligned card footer', () => {
   assert.ok(!companiesCss.includes('auto-fit'))
-  assert.ok(companiesCss.includes('grid-template-columns: repeat(3, minmax(0, 1fr));'))
-  assert.ok(companiesCss.includes('@media (max-width: 68rem)'))
-  assert.ok(companiesCss.includes('grid-template-columns: repeat(2, minmax(0, 1fr));'))
-  assert.ok(companiesCss.includes('@media (max-width: 44rem)'))
   assert.ok(companiesCss.includes('grid-template-columns: minmax(0, 1fr);'))
-  assert.ok(companiesCss.includes('margin-top: auto;'))
+  assert.ok(companiesCss.includes('grid-template-columns: repeat(2, minmax(0, 1fr));'))
+  assert.ok(companiesCss.includes('grid-template-columns: repeat(3, minmax(0, 1fr));'))
   assert.ok(companiesCss.includes('text-overflow: ellipsis;'))
   assert.ok(companiesCss.includes('-webkit-line-clamp: 2;'))
-  assert.ok(companiesCss.includes('@media (max-width: 24rem)'))
+  assert.ok(companiesCss.includes('.company-card-footer {'))
 })
 
-test('CompaniesPage CSS prevents search/select overflow and badge title squeezing on mobile and desktop', () => {
-  assert.ok(companiesCss.includes('grid-template-columns: minmax(0, 1fr) minmax(25.5rem, 0.46fr);'))
-  assert.ok(companiesCss.includes('.companies-filter-panel {\n  align-self: center;'))
-  assert.ok(companiesCss.includes('grid-template-columns: minmax(0, 1fr);\n  min-width: 0;'))
-  assert.ok(companiesCss.includes('.companies-input-wrap {\n  align-items: center;\n  background: var(--color-surface-subtle);\n  border: var(--rule-home-hair) solid var(--color-border-default);\n  border-radius: var(--radius-home-sm);\n  box-sizing: border-box;\n  display: flex;\n  gap: var(--space-xs);\n  max-width: 100%;\n  min-height: 3.25rem;\n  min-width: 0;\n  padding-inline: var(--space-md);'))
-  assert.ok(companiesCss.includes('.companies-input-wrap input {\n  background: transparent;\n  border: 0;\n  flex: 1 1 0%;\n  min-width: 0;\n  outline: none;\n  width: 100%;\n}'))
-  assert.ok(companiesCss.includes('flex: 1 1 11rem;'))
-  assert.ok(companiesCss.includes('@media (max-width: 78rem)'))
-  assert.ok(companiesCss.includes('@media (max-width: 24rem) {\n  .company-card-header {\n    align-items: flex-start;\n    flex-direction: column;\n  }\n\n  .company-card-identity {\n    flex: 0 0 auto;\n    width: 100%;\n  }'))
+test('CompaniesPage CSS prevents search/select overflow on mobile and desktop', () => {
+  assert.ok(companiesCss.includes('.companies-search-fields {'))
+  assert.ok(companiesCss.includes('.companies-search-input-row {'))
+  assert.ok(companiesCss.includes('min-width: 0;'))
+  assert.ok(companiesCss.includes('overflow: hidden;'))
+  assert.ok(companiesCss.includes('@media (max-width: 39.999rem)'))
 })
 
 test('MainLayout and RecruiterLayout narrow mobile header CSS prevents 320px shell overflow', () => {
