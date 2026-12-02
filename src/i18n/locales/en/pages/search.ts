@@ -15,12 +15,21 @@ export const search: SearchTranslations = {
     title: 'Filters',
     description: 'Keep the filter set focused so scanning results stays fast.',
     fieldLabel: 'Career track',
+    levelLabel: 'Experience level',
     locationLabel: 'Location',
     salaryLabel: 'Minimum salary',
     workModeLabel: 'Work mode',
     allOption: 'All',
     clear: 'Clear filters',
     apply: 'Apply',
+    levelOptions: [
+      { label: 'Intern', value: 'INTERN' },
+      { label: 'Fresher', value: 'FRESHER' },
+      { label: 'Junior', value: 'JUNIOR' },
+      { label: 'Middle', value: 'MIDDLE' },
+      { label: 'Senior', value: 'SENIOR' },
+      { label: 'Lead', value: 'LEAD' },
+    ],
     salaryOptions: [
       { label: 'From 15M', value: '15000000' },
       { label: 'From 20M', value: '20000000' },
@@ -51,6 +60,11 @@ export const search: SearchTranslations = {
     loading: 'Loading jobs...',
     errorTitle: 'Could not load results',
     errorDescription: 'Something went wrong while loading jobs. Please try again.',
+    pagination: {
+      previous: 'Previous',
+      next: 'Next',
+      pageLabel: 'Page {{page}} of {{totalPages}}',
+    },
   },
   empty: {
     title: 'No matching roles yet',

@@ -1,3 +1,4 @@
+import { useEffect, useState, type FormEvent } from 'react'
 import type { SearchTranslations } from '../../../i18n/types'
 import { SelectField } from '../../_components'
 import type { SearchQueryParams } from '../utils/searchParams'
@@ -5,10 +6,24 @@ import type { SearchQueryParams } from '../utils/searchParams'
 type SearchToolbarProps = {
   content: SearchTranslations['toolbar']
   locationOptions: ReadonlyArray<string>
+  onUpdateParams: (patch: Partial<SearchQueryParams>) => void
   params: SearchQueryParams
 }
 
-export function SearchToolbar({ content, locationOptions, params }: SearchToolbarProps) {
+export function SearchToolbar({ content, locationOptions, onUpdateParams, params }: SearchToolbarProps) {
+  const [keyword, setKeyword] = useState(params.keyword)
+  const [location, setLocation] = useState(params.location)
+
+  useEffect(() => {
+    setKeyword(params.keyword)
+    setLocation(params.location)
+  }, [params.keyword, params.location])
+
+  function handleSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    onUpdateParams({ keyword, location })
+  }
+
   return (
     <section className="search-toolbar search-motion">
       <div>
@@ -16,31 +31,28 @@ export function SearchToolbar({ content, locationOptions, params }: SearchToolba
         <p>{content.description}</p>
       </div>
 
-      <form action="/search" className="search-toolbar-form" method="get">
-        <input name="field" type="hidden" value={params.field} />
-        <input name="salary" type="hidden" value={params.salary} />
-        <input name="sort" type="hidden" value={params.sort} />
-        <input name="workMode" type="hidden" value={params.workMode} />
-
+      <form className="search-toolbar-form" onSubmit={handleSubmit}>
         <label>
           <span>{content.keywordLabel}</span>
           <input
             autoComplete="off"
-            defaultValue={params.keyword}
             name="keyword"
+            onChange={(event) => setKeyword(event.target.value)}
             placeholder={content.keywordPlaceholder}
             type="search"
+            value={keyword}
           />
         </label>
 
         <SelectField
-          defaultValue={params.location}
           label={content.locationLabel}
           name="location"
+          onChange={setLocation}
           options={[
             { label: content.locationPlaceholder, value: '' },
-            ...locationOptions.map((location) => ({ label: location, value: location })),
+            ...locationOptions.map((item) => ({ label: item, value: item })),
           ]}
+          value={location}
         />
 
         <button type="submit">{content.submit}</button>

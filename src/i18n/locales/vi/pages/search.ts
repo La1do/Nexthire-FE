@@ -15,12 +15,21 @@ export const search: SearchTranslations = {
     title: 'Bộ lọc',
     description: 'Giữ bộ lọc ngắn gọn để bạn quét kết quả nhanh hơn.',
     fieldLabel: 'Nhóm nghề',
+    levelLabel: 'Cấp bậc',
     locationLabel: 'Địa điểm',
     salaryLabel: 'Mức lương tối thiểu',
     workModeLabel: 'Hình thức làm việc',
     allOption: 'Tất cả',
     clear: 'Xóa bộ lọc',
     apply: 'Áp dụng',
+    levelOptions: [
+      { label: 'Thực tập sinh (Intern)', value: 'INTERN' },
+      { label: 'Fresher', value: 'FRESHER' },
+      { label: 'Junior', value: 'JUNIOR' },
+      { label: 'Middle', value: 'MIDDLE' },
+      { label: 'Senior', value: 'SENIOR' },
+      { label: 'Lead', value: 'LEAD' },
+    ],
     salaryOptions: [
       { label: 'Từ 15 triệu', value: '15000000' },
       { label: 'Từ 20 triệu', value: '20000000' },
@@ -51,6 +60,11 @@ export const search: SearchTranslations = {
     loading: 'Đang tải việc làm...',
     errorTitle: 'Không tải được kết quả',
     errorDescription: 'Đã có lỗi khi tải danh sách việc làm. Vui lòng thử lại.',
+    pagination: {
+      previous: 'Trước',
+      next: 'Sau',
+      pageLabel: 'Trang {{page}} / {{totalPages}}',
+    },
   },
   empty: {
     title: 'Chưa có việc làm phù hợp',

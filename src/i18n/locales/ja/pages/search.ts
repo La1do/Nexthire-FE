@@ -15,12 +15,21 @@ export const search: SearchTranslations = {
     title: 'フィルター',
     description: '条件を絞りすぎず、結果を素早く確認できる状態にします。',
     fieldLabel: '職種カテゴリ',
+    levelLabel: '経験レベル',
     locationLabel: '勤務地',
     salaryLabel: '最低給与',
     workModeLabel: '働き方',
     allOption: 'すべて',
     clear: 'フィルターをクリア',
     apply: '適用',
+    levelOptions: [
+      { label: 'インターン', value: 'INTERN' },
+      { label: '新卒・未経験', value: 'FRESHER' },
+      { label: 'ジュニア', value: 'JUNIOR' },
+      { label: 'ミドル', value: 'MIDDLE' },
+      { label: 'シニア', value: 'SENIOR' },
+      { label: 'リード', value: 'LEAD' },
+    ],
     salaryOptions: [
       { label: '15M以上', value: '15000000' },
       { label: '20M以上', value: '20000000' },
@@ -51,6 +60,11 @@ export const search: SearchTranslations = {
     loading: '求人を読み込み中...',
     errorTitle: '結果を読み込めませんでした',
     errorDescription: '求人の読み込み中にエラーが発生しました。もう一度お試しください。',
+    pagination: {
+      previous: '前へ',
+      next: '次へ',
+      pageLabel: '{{page}} / {{totalPages}} ページ',
+    },
   },
   empty: {
     title: '一致する求人がありません',
