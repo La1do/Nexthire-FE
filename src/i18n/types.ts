@@ -2785,125 +2785,62 @@ export type RecruiterCompanyTranslations = {
   routeLabel: string
   pageTitle: string
   pageSubtitle: string
-  hero: {
-    kicker: string
-    companyLabel: string
+  kicker: string
+  subtitle: string
+  loading: string
+  loadError: string
+  retryLabel: string
+  statusBadge: {
+    PENDING: string
+    APPROVED: string
+    REJECTED: string
+    SUSPENDED: string
   }
-  form: {
-    storyTitle: string
-    storyDescription: string
-    descriptionLabel: string
-    descriptionPlaceholder: string
-    descriptionHint: string
-    missionLabel: string
-    missionPlaceholder: string
-    missionHint: string
-    cultureLabel: string
-    culturePlaceholder: string
-    cultureHint: string
-    highlightsTitle: string
-    highlightsDescription: string
-    valuesLabel: string
-    valuesPlaceholder: string
-    valuesHint: string
-    perksLabel: string
-    perksPlaceholder: string
-    perksHint: string
-    factsTitle: string
-    factsDescription: string
-    industryLabel: string
-    industryPlaceholder: string
-    industryHint: string
-    sizeLabel: string
-    sizePlaceholder: string
-    sizeHint: string
-    foundedYearLabel: string
-    foundedYearPlaceholder: string
-    foundedYearHint: string
-    contactTitle: string
-    contactDescription: string
-    logoTitle: string
-    logoDescription: string
-    logoAction: string
-    logoReplace: string
-    logoSelected: string
-    logoHint: string
-    logoInvalidType: string
-    logoTooLarge: string
-    heroImageUrlLabel: string
-    heroImageUrlPlaceholder: string
-    heroImageUrlHint: string
-    heroImageTitle: string
-    heroImageDescription: string
-    heroImageUpload: string
-    heroImageReplace: string
-    heroImageSelected: string
-    heroImageHint: string
-    heroImageInvalidType: string
-    heroImageTooLarge: string
-    websiteLabel: string
-    websitePlaceholder: string
-    websiteHint: string
-    contactEmailLabel: string
-    contactEmailPlaceholder: string
-    contactEmailHint: string
-    addressLabel: string
-    addressPlaceholder: string
-    addressHint: string
+  actions: {
     save: string
     saving: string
     reset: string
-    noChanges: string
-    saveSuccess: string
-    saveError: string
-    readOnlyHint: string
-    validation: {
-      addressMaxLength: string
-      contactEmailInvalid: string
-      contactEmailMaxLength: string
-      cultureMaxLength: string
-      descriptionMaxLength: string
-      foundedYearInvalid: string
-      heroImageUrlInvalid: string
-      heroImageUrlMaxLength: string
-      industryMaxLength: string
-      missionMaxLength: string
-      perksItemMaxLength: string
-      perksMaxItems: string
-      sizeMaxLength: string
-      valuesItemMaxLength: string
-      valuesMaxItems: string
-      websiteInvalid: string
-      websiteMaxLength: string
-    }
+    uploadLogo: string
+    changeLogo: string
+    removeImage: string
+    openReview: string
+  }
+  sections: {
+    factsTitle: string
+    factsSubtitle: string
+    storyTitle: string
+    storySubtitle: string
+    highlightsTitle: string
+    highlightsSubtitle: string
+  }
+  fields: {
+    logoLabel: string
+    logoHint: string
+    foundedYearLabel: string
+    foundedYearPlaceholder: string
+    sizeLabel: string
+    sizePlaceholder: string
+    industryLabel: string
+    industryPlaceholder: string
+    addressLabel: string
+    addressPlaceholder: string
+    websiteLabel: string
+    websitePlaceholder: string
+    descriptionLabel: string
+    descriptionPlaceholder: string
+    missionLabel: string
+    missionPlaceholder: string
+    cultureLabel: string
+    culturePlaceholder: string
+    valuesLabel: string
+    valuesPlaceholder: string
+    perksLabel: string
+    perksPlaceholder: string
+    lineHint: string
   }
   preview: {
+    kicker: string
     title: string
-    description: string
-    factsLabel: string
-    industryLabel: string
-    heroImageFallback: string
-    industryFallback: string
-    sizeLabel: string
-    sizeFallback: string
-    foundedYearLabel: string
-    foundedYearFallback: string
-    aboutLabel: string
-    missionLabel: string
-    cultureLabel: string
-    contactLabel: string
-    valuesLabel: string
-    perksLabel: string
-    emptyDescription: string
-    emptyMission: string
-    emptyCulture: string
-    emptyContact: string
-    emptyValues: string
-    emptyPerks: string
-    openReview: string
-    reviewHint: string
-    heroImageChangeLabel: string
-    logoChangeLabel: string
   }
   review: {
     kicker: string
@@ -2911,45 +2848,36 @@ export type RecruiterCompanyTranslations = {
     description: string
     closeLabel: string
     factsLabel: string
-    heroImageFallback: string
-    websiteLabel: string
-    contactEmailLabel: string
+    aboutLabel: string
+    foundedYearLabel: string
+    sizeLabel: string
+    industryLabel: string
     addressLabel: string
-    websiteFallback: string
-    contactEmailFallback: string
+    websiteLabel: string
+    foundedYearFallback: string
+    sizeFallback: string
+    industryFallback: string
     addressFallback: string
+    websiteFallback: string
     missionLabel: string
     cultureLabel: string
     valuesLabel: string
     perksLabel: string
-    contactLabel: string
     emptyDescription: string
     emptyMission: string
     emptyCulture: string
     emptyValues: string
     emptyPerks: string
   }
-  statuses: {
-    NO_COMPANY: string
-    PENDING: string
-    APPROVED: string
-    REJECTED: string
-    SUSPENDED: string
+  validation: {
+    invalidWebsite: string
+    invalidFoundedYear: string
+    invalidImageType: string
+    imageTooLarge: string
   }
-  states: {
-    loading: string
-    errorTitle: string
-    errorDescription: string
-    retry: string
-    noCompanyKicker: string
-    noCompanyTitle: string
-    noCompanyDescription: string
-    noCompanyAction: string
-  }
-  nextBanner: {
-    title: string
-    description: string
-    action: string
+  messages: {
+    saveSuccess: string
+    saveError: string
   }
 }
 
