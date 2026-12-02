@@ -1,12 +1,15 @@
-import { useMemo } from 'react'
-import { useLocale } from '../../../i18n'
+import { useContext, useMemo } from 'react'
+import { AuthContext } from '../../../context/authContextValue'
 import { useAsync } from '../../../hooks/useAsync'
+import { useLocale } from '../../../i18n'
+import { applicationService } from '../../../services/application.service'
 import { categoryService } from '../../../services/category.service'
 import { jobService } from '../../../services/job.service'
-import { mapJobToCard, type JobLabels } from '../../HomePage/utils/homeMappers'
+import { savedJobService } from '../../../services/savedJob.service'
 import type { JobCardView } from '../../HomePage/types'
-import type { SearchQueryParams } from '../utils/searchParams'
-import { toJobListQuery } from '../utils/searchQuery'
+import { mapJobToCard, type JobLabels } from '../../HomePage/utils/homeMappers'
+import type { SearchFilterValues } from '../utils/searchParams'
+import { matchesClientFilters, toJobListQuery } from '../utils/searchQuery'
 
 export type SearchFieldOption = {
   label: string
@@ -19,10 +22,13 @@ export type SearchJobsData = {
   loading: boolean
   error: unknown
   fieldOptions: ReadonlyArray<SearchFieldOption>
+  isCandidateAuthenticated: boolean
 }
 
-export function useSearchJobs(params: SearchQueryParams): SearchJobsData {
+export function useSearchJobs(params: SearchFilterValues): SearchJobsData {
   const { locale, translations } = useLocale()
+  const auth = useContext(AuthContext)
+  const isCandidateAuthenticated = auth?.isAuthenticated === true && auth.user?.role === 'CANDIDATE'
   const jobText = translations.common.job
 
   const labels = useMemo<JobLabels>(
@@ -45,25 +51,67 @@ export function useSearchJobs(params: SearchQueryParams): SearchJobsData {
   const jobsState = useAsync(() => jobService.getJobs(query), [queryKey])
   const categoriesState = useAsync(() => categoryService.getCategories(), [])
 
-  const jobs = useMemo<ReadonlyArray<JobCardView>>(
-    () => (jobsState.data?.data ?? []).map((job) => mapJobToCard(job, locale, labels)),
-    [jobsState.data, locale, labels],
+  const needSaved = isCandidateAuthenticated && params.myJobs === 'SAVED'
+  const needApplied = isCandidateAuthenticated && params.myJobs === 'APPLIED'
+
+  const savedState = useAsync(
+    () => (needSaved ? savedJobService.list({ page: 1, limit: 100 }) : Promise.resolve(null)),
+    [needSaved],
+  )
+  const appliedState = useAsync(
+    () => (needApplied ? applicationService.getMyApplications({ page: 1, limit: 100 }) : Promise.resolve(null)),
+    [needApplied],
   )
 
-  // Category filter options come from the live categories endpoint so the
-  // `field` param carries a real categoryId the jobs API can filter on.
+  const savedJobIds = useMemo(() => {
+    const items = savedState.data?.data ?? []
+    return new Set(items.map((item) => item.jobId))
+  }, [savedState.data])
+
+  const appliedJobIds = useMemo(() => {
+    const items = appliedState.data?.data ?? []
+    return new Set(items.map((item) => item.jobId))
+  }, [appliedState.data])
+
+  const filteredRawJobs = useMemo(() => {
+    const raw = jobsState.data?.data ?? []
+    return raw.filter((job) =>
+      matchesClientFilters(
+        job,
+        params,
+        needSaved ? savedJobIds : undefined,
+        needApplied ? appliedJobIds : undefined,
+      ),
+    )
+  }, [jobsState.data, params, needSaved, savedJobIds, needApplied, appliedJobIds])
+
+  const jobs = useMemo<ReadonlyArray<JobCardView>>(
+    () => filteredRawJobs.map((job) => mapJobToCard(job, locale, labels)),
+    [filteredRawJobs, locale, labels],
+  )
+
   const fieldOptions = useMemo<ReadonlyArray<SearchFieldOption>>(
     () => (categoriesState.data ?? []).map((category) => ({ label: category.name, value: category.id })),
     [categoriesState.data],
   )
 
-  const total = jobsState.data?.meta.total ?? jobs.length
+  const hasClientFilter =
+    params.experienceLevels.length > 1 ||
+    params.experienceLevels.includes('OVER_5_YEARS') ||
+    params.employmentTypes.length > 1 ||
+    params.workingTypes.length > 1 ||
+    params.salaryRanges.length > 1 ||
+    params.salaryRanges.includes('NEGOTIABLE') ||
+    Boolean(params.myJobs)
+
+  const total = hasClientFilter ? jobs.length : (jobsState.data?.meta.total ?? jobs.length)
 
   return {
     jobs,
     total,
-    loading: jobsState.loading,
+    loading: jobsState.loading || (needSaved && savedState.loading) || (needApplied && appliedState.loading),
     error: jobsState.error,
     fieldOptions,
+    isCandidateAuthenticated,
   }
 }

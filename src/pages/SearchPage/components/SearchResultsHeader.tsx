@@ -1,15 +1,16 @@
 import type { SearchTranslations } from '../../../i18n/types'
 import { SelectField } from '../../_components'
-import type { SearchQueryParams } from '../utils/searchParams'
+import type { SearchFilterValues } from '../utils/searchParams'
 import { getActiveSearchValues } from '../utils/searchParams'
 
 type SearchResultsHeaderProps = {
   content: SearchTranslations['results']
   count: number
-  params: SearchQueryParams
+  params: SearchFilterValues
+  onSortChange: (sort: string) => void
 }
 
-export function SearchResultsHeader({ content, count, params }: SearchResultsHeaderProps) {
+export function SearchResultsHeader({ content, count, params, onSortChange }: SearchResultsHeaderProps) {
   const activeValues = getActiveSearchValues(params)
   const countLabel = content.countLabel.replace('{{count}}', String(count))
 
@@ -21,20 +22,15 @@ export function SearchResultsHeader({ content, count, params }: SearchResultsHea
         <span>{countLabel}</span>
       </div>
 
-      <form action="/search" className="search-sort-form" method="get">
-        <input name="field" type="hidden" value={params.field} />
-        <input name="keyword" type="hidden" value={params.keyword} />
-        <input name="location" type="hidden" value={params.location} />
-        <input name="salary" type="hidden" value={params.salary} />
-        <input name="workMode" type="hidden" value={params.workMode} />
+      <div className="search-sort-form">
         <SelectField
-          defaultValue={params.sort}
           label={content.sortLabel}
           name="sort"
+          onChange={onSortChange}
           options={content.sortOptions}
+          value={params.sort || 'relevance'}
         />
-        <button type="submit">{content.sortLabel}</button>
-      </form>
+      </div>
     </div>
   )
 }
