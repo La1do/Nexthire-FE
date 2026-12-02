@@ -1,4 +1,5 @@
-import { useState } from 'react'
+import { useState, type FormEvent } from 'react'
+import { useNavigate } from 'react-router-dom'
 import type { HomeTranslations } from '../../../i18n/types'
 import { SelectField } from '../../_components'
 
@@ -52,23 +53,24 @@ function buildSearchParams(
   }
 
   if (activeFilters.has('remote')) {
-    params.set('workMode', 'Remote')
+    params.set('workMode', 'REMOTE')
   } else if (activeFilters.has('hybrid')) {
-    params.set('workMode', 'Hybrid')
+    params.set('workMode', 'HYBRID')
   }
 
   if (activeFilters.has('senior')) {
-    params.set('level', 'Senior')
+    params.set('level', 'SENIOR')
   }
 
   if (activeFilters.has('salary25')) {
-    params.set('salary', '25')
+    params.set('salary', '25000000')
   }
 
   return params
 }
 
 export function JobSearchBar({ content, locationOptions }: JobSearchBarProps) {
+  const navigate = useNavigate()
   const [keyword, setKeyword] = useState('')
   const [location, setLocation] = useState('')
   const [activeFilters, setActiveFilters] = useState<ReadonlySet<QuickFilterKey>>(() => new Set())
@@ -81,6 +83,11 @@ export function JobSearchBar({ content, locationOptions }: JobSearchBarProps) {
       if (next.has(key)) {
         next.delete(key)
       } else {
+        if (key === 'remote') {
+          next.delete('hybrid')
+        } else if (key === 'hybrid') {
+          next.delete('remote')
+        }
         next.add(key)
       }
 
@@ -88,12 +95,16 @@ export function JobSearchBar({ content, locationOptions }: JobSearchBarProps) {
     })
   }
 
-  const params = buildSearchParams(keyword, location, activeFilters)
-  const action = params.toString() ? `/search?${params.toString()}` : '/search'
+  function handleSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    const params = buildSearchParams(keyword, location, activeFilters)
+    const query = params.toString()
+    navigate(query ? `/search?${query}` : '/search')
+  }
 
   return (
     <div className="job-search-shell">
-      <form action={action} className="job-search-bar" method="get">
+      <form className="job-search-bar" onSubmit={handleSubmit}>
         <div className="job-search-fields">
           <label className="job-search-field job-search-field-main">
             <span>{content.keywordLabel}</span>

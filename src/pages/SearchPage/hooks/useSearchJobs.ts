@@ -16,6 +16,8 @@ export type SearchFieldOption = {
 export type SearchJobsData = {
   jobs: ReadonlyArray<JobCardView>
   total: number
+  page: number
+  totalPages: number
   loading: boolean
   error: unknown
   fieldOptions: ReadonlyArray<SearchFieldOption>
@@ -58,10 +60,14 @@ export function useSearchJobs(params: SearchQueryParams): SearchJobsData {
   )
 
   const total = jobsState.data?.meta.total ?? jobs.length
+  const page = jobsState.data?.meta.page ?? params.page
+  const totalPages = Math.max(1, jobsState.data?.meta.totalPages ?? 1)
 
   return {
     jobs,
     total,
+    page,
+    totalPages,
     loading: jobsState.loading,
     error: jobsState.error,
     fieldOptions,

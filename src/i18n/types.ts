@@ -511,12 +511,17 @@ export type SearchTranslations = {
     title: string
     description: string
     fieldLabel: string
+    levelLabel: string
     locationLabel: string
     salaryLabel: string
     workModeLabel: string
     allOption: string
     clear: string
     apply: string
+    levelOptions: ReadonlyArray<{
+      label: string
+      value: string
+    }>
     salaryOptions: ReadonlyArray<{
       label: string
       value: string
@@ -543,6 +548,11 @@ export type SearchTranslations = {
     loading: string
     errorTitle: string
     errorDescription: string
+    pagination: {
+      previous: string
+      next: string
+      pageLabel: string
+    }
   }
   empty: {
     title: string

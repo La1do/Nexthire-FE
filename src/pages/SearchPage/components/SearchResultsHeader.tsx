@@ -1,40 +1,51 @@
 import type { SearchTranslations } from '../../../i18n/types'
 import { SelectField } from '../../_components'
+import type { SearchFieldOption } from '../hooks/useSearchJobs'
 import type { SearchQueryParams } from '../utils/searchParams'
-import { getActiveSearchValues } from '../utils/searchParams'
+import { getActiveSearchLabels } from '../utils/searchParams'
 
 type SearchResultsHeaderProps = {
   content: SearchTranslations['results']
   count: number
+  fieldOptions: ReadonlyArray<SearchFieldOption>
+  filtersContent: SearchTranslations['filters']
+  onSortChange: (sort: string) => void
   params: SearchQueryParams
 }
 
-export function SearchResultsHeader({ content, count, params }: SearchResultsHeaderProps) {
-  const activeValues = getActiveSearchValues(params)
+export function SearchResultsHeader({
+  content,
+  count,
+  fieldOptions,
+  filtersContent,
+  onSortChange,
+  params,
+}: SearchResultsHeaderProps) {
+  const activeLabels = getActiveSearchLabels(params, {
+    fieldOptions,
+    levelOptions: filtersContent.levelOptions,
+    salaryOptions: filtersContent.salaryOptions,
+    workModeOptions: filtersContent.workModeOptions,
+  })
   const countLabel = content.countLabel.replace('{{count}}', String(count))
 
   return (
     <div className="search-results-header">
       <div>
-        <p>{activeValues.length ? activeValues.join(' / ') : content.emptyQuery}</p>
+        <p>{activeLabels.length ? activeLabels.join(' / ') : content.emptyQuery}</p>
         <h2>{content.title}</h2>
         <span>{countLabel}</span>
       </div>
 
-      <form action="/search" className="search-sort-form" method="get">
-        <input name="field" type="hidden" value={params.field} />
-        <input name="keyword" type="hidden" value={params.keyword} />
-        <input name="location" type="hidden" value={params.location} />
-        <input name="salary" type="hidden" value={params.salary} />
-        <input name="workMode" type="hidden" value={params.workMode} />
+      <div className="search-sort-form">
         <SelectField
-          defaultValue={params.sort}
           label={content.sortLabel}
           name="sort"
+          onChange={onSortChange}
           options={content.sortOptions}
+          value={params.sort || content.sortOptions[0]?.value || 'relevance'}
         />
-        <button type="submit">{content.sortLabel}</button>
-      </form>
+      </div>
     </div>
   )
 }
