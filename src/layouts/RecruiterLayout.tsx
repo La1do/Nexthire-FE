@@ -100,7 +100,7 @@ export function RecruiterLayout({ children }: PropsWithChildren) {
   const handleLogout = () => {
     void logout().then(() => {
       toast.success(common.authFeedback.logoutSuccess)
-      navigate('/login')
+      navigate('/recruiter/login', { replace: true })
     })
   }
 
