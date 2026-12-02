@@ -1,47 +1,66 @@
-import { useMemo } from 'react'
-import { useTranslations } from '../../i18n'
+import { useCallback, useMemo } from 'react'
+import { useLocation, useNavigate } from 'react-router-dom'
 import { useSavedJobsHydrate } from '../../hooks/useSavedJobsHydrate'
+import { useTranslations } from '../../i18n'
 import { EmptyState, Loading } from '../_components'
 import { SearchEmptyState } from './components/SearchEmptyState'
-import { SearchFilterPanel } from './components/SearchFilterPanel'
 import { SearchResultCard } from './components/SearchResultCard'
 import { SearchResultsHeader } from './components/SearchResultsHeader'
 import { SearchToolbar } from './components/SearchToolbar'
 import { useSearchJobs } from './hooks/useSearchJobs'
-import { getSearchParams } from './utils/searchParams'
-
-function getSearchString() {
-  return typeof window === 'undefined' ? '' : window.location.search
-}
+import { getSearchParams, serializeSearchParams, type SearchFilterValues } from './utils/searchParams'
+import './search-page.css'
 
 export function SearchPage() {
   const { pages } = useTranslations()
   const home = pages.home
   const search = pages.search
+  const location = useLocation()
+  const navigate = useNavigate()
 
-  const searchString = getSearchString()
-  const params = useMemo(() => getSearchParams(searchString), [searchString])
+  const params = useMemo(() => getSearchParams(location.search), [location.search])
 
-  const { jobs, total, loading, error, fieldOptions } = useSearchJobs(params)
+  const { jobs, total, loading, error, fieldOptions, isCandidateAuthenticated } = useSearchJobs(params)
   const locationOptions = home.hero.locationOptions
 
   const savedJobIds = useMemo(() => jobs.map((job) => job.id), [jobs])
   useSavedJobsHydrate(savedJobIds)
 
+  const navigateWithParams = useCallback(
+    (nextValues: SearchFilterValues) => {
+      const qs = serializeSearchParams(nextValues)
+      navigate(qs ? `/search?${qs}` : '/search')
+    },
+    [navigate],
+  )
+
+  const handleSortChange = useCallback(
+    (sort: string) => {
+      navigateWithParams({ ...params, sort, page: 1 })
+    },
+    [navigateWithParams, params],
+  )
+
   return (
     <div className="search-page">
-      <SearchToolbar content={search.toolbar} locationOptions={locationOptions} params={params} />
+      <SearchToolbar
+        categoryOptions={fieldOptions}
+        content={search.toolbar}
+        filterContent={search.filters}
+        isAuthenticated={isCandidateAuthenticated}
+        locationOptions={locationOptions}
+        onSubmit={navigateWithParams}
+        params={params}
+      />
 
-      <div className="search-layout">
-        <SearchFilterPanel
-          content={search.filters}
-          fieldOptions={fieldOptions}
-          locationOptions={locationOptions}
-          params={params}
-        />
-
+      <div className="search-layout search-layout--full">
         <section className="search-results search-motion">
-          <SearchResultsHeader content={search.results} count={total} params={params} />
+          <SearchResultsHeader
+            content={search.results}
+            count={total}
+            onSortChange={handleSortChange}
+            params={params}
+          />
 
           {loading ? (
             <div className="search-state">

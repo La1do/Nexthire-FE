@@ -503,20 +503,63 @@ export type SearchTranslations = {
     description: string
     keywordLabel: string
     keywordPlaceholder: string
+    clearKeyword: string
     locationLabel: string
     locationPlaceholder: string
+    advancedToggle: string
     submit: string
   }
   filters: {
     title: string
     description: string
+    advancedToggle: string
     fieldLabel: string
     locationLabel: string
     salaryLabel: string
     workModeLabel: string
     allOption: string
     clear: string
+    clearAll: string
     apply: string
+    experienceTitle: string
+    allExperience: string
+    experienceOptions: {
+      INTERN: string
+      UNDER_1_YEAR: string
+      '1_3_YEARS': string
+      '3_5_YEARS': string
+      OVER_5_YEARS: string
+    }
+    salaryTitle: string
+    allSalary: string
+    salaryRangeOptions: {
+      UNDER_10M: string
+      '10M_20M': string
+      '20M_30M': string
+      '30M_50M': string
+      OVER_50M: string
+      NEGOTIABLE: string
+    }
+    employmentTypeTitle: string
+    allEmploymentType: string
+    employmentTypeOptions: {
+      FULL_TIME: string
+      PART_TIME: string
+      CONTRACT: string
+    }
+    workingTypeTitle: string
+    allWorkingType: string
+    workingTypeOptions: {
+      ONSITE: string
+      HYBRID: string
+      REMOTE: string
+    }
+    categoryTitle: string
+    allCategories: string
+    myJobsTitle: string
+    allMyJobs: string
+    savedJobs: string
+    appliedJobs: string
     salaryOptions: ReadonlyArray<{
       label: string
       value: string
