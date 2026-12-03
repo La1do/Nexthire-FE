@@ -25,7 +25,7 @@ export function Ai2DemoPanel({ applicationId, jobId, isMatching }: Props) {
   const { locale } = useLocale()
   const identity = `${applicationId}:${jobId}:${isMatching}`
   const [state, setState] = useState<State | null>(null)
-  const enabled = import.meta.env.DEV
+  const enabled = true
 
   useEffect(() => {
     if (!enabled || isMatching) return
