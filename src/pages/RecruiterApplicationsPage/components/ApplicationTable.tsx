@@ -1,4 +1,5 @@
 import type { RecruiterApplicationsTranslations } from '../../../i18n/types'
+import type { Ai2FeatureSummary } from '../../../types/ai-summary.types'
 import type { RecruiterApplicationItem } from '../types'
 import { AiMatchBadge } from './AiMatchBadge'
 
@@ -10,13 +11,52 @@ type ApplicationTableHandlers = {
 
 type ApplicationTableProps = {
   actions: RecruiterApplicationsTranslations['results']
+  ai2Features?: Readonly<Record<string, Ai2FeatureSummary>>
   ai2Ranks?: Readonly<Record<string, number>>
   applications: ReadonlyArray<RecruiterApplicationItem>
   columns: RecruiterApplicationsTranslations['results']['columns']
   handlers: ApplicationTableHandlers
+  locale?: string
   matchLabels: RecruiterApplicationsTranslations['match']
   onSelectApplication?: (application: RecruiterApplicationItem) => void
   statusLabels: RecruiterApplicationsTranslations['statusLabels']
+}
+
+function formatAi2SignalLine(summary: Ai2FeatureSummary, locale?: string): string {
+  const vi = !locale || locale === 'vi'
+  const ja = locale === 'ja'
+  const parts: string[] = []
+  if (summary.requirementTotalCount > 0) {
+    parts.push(
+      vi
+        ? `${summary.evidenceCoveredCount}/${summary.requirementTotalCount} YC có bằng chứng`
+        : ja
+          ? `${summary.evidenceCoveredCount}/${summary.requirementTotalCount}要件に根拠あり`
+          : `${summary.evidenceCoveredCount}/${summary.requirementTotalCount} reqs evidenced`,
+    )
+  }
+  if (summary.meanSimilarityScore !== null) {
+    parts.push(
+      vi
+        ? `TB ${summary.meanSimilarityScore.toFixed(0)}/100`
+        : ja
+          ? `平均 ${summary.meanSimilarityScore.toFixed(0)}/100`
+          : `Avg ${summary.meanSimilarityScore.toFixed(0)}/100`,
+    )
+  }
+  if (summary.knownExperienceMonths !== null) {
+    parts.push(
+      vi
+        ? `${summary.knownExperienceMonths} tháng KN`
+        : ja
+          ? `経験 ${summary.knownExperienceMonths}ヶ月`
+          : `${summary.knownExperienceMonths}m exp`,
+    )
+  }
+  if (summary.timelineIncomplete) {
+    parts.push(vi ? 'Mốc TG chưa đủ' : ja ? '期間情報不足' : 'Timeline partial')
+  }
+  return parts.join(' · ')
 }
 
 function getInitials(name?: string | null) {
@@ -57,10 +97,12 @@ function ResumeIcon() {
 
 export function ApplicationTable({
   actions,
+  ai2Features,
   ai2Ranks,
   applications,
   columns,
   handlers,
+  locale,
   matchLabels,
   onSelectApplication,
   statusLabels,
@@ -90,9 +132,21 @@ export function ApplicationTable({
           </tr>
         </thead>
         <tbody>
-          {applications.map((application) => (
+          {applications.map((application) => {
+            const rank = ai2Ranks?.[application.id]
+            const featureSummary = ai2Features?.[application.id]
+            const rankTierClass =
+              rank === 1
+                ? ' recruiter-ai2-rank-badge--top1'
+                : rank === 2
+                  ? ' recruiter-ai2-rank-badge--top2'
+                  : rank === 3
+                    ? ' recruiter-ai2-rank-badge--top3'
+                    : ''
+            const rowTopClass = rank !== undefined && rank <= 3 ? ' recruiter-ai2-row--priority' : ''
+            return (
             <tr
-              className="cursor-pointer hover:bg-[var(--color-surface-subtle)] transition-colors"
+              className={`cursor-pointer hover:bg-[var(--color-surface-subtle)] transition-colors${rowTopClass}`}
               key={application.id}
               onClick={() => handleRowClick(application)}
             >
@@ -103,14 +157,35 @@ export function ApplicationTable({
                   </span>
                   <div>
                     <p className="recruiter-applications-candidate-cell__name">
-                      {ai2Ranks?.[application.id] !== undefined && (
-                        <span className="recruiter-ai2-rank-badge" title="Thứ tự gợi ý AI2">
-                          #{ai2Ranks[application.id]}
+                      {rank !== undefined && (
+                        <span
+                          className={`recruiter-ai2-rank-badge${rankTierClass}`}
+                          title={
+                            !locale || locale === 'vi'
+                              ? `Ưu tiên xem thứ ${rank} trong tin tuyển dụng này (AI Ranking)`
+                              : locale === 'ja'
+                                ? `この求人でのAI確認優先順位：${rank}位`
+                                : `Suggested review priority #${rank} for this job (AI Ranking)`
+                          }
+                        >
+                          #{rank}
+                          {rank === 1 ? (!locale || locale === 'vi' ? ' Ưu tiên' : locale === 'ja' ? ' 最優先' : ' Top') : ''}
                         </span>
                       )}
                       {application.candidateName}
                     </p>
                     <p className="recruiter-applications-candidate-cell__email">{application.candidateEmail}</p>
+                    {rank !== undefined && featureSummary ? (
+                      <p className="recruiter-ai2-signal-line" title={
+                        !locale || locale === 'vi'
+                          ? 'Tín hiệu đầu vào thực tế của AI Ranking: số yêu cầu có bằng chứng AI1, độ tương đồng trung bình thang 0–100 và số tháng kinh nghiệm xác định được.'
+                          : locale === 'ja'
+                            ? 'AIランキングの実入力特徴量：根拠のある要件数、平均類似度（0〜100）、確認できた経験月数。'
+                            : 'Observed AI Ranking input signals: evidenced requirements, mean 0–100 similarity, and recorded experience months.'
+                      }>
+                        {formatAi2SignalLine(featureSummary, locale)}
+                      </p>
+                    ) : null}
                   </div>
                 </div>
               </td>
@@ -166,7 +241,8 @@ export function ApplicationTable({
                 </button>
               </td>
             </tr>
-          ))}
+            )
+          })}
         </tbody>
       </table>
     </div>

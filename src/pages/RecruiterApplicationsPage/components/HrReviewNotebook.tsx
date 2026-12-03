@@ -127,6 +127,43 @@ export function HrReviewNotebook({ applicationId, review, onLocate, reviewAvaila
     window.addEventListener('hr-workspace-before-leave', guard)
     return () => window.removeEventListener('hr-workspace-before-leave', guard)
   }, [dirty, supportDirty, saving])
+  useEffect(() => {
+    const onAddQuestion = (event: Event) => {
+      const detail = (event as CustomEvent<{
+        question?: string
+        requirementId?: string | null
+        focus?: string
+        reveal?: boolean
+      }>).detail
+      const text = detail?.question?.trim()
+      if (!text) return
+      setQuestions(current => {
+        if (current.some(item => item.question.trim().toLowerCase() === text.toLowerCase())) {
+          return current
+        }
+        return [
+          ...current,
+          {
+            id: typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
+              ? crypto.randomUUID()
+              : `ai-q-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+            requirementId: detail?.requirementId ?? null,
+            question: text,
+            answer: '',
+            note: detail?.focus ? `Trọng tâm: ${detail.focus}` : '',
+          },
+        ]
+      })
+      editVersion.current++
+      setDirty(true)
+      setError('')
+      if (detail?.reveal) {
+        window.dispatchEvent(new Event('hr-workspace-reveal'))
+      }
+    }
+    window.addEventListener('hr-workspace-add-question', onAddQuestion)
+    return () => window.removeEventListener('hr-workspace-add-question', onAddQuestion)
+  }, [])
   function changed() { editVersion.current++; setDirty(true); setError('') }
   function updateQuestion(id: string, update: Partial<Question>) { setQuestions(current => current.map(q => q.id === id ? { ...q, ...update } : q)); changed() }
   async function save() {

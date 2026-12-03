@@ -86,4 +86,24 @@ export const applicationService = {
     )
     return response.data.data
   },
+  async summarizeRecruiterApplicationEvidence(
+    id: string,
+    payload: { locale: 'vi' | 'en' | 'ja'; forceRefresh?: boolean },
+    signal?: AbortSignal,
+  ) {
+    const response = await apiClient.post<Envelope<import('../types/ai-summary.types').HrEvidenceSummary>>(
+      `/recruiter/applications/${id}/ai-summary`,
+      payload,
+      { signal, timeout: 50_000 },
+    )
+    return response.data.data
+  },
+  async syncRecruiterJobMatching(jobId: string, signal?: AbortSignal) {
+    const response = await apiClient.post<Envelope<{ triggeredApplicationIds: string[]; totalActive: number }>>(
+      `/recruiter/jobs/${jobId}/sync-matching`,
+      undefined,
+      { signal, timeout: 25_000 },
+    )
+    return response.data.data
+  },
 }

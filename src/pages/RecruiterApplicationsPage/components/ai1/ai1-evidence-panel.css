@@ -1,10 +1,12 @@
 .ai1-evidence {
-  color: #1e293b;
+  color: var(--color-text-primary, #1e293b);
   overflow-wrap: anywhere;
-  background: #ffffff;
-  border-color: #e2e8f0;
+  background: var(--color-surface-card, #ffffff);
+  border-color: var(--color-border-subtle, #e2e8f0);
   gap: 12px;
-  font: 14px/1.55 system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  font-family: var(--font-sans);
+  font-size: 14px;
+  line-height: 1.55;
 }
 .recruiter-application-detail-drawer--hr-review {
   transition: none !important;
@@ -112,6 +114,16 @@
   background: #eff6ff;
   border: 1px solid #bfdbfe;
   color: #1d4ed8;
+}
+.ai1-evidence .ai1-evidence__filter-pill {
+  cursor: pointer;
+  transition: box-shadow 0.15s ease, transform 0.12s ease;
+}
+.ai1-evidence .ai1-evidence__filter-pill:hover {
+  transform: translateY(-1px);
+}
+.ai1-evidence .ai1-evidence__filter-pill--active {
+  box-shadow: 0 0 0 2px rgba(59, 130, 246, 0.35);
 }
 .ai1-evidence__pill-badge {
   display: inline-flex;
