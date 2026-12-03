@@ -25,6 +25,7 @@ type Props = {
   isMatching: boolean
   onRefresh: () => void
   onJumpToPdf?: (payload: JumpToPdfPayload | string) => void
+  renderCopilot?: (review: HrReview, selectRequirementById: (requirementId: string) => void) => React.ReactNode
 }
 
 function emitJumpToPdf(
@@ -436,8 +437,19 @@ function Requirement({
   )
 }
 
-function Review({ review, copy, onJumpToPdf }: { review: HrReview; copy: Ai1Copy; onJumpToPdf?: (payload: JumpToPdfPayload | string) => void }) {
+function Review({
+  review,
+  copy,
+  onJumpToPdf,
+  renderCopilot,
+}: {
+  review: HrReview
+  copy: Ai1Copy
+  onJumpToPdf?: (payload: JumpToPdfPayload | string) => void
+  renderCopilot?: (review: HrReview, selectRequirementById: (requirementId: string) => void) => React.ReactNode
+}) {
   const [selected, setSelected] = useState(0)
+  const [filterMode, setFilterMode] = useState<'all' | 'evidenced' | 'needsReview'>('all')
   const [requirementSearch, setRequirementSearch] = useState('')
   const requirement = review.requirements[selected] ?? review.requirements[0]
   const plans: Record<string, string> = {
@@ -451,26 +463,62 @@ function Review({ review, copy, onJumpToPdf }: { review: HrReview; copy: Ai1Copy
   const contextual = review.assessmentSource === 'M1_RETRIEVAL'
   const withEvidenceList = review.requirements.map((q, index) => ({ q, index })).filter(item => hasEvidence(item.q, contextual))
   const needReviewList = review.requirements.map((q, index) => ({ q, index })).filter(item => !hasEvidence(item.q, contextual))
+  const visibleRequirements =
+    filterMode === 'evidenced'
+      ? withEvidenceList
+      : filterMode === 'needsReview'
+        ? needReviewList
+        : review.requirements.map((q, index) => ({ q, index }))
+
+  function selectRequirementById(requirementId: string) {
+    const idx = review.requirements.findIndex(item => item.requirementId === requirementId)
+    if (idx >= 0) {
+      setFilterMode('all')
+      setSelected(idx)
+    }
+  }
 
   return (
     <>
+      {renderCopilot ? renderCopilot(review, selectRequirementById) : null}
       <div className="ai1-evidence__overview">
         <div className="ai1-evidence__summary-pills">
-          <span className="ai1-evidence__pill ai1-evidence__pill--total">
+          <button
+            type="button"
+            aria-pressed={filterMode === 'all'}
+            onClick={() => setFilterMode('all')}
+            className={`ai1-evidence__pill ai1-evidence__pill--total ai1-evidence__filter-pill${filterMode === 'all' ? ' ai1-evidence__filter-pill--active' : ''}`}
+          >
             <span className="ai1-evidence__pill-badge">{review.requirements.length}</span>
             <span>{copy.criteriaReview}</span>
-          </span>
+          </button>
           {withEvidenceList.length > 0 && (
-            <span className="ai1-evidence__badge-indicator ai1-evidence__badge-indicator--green">
+            <button
+              type="button"
+              aria-pressed={filterMode === 'evidenced'}
+              onClick={() => {
+                setFilterMode(prev => prev === 'evidenced' ? 'all' : 'evidenced')
+                if (withEvidenceList[0]) setSelected(withEvidenceList[0].index)
+              }}
+              className={`ai1-evidence__badge-indicator ai1-evidence__badge-indicator--green ai1-evidence__filter-pill${filterMode === 'evidenced' ? ' ai1-evidence__filter-pill--active' : ''}`}
+            >
               <span className="ai1-evidence__badge-dot ai1-evidence__badge-dot--green" />
               <span>{withEvidenceList.length} {copy.hasEvidenceCount}</span>
-            </span>
+            </button>
           )}
           {needReviewList.length > 0 && (
-            <span className="ai1-evidence__badge-indicator ai1-evidence__badge-indicator--amber">
+            <button
+              type="button"
+              aria-pressed={filterMode === 'needsReview'}
+              onClick={() => {
+                setFilterMode(prev => prev === 'needsReview' ? 'all' : 'needsReview')
+                if (needReviewList[0]) setSelected(needReviewList[0].index)
+              }}
+              className={`ai1-evidence__badge-indicator ai1-evidence__badge-indicator--amber ai1-evidence__filter-pill${filterMode === 'needsReview' ? ' ai1-evidence__filter-pill--active' : ''}`}
+            >
               <span className="ai1-evidence__badge-dot ai1-evidence__badge-dot--amber" />
               <span>{needReviewList.length} {copy.needReviewCount}</span>
-            </span>
+            </button>
           )}
           {review.assessmentStatus === 'PENDING_REVIEW' && (
             <span className="ai1-evidence__badge-indicator ai1-evidence__badge-indicator--pending">
@@ -517,7 +565,7 @@ function Review({ review, copy, onJumpToPdf }: { review: HrReview; copy: Ai1Copy
                     {copy.needReviewGroup} ({needReviewList.length})
                   </span>
                 </div>
-                {review.requirements.map((q, i) => {
+                {visibleRequirements.map(({ q, index: i }) => {
                   const itemHasEvidence = hasEvidence(q, contextual)
                   return (
                     <button
@@ -564,7 +612,7 @@ function Review({ review, copy, onJumpToPdf }: { review: HrReview; copy: Ai1Copy
   )
 }
 
-export function Ai1EvidenceView({ state, copy, isMatching, onRefresh, onJumpToPdf }: Props) {
+export function Ai1EvidenceView({ state, copy, isMatching, onRefresh, onJumpToPdf, renderCopilot }: Props) {
   return (
     <section className="recruiter-application-detail-card ai1-evidence" aria-label={copy.title} aria-busy={state.status === 'loading'}>
       <div className="ai1-evidence__header">
@@ -590,6 +638,7 @@ export function Ai1EvidenceView({ state, copy, isMatching, onRefresh, onJumpToPd
           review={state.review}
           copy={copy}
           onJumpToPdf={onJumpToPdf}
+          renderCopilot={renderCopilot}
         />
       )}
     </section>

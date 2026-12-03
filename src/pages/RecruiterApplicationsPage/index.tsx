@@ -147,7 +147,7 @@ export function RecruiterApplicationsPage() {
   const [ai2Revision, setAi2Revision] = useState(0)
   const listRequest = useRef(0)
   const ai2Scope = JSON.stringify([criteria.jobId, criteria.query, criteria.status, criteria.sort, ai2Revision])
-  const ai2Enabled = import.meta.env.DEV
+  const ai2Enabled = true
   const ai2Disabled = criteria.jobId === 'all' || !!criteria.query.trim() || criteria.status !== 'all' || matchingApplicationIds.size > 0 || statusUpdatingIds.size > 0
   const activeAi2Order = ai2Enabled && !ai2Disabled && ai2Order?.scope === ai2Scope ? ai2Order : null
   const resetAi2Order = useCallback(() => setAi2Order(null), [])
@@ -625,7 +625,9 @@ export function RecruiterApplicationsPage() {
 
       {ai2Enabled && criteria.jobId !== 'all' ? (
         <Ai2ReviewOrder key={`${ai2Scope}:${ai2Disabled}`}
-          jobId={criteria.jobId} locale={locale} applied={!!activeAi2Order} disabled={ai2Disabled || isLoading}
+          jobId={criteria.jobId}
+          jobTitle={jobs.find((job) => job.id === criteria.jobId)?.title}
+          locale={locale} applied={!!activeAi2Order} disabled={ai2Disabled || isLoading}
           onApply={(order) => { listRequest.current += 1; setLoading(false); setLoadError(undefined); setAi2Order({ ...order, scope: ai2Scope }); setPage(1) }}
           onReset={resetAi2Order} />
       ) : null}
@@ -646,6 +648,7 @@ export function RecruiterApplicationsPage() {
           <>
             <ApplicationTable
               actions={content.results}
+              ai2Features={activeAi2Order?.featureSummaries}
               ai2Ranks={activeAi2Order?.ranks}
               applications={pagedApplications}
               columns={content.results.columns}
@@ -654,6 +657,7 @@ export function RecruiterApplicationsPage() {
                 onOpenResume: (application) => void handleApplicationAction('resume', application),
                 onView: (application) => openApplicationDetail(application.id),
               }}
+              locale={locale}
               matchLabels={content.match}
               onSelectApplication={(application) => openApplicationDetail(application.id)}
               statusLabels={content.statusLabels}

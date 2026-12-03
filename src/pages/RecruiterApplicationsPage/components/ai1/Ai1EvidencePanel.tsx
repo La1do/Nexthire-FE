@@ -3,6 +3,7 @@ import { isAxiosError } from 'axios'
 import { useLocale } from '../../../../i18n'
 import { applicationService } from '../../../../services/application.service'
 import { parseHrReviewEnvelope, type HrReview } from '../../../../types/hr-review.types'
+import { Ai1CopilotSummary } from './Ai1CopilotSummary'
 import { Ai1EvidenceView, type Ai1ViewState, type JumpToPdfPayload } from './Ai1EvidenceView'
 import { ai1Copy } from './ai1Copy'
 
@@ -59,6 +60,14 @@ export function Ai1EvidencePanel({ applicationId, jobId, isMatching, updatedAt, 
       isMatching={isMatching}
       onRefresh={() => setRevision((value) => value + 1)}
       onJumpToPdf={onJumpToPdf}
+      renderCopilot={(review, selectRequirementById) => (
+        <Ai1CopilotSummary
+          applicationId={applicationId}
+          locale={locale}
+          review={review}
+          onJumpToRequirement={selectRequirementById}
+        />
+      )}
     />
   )
 }

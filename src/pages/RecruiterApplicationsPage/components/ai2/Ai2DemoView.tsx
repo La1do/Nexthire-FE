@@ -6,7 +6,7 @@ type Props = { locale: string; loading: boolean; failed: boolean; value: Ai2Demo
 
 const copy = {
   vi: {
-    title: 'Gợi ý thứ tự xem hồ sơ', experimental: 'Tính năng thử nghiệm',
+    title: 'Gợi ý thứ tự xem hồ sơ (AI Ranking)', experimental: 'Hỗ trợ sắp xếp ưu tiên xem hồ sơ trong cùng tin tuyển dụng',
     loading: 'Đang cập nhật dữ liệu hồ sơ…', failed: 'Chưa thể tải gợi ý. Bạn vẫn có thể xem bằng chứng CV phía trên.',
     ready: 'Chưa có thứ tự so sánh',
     explanation: 'Hệ thống chưa xác nhận được nhóm hồ sơ có thể so sánh cho tin tuyển dụng này, nên chưa đưa ra thứ tự ưu tiên xem.',
@@ -19,7 +19,7 @@ const copy = {
     note: 'Điểm không có thang cố định, không phải phần trăm hay xác suất tuyển dụng. Điểm dùng dữ liệu JD/CV đã lưu, có thể khác dữ liệu hiện tại. Trích dẫn CV phía trên không phải giải thích đóng góp của mô hình xếp hạng.',
   },
   en: {
-    title: 'Suggested review order', experimental: 'Experimental feature',
+    title: 'Suggested review order (AI Ranking)', experimental: 'Helps prioritize profile review within this job',
     loading: 'Updating application data…', failed: 'Suggestions could not be loaded. You can still review the CV evidence above.',
     ready: 'No comparison order available',
     explanation: 'A comparable group of applications has not been verified for this job, so no review priority is assigned.',
@@ -31,7 +31,7 @@ const copy = {
     note: 'The score has no fixed scale and is not a percentage or hiring probability. It uses saved JD/CV data, which may differ from current data. CV quotations above are not ranking-model attribution.',
   },
   ja: {
-    title: '応募書類の確認順序', experimental: '試験的な機能',
+    title: '応募書類の確認順序（AI Ranking）', experimental: 'この求人内での確認優先順位の整理を支援します',
     loading: '応募データを更新しています…', failed: '提案を読み込めませんでした。上の職務経歴書の根拠は確認できます。',
     ready: '比較順序はまだありません', explanation: 'この求人で比較可能な応募者グループが確認されていないため、確認の優先順位は表示しません。',
     disabled: '確認順序の提案は有効になっていません。', unavailable: '確認順序を提案するためのデータが不足しています。',
