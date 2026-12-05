@@ -293,12 +293,17 @@ test('grouped requirement list separates matched and need-review items without t
   assert.ok(!html.includes(ai1Copy.vi.technical))
 })
 
+const workspaceLocaleContext = React.createContext({ locale: 'vi' })
+const applicationDetailCopy = loadTs('src/pages/RecruiterApplicationsPage/components/applicationDetailCopy.ts', {
+  '../../../i18n/localeContext': { LocaleContext: workspaceLocaleContext },
+})
 const { findSkillOccurrence, createLatestRequestGuard, ApplicationReviewWorkspace } = loadTs('src/pages/RecruiterApplicationsPage/components/ApplicationReviewWorkspace.tsx', {
   '../../../services/application.service': { applicationService: { getRecruiterApplicationCv: async () => ({}), getRecruiterApplicationMatchingEvidence: async () => ({}) } },
   '../../../services/job.service': { jobService: { getRecruiterJobById: async () => ({}) } },
   '../../../lib/api/apiError': { getApiErrorEnvelope: () => null },
   '../../../types/hr-review.types': { parseHrReviewEnvelope },
-  '../../../i18n/localeContext': { LocaleContext: React.createContext({ locale: 'vi' }) },
+  '../../../i18n/localeContext': { LocaleContext: workspaceLocaleContext },
+  './applicationDetailCopy': applicationDetailCopy,
   './ai1/Ai1EvidenceView': { Ai1EvidenceView },
   './ai1/ai1Copy': { ai1Copy },
   './PdfCvViewer': { PdfCvViewer: () => React.createElement('div', { className: 'pdf-cv-viewer-mock' }) },

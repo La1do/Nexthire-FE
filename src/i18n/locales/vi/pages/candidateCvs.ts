@@ -60,6 +60,11 @@ export const candidateCvs: CandidateCvsTranslations = {
     notAvailable: 'Chưa có dữ liệu',
     fileSize: 'Dung lượng',
   },
+  deleteImpact: {
+    profileOnly: "Xóa CV này khỏi hồ sơ cá nhân?",
+    retained: "Các đơn dưới đây vẫn giữ bản CV đã nộp để nhà tuyển dụng tiếp tục xử lý.",
+    unavailable: "Chưa tải được danh sách đơn dùng CV này. Hãy thử lại trước khi xóa.",
+  },
   parseStatus: {
     NOT_PARSED: 'Chưa đọc',
     PARSING: 'Đang đọc',

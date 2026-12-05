@@ -1,3 +1,4 @@
+import { useApplicationDetailCopy } from './applicationDetailCopy'
 import { useEffect, useId, useRef } from 'react'
 import { createPortal } from 'react-dom'
 
@@ -10,6 +11,7 @@ export function InterviewConfirmDialog({
   onCancel: () => void
   onConfirm: () => void
 }) {
+  const text = useApplicationDetailCopy()
   const ref = useRef<HTMLDivElement>(null)
   const cancelRef = useRef(onCancel)
   cancelRef.current = onCancel
@@ -69,16 +71,16 @@ export function InterviewConfirmDialog({
         onClick={(event) => event.stopPropagation()}
       >
         <span className="interview-confirm-dialog__eyebrow">
-          PHIẾU PHỎNG VẤN
+          {text.confirmInterviewTag}
         </span>
-        <h2 id={titleId}>Xác nhận thao tác</h2>
+        <h2 id={titleId}>{text.confirmAction}</h2>
         <p id={descriptionId}>{message}</p>
         <div className="interview-confirm-dialog__actions">
           <button type="button" onClick={onCancel}>
-            Quay lại chỉnh sửa
+            {text.backToEdit}
           </button>
           <button type="button" onClick={onConfirm}>
-            Xác nhận tiếp tục
+            {text.confirmContinue}
           </button>
         </div>
       </div>

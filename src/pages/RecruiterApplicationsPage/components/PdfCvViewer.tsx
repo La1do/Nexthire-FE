@@ -1,3 +1,4 @@
+import { useApplicationDetailCopy } from './applicationDetailCopy'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import * as pdfjsLib from 'pdfjs-dist'
 import type { PDFDocumentProxy } from 'pdfjs-dist'
@@ -126,7 +127,7 @@ function PdfPageItem({ doc, pageNumber, scale, onPageRendered }: PdfPageItemProp
 
 export function PdfCvViewer({
   url,
-  fileName = 'CV Document',
+  fileName,
   searchQuery,
   searchTerms,
   activeHighlightTerm,
@@ -139,6 +140,7 @@ export function PdfCvViewer({
   onFallbackToIframe,
   onClearSearch,
 }: PdfCvViewerProps) {
+  const text = useApplicationDetailCopy()
   const [pdfDoc, setPdfDoc] = useState<PDFDocumentProxy | null>(null)
   const [numPages, setNumPages] = useState<number>(0)
   const [isLoading, setIsLoading] = useState<boolean>(true)
@@ -282,7 +284,7 @@ export function PdfCvViewer({
       .catch((err: Error) => {
         if (cancelled) return
         console.warn('PDF.js failed to load document:', err.message)
-        setLoadError(err.message || 'Không thể tải tệp PDF bằng trình đọc HTML5.')
+        setLoadError(err.message || text.pdfLoadError)
         setIsLoading(false)
       })
 
@@ -386,15 +388,15 @@ export function PdfCvViewer({
       {/* Top Floating Toolbar */}
       <div className="pdf-cv-viewer__toolbar">
         <div className="pdf-cv-viewer__toolbar-left">
-          <span className="pdf-cv-viewer__page-indicator" title={fileName}>
-            {numPages > 0 ? `${numPages} trang` : 'Đang tải...'}
+          <span className="pdf-cv-viewer__page-indicator" title={fileName ?? text.pdfDocument}>
+            {numPages > 0 ? text.pdfPageCount.replace('{count}', String(numPages)) : text.pdfLoading}
           </span>
 
           {quote && isHighlighting && (
             <div className="pdf-cv-viewer__search-indicator">
               <Search size={12} className="pdf-cv-viewer__search-indicator-icon" />
               <span>
-                {manual ? 'Tìm thủ công (không xác nhận bằng chứng)' : isLexicalMatch ? 'Vùng có từ/cụm trùng' : isPartialMatch ? 'Khớp một phần đoạn trích' : 'Tìm nguyên văn'}: <strong title={quote}>"{quote.length > 65 ? `${quote.slice(0, 65)}…` : quote}"</strong> ({highlightCount} {isLexicalMatch ? 'vùng gợi ý đối chiếu' : isPartialMatch ? 'vị trí khớp một phần' : 'đoạn trùng nguyên văn'})
+                {manual ? text.manualNoEvidence : isLexicalMatch ? text.lexicalRegion : isPartialMatch ? text.partialExcerpt : text.exactSearch}: <strong title={quote}>"{quote.length > 65 ? `${quote.slice(0, 65)}…` : quote}"</strong> ({highlightCount} {isLexicalMatch ? text.lexicalCount : isPartialMatch ? text.partialCount : text.exactCount})
               </span>
               <button
                 type="button"
@@ -406,7 +408,7 @@ export function PdfCvViewer({
                   matchesRef.current.flat().forEach(mark => mark.replaceWith(...mark.childNodes))
                   setIsHighlighting(false)
                 }}
-                title="Bỏ bôi vàng"
+                title={text.clearHighlights}
               >
                 <X size={12} />
               </button>
@@ -423,7 +425,7 @@ export function PdfCvViewer({
                 setZoomMode('custom')
                 setScale((s) => Math.max(0.45, Number((s - 0.1).toFixed(2))))
               }}
-              title="Thu nhỏ"
+              title={text.zoomOut}
             >
               <ZoomOut size={13} />
             </button>
@@ -435,7 +437,7 @@ export function PdfCvViewer({
                 setZoomMode('custom')
                 setScale((s) => Math.min(2.0, Number((s + 0.1).toFixed(2))))
               }}
-              title="Phóng to"
+              title={text.zoomIn}
             >
               <ZoomIn size={13} />
             </button>
@@ -450,10 +452,10 @@ export function PdfCvViewer({
                 const fitW = calculateFitWidthScale(pageBaseWidth)
                 setScale(fitW)
               }}
-              title="Vừa chiều ngang màn hình — Chữ to rõ, dễ đọc nhất"
+              title={text.fitWidthTitle}
             >
               <Maximize2 size={12} />
-              <span>Vừa chiều ngang (Đọc rõ)</span>
+              <span>{text.fitWidth}</span>
             </button>
             <button
               type="button"
@@ -463,9 +465,9 @@ export function PdfCvViewer({
                 const fit = calculateFitPageScale(pageBaseWidth, pageBaseHeight)
                 setScale(fit)
               }}
-              title="Hiển thị bao quát trọn vẹn 1 trang trong khung nhìn"
+              title={text.fitPageTitle}
             >
-              <span>Toàn trang</span>
+              <span>{text.fitPage}</span>
             </button>
           </div>
         </div>
@@ -473,20 +475,20 @@ export function PdfCvViewer({
 
       {isHighlighting && (
         <div className="pdf-cv-viewer__search-results" role="status">
-          {isLexicalMatch && <span>Từ trùng tô đậm; nền nhạt là ngữ cảnh trong PDF khi xác định được khối. Chỉ hỗ trợ định vị, không xác nhận nội dung tương đương hay đáp ứng.</span>}
-          {isPartialMatch && !isLexicalMatch && <span>Chỉ tô các cụm có trong PDF; nội dung khác đoạn trích. HR cần đọc đối chiếu, chưa xác minh đáp ứng.</span>}
+          {isLexicalMatch && <span>{text.lexicalHelp}</span>}
+          {isPartialMatch && !isLexicalMatch && <span>{text.partialHelp}</span>}
           {highlightCount === 0 || (effectiveOccurrenceHint != null && effectiveOccurrenceHint > highlightCount) ? (
-            <span>{!sourceScopeFound ? 'Chưa nhận diện được mục nguồn trên PDF. Không tô sang mục khác; hãy đối chiếu nguồn hoặc tìm thủ công trên toàn CV.' : sourceSection && !manual ? 'Chưa tìm thấy đoạn trong mục nguồn đã chọn. Không mở rộng sang mục khác; có thể tìm thủ công trên toàn CV.' : 'Không tìm thấy nguyên văn. Chưa định vị được đoạn trích trên PDF; hãy đối chiếu nguồn hoặc tìm thủ công.'}</span>
+            <span>{!sourceScopeFound ? text.scopeNotFound : sourceSection && !manual ? text.scopeExactNotFound : text.exactNotFound}</span>
           ) : <>
-            <button type="button" onClick={() => scrollToOccurrence(Math.min(activeOccurrence, highlightCount - 1))}>Quay lại bằng chứng</button>
+            <button type="button" onClick={() => scrollToOccurrence(Math.min(activeOccurrence, highlightCount - 1))}>{text.returnToEvidence}</button>
             {highlightCount > 1 && <>
-              <button type="button" onClick={() => scrollToOccurrence((activeOccurrence + highlightCount - 1) % highlightCount)}>Vị trí trước</button>
-              <span>{activeOccurrence + 1} / {highlightCount} vị trí — chọn để đối chiếu</span>
-              <button type="button" onClick={() => scrollToOccurrence((activeOccurrence + 1) % highlightCount)}>Vị trí sau</button>
+              <button type="button" onClick={() => scrollToOccurrence((activeOccurrence + highlightCount - 1) % highlightCount)}>{text.previousMatch}</button>
+              <span>{text.matchPosition.replace('{current}', String(activeOccurrence + 1)).replace('{count}', String(highlightCount))}</span>
+              <button type="button" onClick={() => scrollToOccurrence((activeOccurrence + 1) % highlightCount)}>{text.nextMatch}</button>
             </>}
           </>}
           <details className="pdf-cv-viewer__manual-search">
-            <summary>Tìm thủ công trong PDF</summary>
+            <summary>{text.manualPdfSearch}</summary>
           <form onSubmit={event => {
             event.preventDefault()
             const input = event.currentTarget.elements.namedItem('query') as HTMLInputElement
@@ -494,8 +496,8 @@ export function PdfCvViewer({
             if (!manual) return
             setManualSearch(previous => ({ evidenceKey, query: manual, id: (previous?.id ?? 0) + 1 }))
           }}>
-            <input name="query" aria-label="Tìm thủ công trong PDF" placeholder="Nhập nguyên văn để tìm thủ công" />
-            <button type="submit">Tìm thủ công</button>
+            <input name="query" aria-label={text.manualPdfSearch} placeholder={text.manualPdfPlaceholder} />
+            <button type="submit">{text.manualSearch}</button>
           </form>
           </details>
         </div>
@@ -508,14 +510,14 @@ export function PdfCvViewer({
         {isLoading && (
           <div className="pdf-cv-viewer__loading">
             <div className="pdf-cv-viewer__spinner" />
-            <p>Đang tải tài liệu PDF với bộ phân tích HTML5...</p>
+            <p>{text.htmlPdfLoading}</p>
           </div>
         )}
 
         {!isLoading && loadError && (
           <div className="pdf-cv-viewer__error">
             <AlertCircle size={32} />
-            <h4>Không thể tải trực tiếp bằng trình đọc HTML5</h4>
+            <h4>{text.htmlPdfUnavailable}</h4>
             <p>{loadError}</p>
             <div className="pdf-cv-viewer__error-actions">
               {onFallbackToIframe && (
@@ -525,7 +527,7 @@ export function PdfCvViewer({
                   onClick={onFallbackToIframe}
                 >
                   <RefreshCw size={13} />
-                  <span>Dùng bản xem trước dự phòng (Iframe)</span>
+                  <span>{text.fallbackIframe}</span>
                 </button>
               )}
               <a
@@ -535,7 +537,7 @@ export function PdfCvViewer({
                 rel="noreferrer"
               >
                 <ExternalLink size={13} />
-                <span>Mở trong tab mới</span>
+                <span>{text.newTabFull}</span>
               </a>
             </div>
           </div>

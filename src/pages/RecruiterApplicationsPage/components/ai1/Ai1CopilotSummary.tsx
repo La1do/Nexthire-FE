@@ -157,8 +157,9 @@ export function Ai1CopilotSummary({ applicationId, locale, review, onJumpToRequi
 
   function pushQuestionToNotebook(item: HrEvidenceInterviewQuestion, idx: number, reveal = false) {
     const key = `${idx}:${item.question}`
-    window.dispatchEvent(
+    const accepted = window.dispatchEvent(
       new CustomEvent('hr-workspace-add-question', {
+        cancelable: true,
         detail: {
           question: item.question,
           requirementId: item.requirementId,
@@ -167,6 +168,7 @@ export function Ai1CopilotSummary({ applicationId, locale, review, onJumpToRequi
         },
       }),
     )
+    if (!accepted) return
     setAddedKeys(prev => {
       const next = new Set(prev)
       next.add(key)

@@ -60,6 +60,11 @@ export const candidateCvs: CandidateCvsTranslations = {
     notAvailable: 'Not available',
     fileSize: 'File size',
   },
+  deleteImpact: {
+    profileOnly: "Remove this CV from your profile?",
+    retained: "The applications below retain their submitted copy for recruiters to continue reviewing.",
+    unavailable: "We could not load the applications using this CV. Try again before removing it.",
+  },
   parseStatus: {
     NOT_PARSED: 'Not parsed',
     PARSING: 'Parsing',

@@ -1,4 +1,4 @@
-import { Fragment, useEffect, useMemo, useState } from 'react'
+import { Fragment, useEffect, useMemo, useRef, useState } from 'react'
 import { AnimatePresence, MotionConfig, motion } from 'framer-motion'
 import {
   AlertTriangle,
@@ -38,7 +38,10 @@ export type JumpToPdfPayload = {
 type FilterKey = 'all' | 'matched' | 'warning' | 'missing'
 type RequirementStatus = 'matched' | 'warning' | 'missing'
 
+type RenderCopilot = (review: HrReview, selectRequirementById: (id: string) => void) => React.ReactNode
+
 type Props = {
+  renderCopilot?: RenderCopilot
   state: Ai1ViewState
   copy: Ai1Copy
   isMatching: boolean
@@ -476,7 +479,7 @@ function RequirementCard({
         : MinusCircle
 
   return (
-    <article className={`ai1-evidence__card ai1-evidence__card--${classification.status}${isExpanded ? ' is-expanded' : ''}`}>
+    <article data-requirement-id={q.requirementId} className={`ai1-evidence__card ai1-evidence__card--${classification.status}${isExpanded ? ' is-expanded' : ''}`}>
       <button
         type="button"
         className="ai1-evidence__card-trigger"
@@ -540,6 +543,7 @@ const STATUS_KEYS: Record<Exclude<HrReviewStatus, 'PENDING_REVIEW'>, 'unavailabl
 }
 
 function Review({
+  renderCopilot,
   review,
   copy,
   onJumpToPdf,
@@ -547,7 +551,10 @@ function Review({
   review: HrReview
   copy: Ai1Copy
   onJumpToPdf?: (payload: JumpToPdfPayload) => void
+  renderCopilot?: RenderCopilot
 }) {
+  const workspaceRef = useRef<HTMLDivElement>(null)
+  const requestScroll = useRef<string | null>(null)
   const [activeFilter, setActiveFilter] = useState<FilterKey>('all')
 
   const classified = useMemo(
@@ -603,6 +610,21 @@ function Review({
     }
   }, [classified])
 
+  useEffect(() => {
+    if (!requestScroll.current) return
+    const cards = workspaceRef.current?.querySelectorAll<HTMLElement>('[data-requirement-id]')
+    const target = cards && Array.from(cards).find((card) => card.dataset.requirementId === requestScroll.current)
+    target?.scrollIntoView({ block: 'nearest' })
+    requestScroll.current = null
+  }, [activeFilter, expandedIds])
+
+  function selectRequirementById(id: string) {
+    if (!review.requirements.some((requirement) => requirement.requirementId === id)) return
+    requestScroll.current = id
+    setActiveFilter('all')
+    setExpandedIds((previous) => ({ ...previous, [id]: true }))
+  }
+
   if (review.assessmentStatus && review.assessmentStatus !== 'PENDING_REVIEW') {
     const key = STATUS_KEYS[review.assessmentStatus as Exclude<HrReviewStatus, 'PENDING_REVIEW'>]
     if (key) {
@@ -623,6 +645,7 @@ function Review({
 
   return (
     <Fragment>
+      {renderCopilot?.(review, selectRequirementById)}
       {review.planStatus === 'UNAVAILABLE' ? (
         <p className="ai1-evidence__notice">{copy.planUnavailable}</p>
       ) : null}
@@ -632,7 +655,7 @@ function Review({
       {classified.length === 0 ? (
         <p className="ai1-evidence__muted">{copy.noRequirements}</p>
       ) : (
-        <div className="ai1-evidence__workspace">
+        <div ref={workspaceRef} className="ai1-evidence__workspace">
           <div className="ai1-evidence__filter-bar" role="tablist" aria-label={copy.navigation}>
             {filterTabs.map((tab) => (
               <button
@@ -707,6 +730,7 @@ function Review({
 }
 
 export function Ai1EvidenceView({
+  renderCopilot,
   state,
   copy,
   isMatching,
@@ -750,7 +774,7 @@ export function Ai1EvidenceView({
           <p className="ai1-evidence__muted">{copy.empty}</p>
         ) : null}
         {state.status === 'loaded' && state.review ? (
-          <Review review={state.review} copy={copy} onJumpToPdf={onJumpToPdf} />
+          <Review review={state.review} copy={copy} onJumpToPdf={onJumpToPdf} renderCopilot={renderCopilot} />
         ) : null}
       </section>
     </MotionConfig>

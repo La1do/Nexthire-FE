@@ -1,3 +1,4 @@
+import { useApplicationDetailCopy } from './applicationDetailCopy'
 import './application-detail-drawer.css'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import {
@@ -120,6 +121,7 @@ export function ApplicationDetailDrawer({
   totalCount,
   translations,
 }: ApplicationDetailDrawerProps) {
+  const text = useApplicationDetailCopy()
   const canLeaveReview = useCallback((proceed: () => void) => {
     if (window.dispatchEvent(new CustomEvent('hr-workspace-before-leave', { cancelable: true, detail: { proceed } }))) proceed()
     else { setReviewTab('interview'); setMobileActiveTab('evaluation') }
@@ -340,28 +342,28 @@ export function ApplicationDetailDrawer({
           <div className="recruiter-application-detail-drawer__header-actions">
             <ApplicationDecisionForm compact application={application} isSubmitting={isStatusUpdating} onSubmit={(status, feedback) => onStatusChange(application.id, status, feedback)} ref={decisionFormRef} translations={translations.decision} />
             <button
-              aria-label={isExpanded ? 'Thu gọn workspace' : 'Mở rộng workspace kép'}
+              aria-label={isExpanded ? text.collapseSpace : text.expandSpace}
               className={`recruiter-drawer-header-btn ${isExpanded ? 'is-active' : ''}`}
               onClick={() => setIsExpanded((prev) => !prev)}
               title={
                 isExpanded
-                  ? 'Thu gọn về chiều rộng tiêu chuẩn (Phím V)'
-                  : 'Mở rộng workspace xem CV & JD (Phím V)'
+                  ? text.collapseTitle
+                  : text.expandTitle
               }
               type="button"
             >
               {isExpanded ? <Minimize2 size={15} /> : <Maximize2 size={15} />}
-              <span>{isExpanded ? 'Thu gọn' : 'Mở rộng'}</span>
+              <span>{isExpanded ? text.collapse : text.expand}</span>
             </button>
 
             {derivedTotal !== undefined && derivedTotal > 0 ? (
               <div className="recruiter-drawer-header-pagination">
                 <button
-                  aria-label="Ứng viên trước"
+                  aria-label={text.previousCandidate}
                   className="recruiter-drawer-header-arrow"
                   disabled={!canGoPrevious}
                   onClick={handlePrevious}
-                  title="Ứng viên trước (Phím K)"
+                  title={text.previousTitle}
                   type="button"
                 >
                   <ChevronLeft size={15} />
@@ -372,11 +374,11 @@ export function ApplicationDetailDrawer({
                     : derivedTotal}
                 </span>
                 <button
-                  aria-label="Ứng viên kế tiếp"
+                  aria-label={text.nextCandidate}
                   className="recruiter-drawer-header-arrow"
                   disabled={!canGoNext}
                   onClick={handleNext}
-                  title="Ứng viên kế tiếp (Phím J)"
+                  title={text.nextTitle}
                   type="button"
                 >
                   <ChevronRight size={15} />
@@ -385,10 +387,10 @@ export function ApplicationDetailDrawer({
             ) : null}
 
             <button
-              aria-label="Hướng dẫn phím tắt"
+              aria-label={text.shortcutHelp}
               className="recruiter-drawer-header-icon-btn"
               onClick={() => setShowShortcuts(true)}
-              title="Hướng dẫn phím tắt ATS (Phím ?)"
+              title={text.shortcutHelpTitle}
               type="button"
             >
               <Keyboard size={16} />
@@ -398,7 +400,7 @@ export function ApplicationDetailDrawer({
               aria-label={translations.close}
               className="recruiter-drawer-header-icon-btn recruiter-drawer-header-icon-btn--close"
               onClick={onClose}
-              title="Đóng chi tiết (Esc)"
+              title={text.closeDetail}
               type="button"
             >
               <X size={17} />
@@ -417,7 +419,7 @@ export function ApplicationDetailDrawer({
               type="button"
             >
               <UserCheck size={16} />
-              <span>Đánh giá ứng viên</span>
+              <span>{text.evaluateCandidate}</span>
             </button>
             <button
               className={`recruiter-application-detail-drawer__mobile-tab ${
@@ -427,7 +429,7 @@ export function ApplicationDetailDrawer({
               type="button"
             >
               <FileText size={16} />
-              <span>Xem trước CV & Tiêu chí JD</span>
+              <span>{text.cvAndCriteria}</span>
             </button>
           </div>
         )}
@@ -459,8 +461,8 @@ export function ApplicationDetailDrawer({
               isExpanded && mobileActiveTab !== 'evaluation' ? 'is-hidden-mobile' : ''
             }`}
           >
-            <nav className="recruiter-review-tabs" aria-label="Công cụ xét duyệt">
-              {([['evidence', 'Yêu cầu JD'], ['interview', 'Phỏng vấn'], ['profile', 'Hồ sơ']] as const).map(([tab, label]) => (
+            <nav className="recruiter-review-tabs" aria-label={text.reviewTools}>
+              {([['evidence', text.jobRequirements], ['interview', text.interviewTab], ['profile', text.profileTab]] as const).map(([tab, label]) => (
                 <button key={tab} type="button" aria-pressed={reviewTab === tab} onClick={() => setReviewTab(tab)}>{label}</button>
               ))}
             </nav>
@@ -468,9 +470,9 @@ export function ApplicationDetailDrawer({
             <div className="recruiter-review-tab-content" hidden={reviewTab !== 'evidence'}>
             {hrReview?.assessmentStatus === 'PENDING_REVIEW' && (
               <div className="recruiter-review-handoff">
-                <span>Đọc xong bằng chứng? Xác nhận từng tiêu chí trong phiếu đánh giá HR.</span>
+                <span>{text.reviewHandoff}</span>
                 <button type="button" onClick={() => setReviewTab('interview')}>
-                  Mở phiếu xác nhận HR →
+                  {text.openReviewSheet}
                 </button>
               </div>
             )}
@@ -492,12 +494,12 @@ export function ApplicationDetailDrawer({
             <div className="recruiter-review-tab-content" hidden={reviewTab !== 'interview'}>
               {hrReview?.assessmentStatus === 'PENDING_REVIEW' ? (
                 <HrReviewNotebook key={application.id} applicationId={application.id} candidateName={application.candidateName} jobTitle={application.jobTitle} review={hrReview} reviewAvailable={reviewAvailable && !isMatching} onLocate={handleJumpToPdf} />
-              ) : <p className="ai1-evidence__notice">Phiếu theo yêu cầu JD sẽ sẵn sàng khi có kết quả đối chiếu. Bạn vẫn có thể xem CV và yêu cầu tuyển dụng.</p>}
+              ) : <p className="ai1-evidence__notice">{text.sheetPending}</p>}
             </div>
             <div className="recruiter-review-tab-content" hidden={reviewTab !== 'profile'}>
             {reviewTab === 'profile' && (
               <details>
-                <summary>Gợi ý thứ tự xem hồ sơ · thử nghiệm</summary>
+                <summary>{text.experimentalOrder}</summary>
                 <Ai2DemoPanel
                   key={`ai2:${application.id}`}
                   applicationId={application.id}
@@ -664,28 +666,28 @@ export function ApplicationDetailDrawer({
           <div className="recruiter-drawer-shortcut-bar__inner">
             <div className="recruiter-drawer-shortcut-bar__hint-cluster">
               <span className="recruiter-drawer-shortcut-bar__tag">
-                <Keyboard size={13} /> Phím tắt:
+                <Keyboard size={13} />{' '}{text.shortcutsFooter}
               </span>
               <span className="recruiter-drawer-shortcut-bar__item">
-                <kbd>J</kbd>/<kbd>K</kbd> Chuyển ứng viên
+                <kbd>J</kbd>/<kbd>K</kbd>{' '}{text.switchCandidate}
               </span>
               <span className="recruiter-drawer-shortcut-bar__item">
-                <kbd>V</kbd> Đổi chế độ xem
+                <kbd>V</kbd>{' '}{text.switchView}
               </span>
               <span className="recruiter-drawer-shortcut-bar__item">
-                <kbd>O</kbd> Duyệt
+                <kbd>O</kbd>{' '}{text.offerShort}
               </span>
               <span className="recruiter-drawer-shortcut-bar__item">
-                <kbd>R</kbd> Từ chối
+                <kbd>R</kbd>{' '}{text.rejectShort}
               </span>
             </div>
             <button
               className="recruiter-drawer-shortcut-bar__trigger"
               onClick={() => setShowShortcuts(true)}
-              title="Xem toàn bộ hướng dẫn phím tắt (Phím ?)"
+              title={text.fullShortcutHelp}
               type="button"
             >
-              <span>Hướng dẫn</span>
+              <span>{text.helpShort}</span>
               <kbd>?</kbd>
             </button>
           </div>

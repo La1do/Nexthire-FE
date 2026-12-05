@@ -1,3 +1,4 @@
+import { useApplicationDetailCopy } from './applicationDetailCopy'
 import { useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react'
 import {
   AlertCircle,
@@ -49,29 +50,6 @@ export type ApplicationReviewWorkspaceProps = {
   jumpTarget?: JumpToPdfPayload | string | null
 }
 
-const EMPLOYMENT_TYPE_LABELS: Record<JobType, string> = {
-  FULL_TIME: 'Toàn thời gian',
-  PART_TIME: 'Bán thời gian',
-  CONTRACT: 'Hợp đồng',
-  INTERNSHIP: 'Thực tập',
-  FREELANCE: 'Tự do',
-}
-
-const WORKING_TYPE_LABELS: Record<JobWorkingType, string> = {
-  ONSITE: 'Tại văn phòng',
-  REMOTE: 'Từ xa',
-  HYBRID: 'Kết hợp',
-}
-
-const EXPERIENCE_LEVEL_LABELS: Record<JobExperienceLevel, string> = {
-  INTERN: 'Thực tập sinh',
-  FRESHER: 'Fresher (Mới tốt nghiệp)',
-  JUNIOR: 'Junior (1 - 2 năm)',
-  MIDDLE: 'Middle (2 - 4 năm)',
-  SENIOR: 'Senior (4 - 7 năm)',
-  LEAD: 'Lead / Trưởng nhóm (7+ năm)',
-}
-
 function formatFileSize(bytes?: number): string {
   if (!bytes || bytes <= 0) return '—'
   if (bytes < 1024) return `${bytes} B`
@@ -79,20 +57,13 @@ function formatFileSize(bytes?: number): string {
   return `${(bytes / (1024 * 1024)).toFixed(1)} MB`
 }
 
-function formatCurrency(amount: number): string {
-  if (amount >= 1_000_000) {
-    const millions = amount / 1_000_000
-    return `${millions % 1 === 0 ? millions.toFixed(0) : millions.toFixed(1)} triệu`
-  }
-  return new Intl.NumberFormat('vi-VN').format(amount)
-}
-
-function formatJobSalary(job: RecruiterJobResponse): string {
+function formatJobSalary(job: RecruiterJobResponse, text: ReturnType<typeof useApplicationDetailCopy>): string {
+  const formatCurrency = (amount: number) => new Intl.NumberFormat(text.localeTag).format(amount)
   if (!job.isSalaryVisible) {
-    return 'Thỏa thuận (Không công khai)'
+    return text.salaryHidden
   }
   if (job.salaryMin == null && job.salaryMax == null) {
-    return 'Thỏa thuận'
+    return text.salaryNegotiable
   }
   if (job.salaryMin != null && job.salaryMax != null) {
     if (job.salaryMin === job.salaryMax) {
@@ -101,12 +72,12 @@ function formatJobSalary(job: RecruiterJobResponse): string {
     return `${formatCurrency(job.salaryMin)} - ${formatCurrency(job.salaryMax)} ${job.salaryCurrency}`
   }
   if (job.salaryMin != null) {
-    return `Từ ${formatCurrency(job.salaryMin)} ${job.salaryCurrency}`
+    return text.salaryFrom.replace('{amount}', `${formatCurrency(job.salaryMin)} ${job.salaryCurrency}`)
   }
   if (job.salaryMax != null) {
-    return `Lên đến ${formatCurrency(job.salaryMax)} ${job.salaryCurrency}`
+    return text.salaryUpTo.replace('{amount}', `${formatCurrency(job.salaryMax)} ${job.salaryCurrency}`)
   }
-  return 'Thỏa thuận'
+  return text.salaryNegotiable
 }
 
 function parseRequirements(requirementsText?: string | null): string[] {
@@ -182,6 +153,29 @@ function ReviewWorkspaceContent({
   onOpenResumeExternal,
   jumpTarget,
 }: ApplicationReviewWorkspaceProps) {
+  const text = useApplicationDetailCopy()
+  const EMPLOYMENT_TYPE_LABELS: Record<JobType, string> = {
+    FULL_TIME: text.fullTime,
+    PART_TIME: text.partTime,
+    CONTRACT: text.contract,
+    INTERNSHIP: text.internship,
+    FREELANCE: text.freelance,
+  }
+
+  const WORKING_TYPE_LABELS: Record<JobWorkingType, string> = {
+    ONSITE: text.onsite,
+    REMOTE: text.remote,
+    HYBRID: text.hybrid,
+  }
+
+  const EXPERIENCE_LEVEL_LABELS: Record<JobExperienceLevel, string> = {
+    INTERN: text.internLevel,
+    FRESHER: text.fresherLevel,
+    JUNIOR: text.juniorLevel,
+    MIDDLE: text.middleLevel,
+    SENIOR: text.seniorLevel,
+    LEAD: text.leadLevel,
+  }
   const [activeTab, setActiveTab] = useState<'cv' | 'criteria'>(initialTab)
   const [pdfSearchQuery, setPdfSearchQuery] = useState<string | null>(() =>
     (typeof jumpTarget === 'string' ? jumpTarget : jumpTarget?.phrase)?.trim() || null,
@@ -288,7 +282,7 @@ function ReviewWorkspaceContent({
       const data = await applicationService.getRecruiterApplicationCv(appId)
       if (isCurrent()) setCvData(data)
     } catch (error) {
-      const message = getApiErrorEnvelope(error)?.error.message ?? 'Không thể tải bản xem trước CV của ứng viên.'
+      const message = getApiErrorEnvelope(error)?.error.message ?? text.cvPreviewFailed
       if (isCurrent()) setCvError(message)
     } finally {
       if (isCurrent()) setIsCvLoading(false)
@@ -316,7 +310,7 @@ function ReviewWorkspaceContent({
       const data = await jobService.getRecruiterJobById(jobId)
       if (isCurrent() && data.id === jobId) setJobData(data)
     } catch (error) {
-      const message = getApiErrorEnvelope(error)?.error.message ?? 'Không thể tải thông tin tiêu chí tin tuyển dụng.'
+      const message = getApiErrorEnvelope(error)?.error.message ?? text.criteriaLoadFailed
       if (isCurrent()) setJobError(message)
     } finally {
       if (isCurrent()) setIsJobLoading(false)
@@ -378,7 +372,7 @@ function ReviewWorkspaceContent({
   return (
     <div className={`recruiter-review-workspace ${className}`}>
       {/* Top Navigation Tabs */}
-      <nav aria-label="Review workspace tabs" className="recruiter-review-workspace__nav">
+      <nav aria-label={text.workspaceTabs} className="recruiter-review-workspace__nav">
         <button
           aria-selected={activeTab === 'cv'}
           className={`recruiter-review-workspace__tab ${activeTab === 'cv' ? 'is-active' : ''}`}
@@ -387,7 +381,7 @@ function ReviewWorkspaceContent({
           type="button"
         >
           <FileText size={16} />
-          <span>Xem trước CV</span>
+          <span>{text.cvPreview}</span>
           {cvData && <span className="recruiter-review-workspace__tab-badge">PDF</span>}
         </button>
 
@@ -399,7 +393,7 @@ function ReviewWorkspaceContent({
           type="button"
         >
           <ListChecks size={16} />
-          <span>Tiêu chí tin tuyển dụng</span>
+          <span>{text.jobCriteria}</span>
           <span className="recruiter-review-workspace__tab-badge">{skillsToReview.length}</span>
         </button>
       </nav>
@@ -408,12 +402,12 @@ function ReviewWorkspaceContent({
       <div className="recruiter-review-workspace__content">
         {/* ======================= TAB 1: CV PREVIEW ======================= */}
         <section
-          aria-label="Xem trước CV"
+          aria-label={text.cvPreview}
           className={`recruiter-cv-workspace ${activeTab !== 'cv' ? 'recruiter-review-workspace__panel--hidden' : ''}`}
           role="tabpanel"
         >
           <details className="recruiter-cv-workspace__document-details">
-            <summary>Tệp CV, trích dẫn và công cụ đối chiếu</summary>
+            <summary>{text.cvTools}</summary>
           {/* Action Bar */}
             <div className="recruiter-cv-workspace__toolbar">
               <div className="recruiter-cv-workspace__file-meta">
@@ -424,7 +418,7 @@ function ReviewWorkspaceContent({
                   </strong>
                   <div className="recruiter-cv-workspace__file-tags">
                     <span className="recruiter-cv-workspace__badge">
-                      {cvData ? formatFileSize(cvData.size) : 'Tệp đính kèm'}
+                      {cvData ? formatFileSize(cvData.size) : text.attachment}
                     </span>
                     <span className="recruiter-cv-workspace__badge recruiter-cv-workspace__badge--subtle">
                       {cvData?.mimeType?.split('/')[1]?.toUpperCase() ?? 'DOCUMENT'}
@@ -436,12 +430,12 @@ function ReviewWorkspaceContent({
               {pdfSearchQuery && (
                 <div className="recruiter-cv-workspace__search-pill">
                   <Search size={13} className="recruiter-cv-workspace__search-pill-icon" />
-                  <span>Đang soi trên PDF: <strong>"{pdfSearchQuery}"</strong></span>
+                  <span>{text.searchingPdf} <strong>"{pdfSearchQuery}"</strong></span>
                   <button
                     type="button"
                     className="recruiter-cv-workspace__search-pill-clear"
                     onClick={() => setPdfSearchQuery(null)}
-                    title="Bỏ tìm kiếm"
+                    title={text.clearSearch}
                   >
                     <X size={12} />
                   </button>
@@ -449,25 +443,25 @@ function ReviewWorkspaceContent({
                     type="button"
                     className="recruiter-cv-workspace__search-pill-back"
                     onClick={() => setActiveTab('criteria')}
-                    title="Quay lại tab Tiêu chí"
+                    title={text.backToCriteria}
                   >
                     <ArrowLeft size={12} />
-                    <span>Xem tiêu chí</span>
+                    <span>{text.viewCriteria}</span>
                   </button>
                 </div>
               )}
 
               <div className="recruiter-cv-workspace__actions">
                 <button
-                  aria-label="Tải lại bản xem trước"
+                  aria-label={text.reloadPreview}
                   className="recruiter-cv-workspace__action-btn"
                   disabled={isCvLoading}
                   onClick={() => void fetchCv(application.id)}
-                  title="Tải lại bản xem trước"
+                  title={text.reloadPreview}
                   type="button"
                 >
                   <RefreshCw className={isCvLoading ? 'is-spinning' : ''} size={15} />
-                  <span>Tải lại</span>
+                  <span>{text.reload}</span>
                 </button>
 
                 {cvData?.url && (
@@ -477,20 +471,20 @@ function ReviewWorkspaceContent({
                       href={cvData.url}
                       rel="noreferrer"
                       target="_blank"
-                      title="Mở tài liệu trong tab mới"
+                      title={text.newTabTitle}
                     >
                       <ExternalLink size={15} />
-                      <span>Mở tab mới</span>
+                      <span>{text.newTab}</span>
                     </a>
 
                     <a
                       className="recruiter-cv-workspace__action-btn"
                       download={cvData.fileName}
                       href={cvData.url}
-                      title="Tải xuống tệp CV"
+                      title={text.downloadCvTitle}
                     >
                       <Download size={15} />
-                      <span>Tải về</span>
+                      <span>{text.download}</span>
                     </a>
                   </>
                 )}
@@ -502,7 +496,7 @@ function ReviewWorkspaceContent({
                     type="button"
                   >
                     <ExternalLink size={15} />
-                    <span>Mở CV gốc</span>
+                    <span>{text.originalCv}</span>
                   </button>
                 )}
               </div>
@@ -526,7 +520,7 @@ function ReviewWorkspaceContent({
                     }}
                     title={reviewCopy.search}
                   >
-                    <span>Tất cả ({searchSkills.length})</span>
+                    <span>{text.allSkills.replace('{count}', String(searchSkills.length))}</span>
                   </button>
                   {searchSkills.map((skill) => (
                     <button
@@ -537,7 +531,7 @@ function ReviewWorkspaceContent({
                         setSelectedSkillHighlight(skill)
                         handleJumpToPdf(skill)
                       }}
-                      title={`Định vị và bôi vàng "${skill}" trên trang CV`}
+                      title={text.highlightSkill.replace('{skill}', () => skill)}
                     >
                       <span>✓ {skill}</span>
                     </button>
@@ -549,11 +543,11 @@ function ReviewWorkspaceContent({
             {/* Live Evidence Highlight Callout Box (Cách 2: Smart Clipboard & Live Evidence Highlight) */}
             {activeSnippet && (
               <details className="recruiter-cv-workspace__evidence-callout">
-                <summary>Đoạn đang đối chiếu · Xem toàn bộ trích dẫn và nguồn</summary>
+                <summary>{text.currentExcerpt}</summary>
                 <div className="recruiter-cv-workspace__evidence-callout-header">
                   <div className="recruiter-cv-workspace__evidence-callout-title">
                     <Sparkles size={14} className="recruiter-cv-workspace__evidence-callout-icon" />
-                    <span>Bằng chứng trích xuất từ CV: <strong>"{activeSnippet.phrase}"</strong></span>
+                    <span>{text.cvEvidence} <strong>"{activeSnippet.phrase}"</strong></span>
                     {activeSnippet.source && (
                       <span className="recruiter-cv-workspace__evidence-source-tag">
                         {activeSnippet.source}
@@ -573,10 +567,10 @@ function ReviewWorkspaceContent({
                           }).catch(() => {})
                         }
                       }}
-                      title="Sao chép lại từ khóa vào clipboard"
+                      title={text.copyKeywordTitle}
                     >
                       <Copy size={12} />
-                      <span>{copiedNotification ? 'Đã sao chép!' : 'Copy lại từ khóa'}</span>
+                      <span>{copiedNotification ? text.copied : text.copyKeyword}</span>
                     </button>
                     <button
                       type="button"
@@ -585,7 +579,7 @@ function ReviewWorkspaceContent({
                         setActiveSnippet(null)
                         setPdfSearchQuery(null)
                       }}
-                      title="Đóng bảng trích dẫn"
+                      title={text.closeExcerpts}
                     >
                       <X size={13} />
                     </button>
@@ -600,10 +594,10 @@ function ReviewWorkspaceContent({
 
                 <div className="recruiter-cv-workspace__evidence-guidance">
                   <span className="recruiter-cv-workspace__guidance-badge">
-                    Tìm nguyên văn trên PDF
+                    {text.findExact}
                   </span>
                   <span>
-                    Kết quả tìm và highlight được hiển thị trong khung PDF bên dưới. Không tìm thấy nguyên văn không có nghĩa ứng viên thiếu năng lực.
+                    {text.searchExplanation}
                   </span>
                 </div>
               </details>
@@ -615,15 +609,15 @@ function ReviewWorkspaceContent({
               {isCvLoading && (
                 <div className="recruiter-cv-workspace__state recruiter-cv-workspace__state--loading">
                   <div className="recruiter-cv-workspace__spinner" />
-                  <p>Đang tải bản xem trước hồ sơ CV...</p>
-                  <span>Hệ thống đang chuẩn bị tài liệu xem trước cho bạn</span>
+                  <p>{text.loadingCvPreview}</p>
+                  <span>{text.preparingPreview}</span>
                 </div>
               )}
 
               {!isCvLoading && cvError && (
                 <div className="recruiter-cv-workspace__state recruiter-cv-workspace__state--error">
                   <AlertCircle className="recruiter-cv-workspace__state-icon" size={36} />
-                  <h3>Không thể tải xem trước CV</h3>
+                  <h3>{text.cantPreviewCv}</h3>
                   <p>{cvError}</p>
                   <div className="recruiter-cv-workspace__state-actions">
                     <button
@@ -632,7 +626,7 @@ function ReviewWorkspaceContent({
                       type="button"
                     >
                       <RefreshCw size={15} />
-                      <span>Thử lại</span>
+                      <span>{text.retry}</span>
                     </button>
                     {onOpenResumeExternal && (
                       <button
@@ -641,7 +635,7 @@ function ReviewWorkspaceContent({
                         type="button"
                       >
                         <ExternalLink size={15} />
-                        <span>Mở liên kết trực tiếp</span>
+                        <span>{text.directLink}</span>
                       </button>
                     )}
                   </div>
@@ -654,17 +648,16 @@ function ReviewWorkspaceContent({
                     {!isIframeLoaded && !hasIframeError && (
                       <div className="recruiter-cv-workspace__frame-loading">
                         <div className="recruiter-cv-workspace__spinner" />
-                        <span>Đang kết xuất tài liệu PDF...</span>
+                        <span>{text.renderingPdf}</span>
                       </div>
                     )}
 
                     {hasIframeError ? (
                       <div className="recruiter-cv-workspace__state recruiter-cv-workspace__state--fallback">
                         <AlertTriangle className="recruiter-cv-workspace__state-icon" size={36} />
-                        <h3>Trình duyệt chưa hỗ trợ hiển thị trực tiếp</h3>
+                        <h3>{text.noInlineView}</h3>
                         <p>
-                          Tệp tin này có thể bị hạn chế quyền hiển thị trực tiếp trong iframe. Bạn có thể mở trong
-                          tab mới hoặc tải xuống để xem chi tiết.
+                          {text.noInlineHelp}
                         </p>
                         <div className="recruiter-cv-workspace__state-actions">
                           <a
@@ -674,7 +667,7 @@ function ReviewWorkspaceContent({
                             target="_blank"
                           >
                             <ExternalLink size={15} />
-                            <span>Mở trong tab mới</span>
+                            <span>{text.newTabFull}</span>
                           </a>
                           <a
                             className="recruiter-cv-workspace__action-btn"
@@ -682,7 +675,7 @@ function ReviewWorkspaceContent({
                             href={cvData?.url}
                           >
                             <Download size={15} />
-                            <span>Tải xuống CV</span>
+                            <span>{text.downloadCv}</span>
                           </a>
                         </div>
                       </div>
@@ -693,7 +686,7 @@ function ReviewWorkspaceContent({
                         onError={() => setHasIframeError(true)}
                         onLoad={() => setIsIframeLoaded(true)}
                         src={cvEmbedUrl}
-                        title={`Bản xem trước CV: ${application.candidateName}`}
+                        title={text.namedPreview.replace('{name}', () => application.candidateName)}
                       />
                     )}
                   </div>
@@ -723,14 +716,14 @@ function ReviewWorkspaceContent({
 
         {/* ======================= TAB 2: JOB CRITERIA ======================= */}
         <section
-          aria-label="Tiêu chí tin tuyển dụng"
+          aria-label={text.jobCriteria}
           className={`recruiter-criteria-workspace ${activeTab !== 'criteria' ? 'recruiter-review-workspace__panel--hidden' : ''}`}
           role="tabpanel"
         >
           {isJobLoading && (
               <div className="recruiter-criteria-workspace__loading">
                 <div className="recruiter-cv-workspace__spinner" />
-                <p>Đang tải thông tin tiêu chí tuyển dụng...</p>
+                <p>{text.loadingJobCriteria}</p>
               </div>
             )}
 
@@ -738,7 +731,7 @@ function ReviewWorkspaceContent({
               <div className="recruiter-criteria-workspace__error">
                 <AlertCircle size={32} />
                 <div>
-                  <h4>Chưa tải được tiêu chí tin tuyển dụng</h4>
+                  <h4>{text.noCriteriaTitle}</h4>
                   <p>{jobError}</p>
                 </div>
                 <button
@@ -747,7 +740,7 @@ function ReviewWorkspaceContent({
                   type="button"
                 >
                   <RefreshCw size={14} />
-                  <span>Thử lại</span>
+                  <span>{text.retry}</span>
                 </button>
               </div>
             )}
@@ -759,7 +752,7 @@ function ReviewWorkspaceContent({
                 {/* Job Hero Card */}
                 <div className="recruiter-criteria-card recruiter-criteria-card--hero">
                   <div className="recruiter-criteria-card__header-main">
-                    <span className="recruiter-criteria-badge-tag">Mục tiêu tuyển dụng</span>
+                    <span className="recruiter-criteria-badge-tag">{text.hiringObjective}</span>
                     <h3 className="recruiter-criteria-card__title">{jobData.title}</h3>
                     <div className="recruiter-criteria-card__meta-row">
                       {jobData.companyName && (
@@ -776,7 +769,7 @@ function ReviewWorkspaceContent({
                       )}
                       <span>
                         <Calendar size={14} />
-                        {jobData.deadline ? `Hạn nộp: ${jobData.deadline}` : 'Đang mở nhận hồ sơ'}
+                        {jobData.deadline ? text.deadline.replace('{date}', jobData.deadline) : text.acceptingApplications}
                       </span>
                     </div>
                   </div>
@@ -784,37 +777,37 @@ function ReviewWorkspaceContent({
                   <div className="recruiter-criteria-specs-grid">
                     <div className="recruiter-criteria-spec-item">
                       <span className="recruiter-criteria-spec-item__label">
-                        <Briefcase size={14} /> Hình thức làm việc
+                        <Briefcase size={14} />{' '}{text.workArrangement}
                       </span>
                       <strong className="recruiter-criteria-spec-item__value">
-                        {jobData.workingType ? WORKING_TYPE_LABELS[jobData.workingType] : 'Chưa quy định'}
+                        {jobData.workingType ? WORKING_TYPE_LABELS[jobData.workingType] : text.notSpecified}
                       </strong>
                     </div>
 
                     <div className="recruiter-criteria-spec-item">
                       <span className="recruiter-criteria-spec-item__label">
-                        <Clock size={14} /> Loại hợp đồng
+                        <Clock size={14} />{' '}{text.contractType}
                       </span>
                       <strong className="recruiter-criteria-spec-item__value">
-                        {jobData.employmentType ? EMPLOYMENT_TYPE_LABELS[jobData.employmentType] : 'Toàn thời gian'}
+                        {jobData.employmentType ? EMPLOYMENT_TYPE_LABELS[jobData.employmentType] : text.fullTime}
                       </strong>
                     </div>
 
                     <div className="recruiter-criteria-spec-item">
                       <span className="recruiter-criteria-spec-item__label">
-                        <UserCheck size={14} /> Cấp bậc yêu cầu
+                        <UserCheck size={14} />{' '}{text.requiredLevel}
                       </span>
                       <strong className="recruiter-criteria-spec-item__value">
-                        {jobData.experienceLevel ? EXPERIENCE_LEVEL_LABELS[jobData.experienceLevel] : 'Mọi cấp bậc'}
+                        {jobData.experienceLevel ? EXPERIENCE_LEVEL_LABELS[jobData.experienceLevel] : text.anyLevel}
                       </strong>
                     </div>
 
                     <div className="recruiter-criteria-spec-item">
                       <span className="recruiter-criteria-spec-item__label">
-                        <DollarSign size={14} /> Dải lương vị trí
+                        <DollarSign size={14} />{' '}{text.positionSalary}
                       </span>
                       <strong className="recruiter-criteria-spec-item__value recruiter-criteria-spec-item__value--highlight">
-                        {formatJobSalary(jobData)}
+                        {formatJobSalary(jobData, text)}
                       </strong>
                     </div>
                   </div>
@@ -825,56 +818,56 @@ function ReviewWorkspaceContent({
                   <div className="recruiter-criteria-card__heading">
                     <Sparkles className="recruiter-criteria-card__icon" size={18} />
                     <div>
-                      <h4>Đối chiếu hồ sơ ứng viên</h4>
-                      <p>So sánh nhanh thông số ứng viên với điều kiện tin tuyển dụng</p>
+                      <h4>{text.compareCandidate}</h4>
+                      <p>{text.compareCandidateIntro}</p>
                     </div>
                   </div>
 
                   <div className="recruiter-criteria-matrix">
                     <div className="recruiter-criteria-matrix__row">
                       <div className="recruiter-criteria-matrix__col">
-                        <span className="recruiter-criteria-matrix__label">Yêu cầu vị trí</span>
-                        <strong>{jobData.experienceLevel ? EXPERIENCE_LEVEL_LABELS[jobData.experienceLevel] : 'Linh hoạt'}</strong>
+                        <span className="recruiter-criteria-matrix__label">{text.roleRequirement}</span>
+                        <strong>{jobData.experienceLevel ? EXPERIENCE_LEVEL_LABELS[jobData.experienceLevel] : text.flexible}</strong>
                       </div>
-                      <div className="recruiter-criteria-matrix__vs">Kinh nghiệm</div>
+                      <div className="recruiter-criteria-matrix__vs">{text.experience}</div>
                       <div className="recruiter-criteria-matrix__col recruiter-criteria-matrix__col--candidate">
-                        <span className="recruiter-criteria-matrix__label">Hồ sơ ứng viên</span>
+                        <span className="recruiter-criteria-matrix__label">{text.candidateProfile}</span>
                         <strong>
                           {application.experience && !application.experience.includes('Chưa')
                             ? application.experience
-                            : 'Xem chi tiết trong CV'}
+                            : text.seeCvDetails}
                         </strong>
                       </div>
                     </div>
 
                     <div className="recruiter-criteria-matrix__row">
                       <div className="recruiter-criteria-matrix__col">
-                        <span className="recruiter-criteria-matrix__label">Khung ngân sách</span>
-                        <strong>{formatJobSalary(jobData)}</strong>
+                        <span className="recruiter-criteria-matrix__label">{text.salaryBudget}</span>
+                        <strong>{formatJobSalary(jobData, text)}</strong>
                       </div>
-                      <div className="recruiter-criteria-matrix__vs">Mức lương</div>
+                      <div className="recruiter-criteria-matrix__vs">{text.salary}</div>
                       <div className="recruiter-criteria-matrix__col recruiter-criteria-matrix__col--candidate">
-                        <span className="recruiter-criteria-matrix__label">Kỳ vọng ứng viên</span>
+                        <span className="recruiter-criteria-matrix__label">{text.candidateExpectation}</span>
                         <strong>
                           {application.expectedSalary && !application.expectedSalary.includes('Chưa')
                             ? application.expectedSalary
-                            : 'Thỏa thuận theo năng lực'}
+                            : text.negotiateBasedOnSkills}
                         </strong>
                       </div>
                     </div>
 
                     <div className="recruiter-criteria-matrix__row">
                       <div className="recruiter-criteria-matrix__col">
-                        <span className="recruiter-criteria-matrix__label">Địa điểm làm việc</span>
-                        <strong>{jobData.location || 'Tại công ty'}</strong>
+                        <span className="recruiter-criteria-matrix__label">{text.workLocation}</span>
+                        <strong>{jobData.location || text.companyLocation}</strong>
                       </div>
-                      <div className="recruiter-criteria-matrix__vs">Địa điểm</div>
+                      <div className="recruiter-criteria-matrix__vs">{text.location}</div>
                       <div className="recruiter-criteria-matrix__col recruiter-criteria-matrix__col--candidate">
-                        <span className="recruiter-criteria-matrix__label">Nơi cư trú ứng viên</span>
+                        <span className="recruiter-criteria-matrix__label">{text.candidateLocation}</span>
                         <strong>
                           {application.candidateLocation && !application.candidateLocation.includes('Chưa')
                             ? application.candidateLocation
-                            : (jobData.location ? `Linh hoạt / ${jobData.location}` : 'Xem chi tiết trong CV')}
+                            : (jobData.location ? text.flexibleLocation.replace('{location}', () => jobData.location ?? '') : text.seeCvDetails)}
                         </strong>
                       </div>
                     </div>
@@ -908,7 +901,7 @@ function ReviewWorkspaceContent({
                       ))}
                     </div>
                   ) : (
-                    <p className="recruiter-criteria-card__empty">Chưa thiết lập danh sách kỹ năng cho tin này.</p>
+                    <p className="recruiter-criteria-card__empty">{text.noJobSkills}</p>
                   )}
                 </div>
 
@@ -930,8 +923,8 @@ function ReviewWorkspaceContent({
                   <div className="recruiter-criteria-card__heading">
                     <ListChecks className="recruiter-criteria-card__icon" size={18} />
                     <div>
-                      <h4>Yêu cầu bắt buộc (Core Requirements)</h4>
-                      <p>Các tiêu chuẩn tối thiểu cần đạt để bước tiếp vào vòng phỏng vấn</p>
+                      <h4>{text.coreRequirements}</h4>
+                      <p>{text.minimumCriteria}</p>
                     </div>
                   </div>
 
@@ -946,7 +939,7 @@ function ReviewWorkspaceContent({
                     </ul>
                   ) : (
                     <p className="recruiter-criteria-card__empty">
-                      {jobData.requirements || 'Chưa cập nhật chi tiết yêu cầu công việc.'}
+                      {jobData.requirements || text.noRequirementsDetails}
                     </p>
                   )}
                 </div>
@@ -957,8 +950,8 @@ function ReviewWorkspaceContent({
                     <div className="recruiter-criteria-card__heading">
                       <Briefcase className="recruiter-criteria-card__icon" size={18} />
                       <div>
-                        <h4>Mô tả công việc tóm tắt</h4>
-                        <p>Trách nhiệm chính của vị trí tuyển dụng</p>
+                        <h4>{text.shortJobDescription}</h4>
+                        <p>{text.roleResponsibilities}</p>
                       </div>
                     </div>
                     <div className="recruiter-criteria-description-box">
@@ -977,8 +970,8 @@ function ReviewWorkspaceContent({
                     <div className="recruiter-criteria-card__heading">
                       <Sparkles className="recruiter-criteria-card__icon" size={18} />
                       <div>
-                        <h4>Quyền lợi ứng viên được hưởng</h4>
-                        <p>Chế độ đãi ngộ để trao đổi trong buổi phỏng vấn</p>
+                        <h4>{text.candidateBenefits}</h4>
+                        <p>{text.benefitsForInterview}</p>
                       </div>
                     </div>
                     <div className="recruiter-criteria-description-box">
@@ -993,19 +986,19 @@ function ReviewWorkspaceContent({
 
                 {/* Recruiter Evaluation Guidance / Checklist */}
                 <div className="recruiter-criteria-card recruiter-criteria-card--tips">
-                  <h4>Checklist đánh giá cho Nhà tuyển dụng</h4>
+                  <h4>{text.recruiterChecklist}</h4>
                   <ul className="recruiter-criteria-tips-list">
                     <li>
-                      <strong>1. Đối chiếu kỹ năng:</strong> Kiểm tra xem các kỹ năng bắt buộc đã được ứng viên áp dụng vào dự án thực tế nào chưa.
+                      <strong>{text.skillsStep}</strong> {text.skillsStepBody}
                     </li>
                     <li>
-                      <strong>2. Xác minh kinh nghiệm:</strong> Đảm bảo thời gian công tác và vai trò thể hiện trong CV tương xứng với cấp bậc vị trí.
+                      <strong>{text.experienceStep}</strong> {text.experienceStepBody}
                     </li>
                     <li>
-                      <strong>3. Điều kiện làm việc:</strong> Lưu ý hình thức làm việc ({jobData.workingType ? WORKING_TYPE_LABELS[jobData.workingType] : 'mặc định'}) và mức lương kỳ vọng.
+                      <strong>{text.workStep}</strong> {text.workStepBody.replace('{arrangement}', jobData.workingType ? WORKING_TYPE_LABELS[jobData.workingType] : text.defaultArrangement)}
                     </li>
                     <li>
-                      <strong>4. Điền phản hồi:</strong> Ghi lại nhận xét chi tiết vào biểu mẫu đánh giá trước khi đưa ra quyết định (Offer / Reject).
+                      <strong>{text.feedbackStep}</strong> {text.feedbackStepBody}
                     </li>
                   </ul>
                 </div>
@@ -1015,7 +1008,7 @@ function ReviewWorkspaceContent({
             {!isJobLoading && !jobError && !jobData && (
               <div className="recruiter-criteria-workspace__empty">
                 <AlertCircle size={32} />
-                <p>Không tìm thấy thông tin tin tuyển dụng liên kết cho đơn này.</p>
+                <p>{text.noLinkedPosting}</p>
               </div>
             )}
           </section>

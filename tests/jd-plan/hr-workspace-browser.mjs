@@ -106,7 +106,20 @@ server = await createServer({ configLoader: 'runner', envFile: false, envDir: fa
     checks.push('external-proxy-allowlist')
   }
   if (!backend) {
-  await page.getByRole('heading', { name: 'Chuẩn bị phỏng vấn' }).waitFor()
+  await page.getByRole('heading', { name: 'Chuẩn bị câu hỏi phỏng vấn' }).waitFor()
+  for (const [locale, heading, saveLabel, evidenceHeading] of [
+    ['en', 'Prepare interview questions', 'Save sheet', 'Evidence feedback by requirement'],
+    ['ja', '面接の質問を準備', 'シートを保存', '要件ごとの根拠フィードバック'],
+  ]) {
+    await page.getByRole('button', { name: locale, exact: true }).click()
+    await page.getByRole('heading', { name: heading, exact: true }).waitFor()
+    await page.getByRole('button', { name: saveLabel, exact: true }).waitFor()
+    await page.getByRole('heading', { name: evidenceHeading, exact: true }).waitFor()
+    await page.getByText('Maintain PostgreSQL backups', { exact: false }).first().waitFor()
+  }
+  await page.getByRole('button', { name: 'vi', exact: true }).click()
+  await page.getByRole('heading', { name: 'Chuẩn bị câu hỏi phỏng vấn' }).waitFor()
+  checks.push('interview-locales-preserve-source-data')
   await page.getByRole('button', { name: 'Hỏi theo yêu cầu JD', exact: false }).click()
   await page.getByLabel('Tìm yêu cầu JD').fill('missing')
   await page.getByText('Không có yêu cầu phù hợp.').waitFor()

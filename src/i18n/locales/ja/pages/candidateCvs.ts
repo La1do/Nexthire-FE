@@ -60,6 +60,11 @@ export const candidateCvs: CandidateCvsTranslations = {
     notAvailable: 'データなし',
     fileSize: 'ファイルサイズ',
   },
+  deleteImpact: {
+    profileOnly: "この履歴書をプロフィールから削除しますか？",
+    retained: "以下の応募では、採用担当者が選考を続けられるよう、提出済みの履歴書が保持されます。",
+    unavailable: "この履歴書を使った応募を取得できませんでした。削除する前に再試行してください。",
+  },
   parseStatus: {
     NOT_PARSED: '未解析',
     PARSING: '解析中',

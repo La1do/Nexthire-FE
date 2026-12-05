@@ -1,3 +1,4 @@
+import { useApplicationDetailCopy } from './applicationDetailCopy'
 import { useEffect } from 'react'
 import { ArrowDown, ArrowUp, Check, Eye, HelpCircle, Keyboard, UserCheck, UserX, X } from 'lucide-react'
 
@@ -13,55 +14,11 @@ type ShortcutRow = {
   category?: string
 }
 
-const SHORTCUTS: ReadonlyArray<ShortcutRow> = [
-  {
-    category: 'Điều hướng ứng viên',
-    description: 'Chuyển sang ứng viên kế tiếp trong danh sách',
-    keys: ['J', '↓'],
-    icon: ArrowDown,
-  },
-  {
-    category: 'Điều hướng ứng viên',
-    description: 'Quay lại ứng viên trước đó trong danh sách',
-    keys: ['K', '↑'],
-    icon: ArrowUp,
-  },
-  {
-    category: 'Điều hướng ứng viên',
-    description: 'Bật / tắt chế độ xem mở rộng 2 cột (Đối chiếu CV & JD)',
-    keys: ['V'],
-    icon: Eye,
-  },
-  {
-    category: 'Điều hướng ứng viên',
-    description: 'Đóng ngăn chi tiết ứng viên hoặc đóng hộp thoại',
-    keys: ['Esc'],
-    icon: X,
-  },
-  {
-    category: 'Quyết định tuyển dụng',
-    description: 'Mở hộp thoại Phê duyệt / Đề nghị (Offer)',
-    keys: ['O'],
-    icon: UserCheck,
-  },
-  {
-    category: 'Quyết định tuyển dụng',
-    description: 'Mở hộp thoại Từ chối ứng viên (Reject)',
-    keys: ['R'],
-    icon: UserX,
-  },
-  {
-    category: 'Trợ giúp',
-    description: 'Mở / Đóng bảng hướng dẫn phím tắt này',
-    keys: ['?'],
-    icon: HelpCircle,
-  },
-]
-
 export function ApplicationKeyboardShortcutsModal({
   isOpen,
   onClose,
 }: ApplicationKeyboardShortcutsModalProps) {
+  const text = useApplicationDetailCopy()
   useEffect(() => {
     if (!isOpen) return
 
@@ -75,6 +32,51 @@ export function ApplicationKeyboardShortcutsModal({
     document.addEventListener('keydown', handleKeyDown, true)
     return () => document.removeEventListener('keydown', handleKeyDown, true)
   }, [isOpen, onClose])
+
+  const SHORTCUTS: ReadonlyArray<ShortcutRow> = [
+    {
+      category: text.candidateNavigation,
+      description: text.nextInList,
+      keys: ['J', '↓'],
+      icon: ArrowDown,
+    },
+    {
+      category: text.candidateNavigation,
+      description: text.previousInList,
+      keys: ['K', '↑'],
+      icon: ArrowUp,
+    },
+    {
+      category: text.candidateNavigation,
+      description: text.toggleSplit,
+      keys: ['V'],
+      icon: Eye,
+    },
+    {
+      category: text.candidateNavigation,
+      description: text.closeDrawerOrDialog,
+      keys: ['Esc'],
+      icon: X,
+    },
+    {
+      category: text.hiringDecision,
+      description: text.openOffer,
+      keys: ['O'],
+      icon: UserCheck,
+    },
+    {
+      category: text.hiringDecision,
+      description: text.openReject,
+      keys: ['R'],
+      icon: UserX,
+    },
+    {
+      category: text.helpCategory,
+      description: text.toggleGuide,
+      keys: ['?'],
+      icon: HelpCircle,
+    },
+  ]
 
   if (!isOpen) return null
 
@@ -96,12 +98,12 @@ export function ApplicationKeyboardShortcutsModal({
               <Keyboard size={20} />
             </span>
             <div>
-              <h2 id="recruiter-shortcuts-modal-title">Phím tắt thao tác nhanh (ATS Hotkeys)</h2>
-              <p>Duyệt hồ sơ tốc độ cao tương tự các nền tảng ATS quốc tế (Greenhouse, Lever, Ashby).</p>
+              <h2 id="recruiter-shortcuts-modal-title">{text.hotkeysTitle}</h2>
+              <p>{text.hotkeysDescription}</p>
             </div>
           </div>
           <button
-            aria-label="Đóng bảng phím tắt"
+            aria-label={text.closeShortcuts}
             className="recruiter-shortcuts-modal-close"
             onClick={onClose}
             type="button"
@@ -134,7 +136,7 @@ export function ApplicationKeyboardShortcutsModal({
                     <div className="recruiter-shortcut-row__keys">
                       {item.keys.map((key, keyIndex) => (
                         <span key={key} className="recruiter-shortcut-key-group">
-                          {keyIndex > 0 && <span className="recruiter-shortcut-key-or">hoặc</span>}
+                          {keyIndex > 0 && <span className="recruiter-shortcut-key-or">{text.shortcutOr}</span>}
                           <kbd className="recruiter-shortcut-kbd">{key}</kbd>
                         </span>
                       ))}
@@ -147,10 +149,10 @@ export function ApplicationKeyboardShortcutsModal({
 
           <aside className="recruiter-shortcuts-modal-tip">
             <span className="recruiter-shortcuts-modal-tip__badge">
-              <Check size={14} /> Mẹo thao tác
+              <Check size={14} />{' '}{text.shortcutTip}
             </span>
             <p>
-              Khi bạn đang nhập nội dung trong ô góp ý hoặc ô tìm kiếm, các phím tắt sẽ tự động tạm dừng để bạn gõ văn bản bình thường.
+              {text.shortcutTipBody}
             </p>
           </aside>
         </div>
@@ -161,7 +163,7 @@ export function ApplicationKeyboardShortcutsModal({
             onClick={onClose}
             type="button"
           >
-            Đã hiểu
+            {text.understood}
           </button>
         </footer>
       </div>

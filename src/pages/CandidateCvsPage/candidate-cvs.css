@@ -409,6 +409,18 @@
   margin-inline-end: auto;
 }
 
+.candidate-cv-confirm > p,
+.candidate-cv-confirm > ul {
+  flex-basis: 100%;
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.candidate-cv-confirm > ul {
+  list-style: disc;
+  padding-inline-start: var(--space-lg);
+}
+
 .candidate-cvs-list {
   display: grid;
   gap: var(--space-md);

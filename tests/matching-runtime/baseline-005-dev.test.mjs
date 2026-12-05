@@ -78,7 +78,12 @@ const { AiMatchBadge } = load('src/pages/RecruiterApplicationsPage/components/Ai
 const { ApplicationTable } = load('src/pages/RecruiterApplicationsPage/components/ApplicationTable.tsx', { './AiMatchBadge': { AiMatchBadge } })
 const { ApplicationMobileList } = load('src/pages/RecruiterApplicationsPage/components/ApplicationMobileList.tsx', { './AiMatchBadge': { AiMatchBadge } })
 const stub = () => null
+const { LocaleContext: detailLocaleContext } = load('src/i18n/localeContext.ts')
+const applicationDetailCopy = load('src/pages/RecruiterApplicationsPage/components/applicationDetailCopy.ts', {
+  '../../../i18n/localeContext': { LocaleContext: detailLocaleContext },
+})
 const drawer = load('src/pages/RecruiterApplicationsPage/components/ApplicationDetailDrawer.tsx', {
+  './applicationDetailCopy': applicationDetailCopy,
   './ai1/Ai1EvidencePanel': { Ai1EvidencePanel: () => React.createElement('div', {}, 'AI1 evidence retained') },
   './ai2/Ai2DemoPanel': { Ai2DemoPanel: stub },
   './AiMatchBadge': { AiMatchBadge },
@@ -107,7 +112,11 @@ for (const locale of ['vi', 'en', 'ja']) {
     const item = { ...mapped, ...synthetic, candidateName: synthetic.candidateFullName, timeline: [] }
     noLegacy(html(AiMatchBadge, { application: item, labels: labels.match }))
     for (const Component of [ApplicationTable, ApplicationMobileList]) noLegacy(html(Component, { applications: [item], actions: labels.results, columns: labels.results.columns, handlers: {}, statusLabels: labels.statusLabels, matchLabels: labels.match }))
-    const output = html(drawer.ApplicationDetailDrawer, { application: item, isMatching: false, matchLabels: labels.match, meta: labels.meta, statusLabels: labels.statusLabels, translations: labels.drawer, matchingMessage: matchingCopy[locale].parseReady })
+    const output = renderToStaticMarkup(React.createElement(detailLocaleContext.Provider, { value: { locale } },
+      React.createElement(drawer.ApplicationDetailDrawer, { application: item, isMatching: false, matchLabels: labels.match, meta: labels.meta, statusLabels: labels.statusLabels, translations: labels.drawer, matchingMessage: matchingCopy[locale].parseReady })))
+    const interviewTab = { vi: 'Phỏng vấn', en: 'Interview', ja: '面接' }[locale]
+    assert.ok(output.includes('>' + interviewTab + '</button>'))
+    assert.ok(output.includes('Synthetic Candidate'))
     noLegacy(output)
     assert.ok(output.includes('AI1 evidence retained'))
     assert.ok(output.includes(matchingCopy[locale].parseReady))
