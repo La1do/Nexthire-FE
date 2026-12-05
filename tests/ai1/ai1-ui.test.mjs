@@ -47,15 +47,16 @@ test('reject out-of-range similarity, support assertion and corrupt component re
   value = ready(); value.requirements[0].allOf = [['missing']]; assert.throws(() => parse(value))
   value = ready(); value.assessmentStatus = 'UNAVAILABLE'; assert.throws(() => parse(value))
 })
-test('null support stays pending, quote/source exact, similarity never fit percent', () => {
+test('null support stays pending, quote/source exact, technical similarity hidden', () => {
   const review = parse(ready())
+  review.requirements = [review.requirements[0]]
   review.requirements[0].evidence = review.requirements[0].evidence.slice(0, 1)
   review.requirements[0].evidence[0].text = 'Used PostgreSQL.\nNo AWS experience. <script>alert(1)</script>'
   const html = render({ status: 'loaded', review })
   assert.ok(html.includes('Used PostgreSQL.\nNo AWS experience. &lt;script&gt;alert(1)&lt;/script&gt;'))
   assert.ok(html.includes(ai1Copy.vi.pending))
-  assert.ok(html.includes(review.requirements[0].evidence[0].source))
-  assert.ok(html.includes(' / 100'))
+  assert.ok(!html.includes(' / 100'))
+  assert.ok(!html.includes('ai1-evidence__provenance'))
   assert.ok(!html.includes('is-success') && !html.includes('<script>'))
 })
 test('AND groups, OR alternatives and joint-context warning render faithfully', () => {
@@ -66,15 +67,15 @@ test('AND groups, OR alternatives and joint-context warning render faithfully', 
   q.jointContextRequired = true
   const html = render({ status: 'loaded', review: parse(review) }, 'en')
   assert.ok(html.includes(ai1Copy.en.allGroups) && html.includes(ai1Copy.en.oneOf))
-  assert.equal((html.match(/One of these items:/g) ?? []).length, 2)
+  assert.equal((html.match(/One of these items:/g) ?? []).length, 1)
   for (const part of q.components) assert.ok(html.includes(part.text))
   assert.ok(html.includes(ai1Copy.en.joint))
 })
-test('all plan states are historical; no current confirmation or save controls', () => {
+test('no current confirmation or save controls rendered in AI1 evidence panel', () => {
   for (const status of ['UNPREPARED', 'DRAFT', 'HR_CONFIRMED', 'STALE', null]) {
     const review = ready(); review.planStatus = status
     const html = render({ status: 'loaded', review: parse(review) })
-    assert.ok(html.includes(ai1Copy.vi.historical))
+    assert.ok(html.includes(ai1Copy.vi.pending))
     assert.ok(!html.includes('type="submit"'))
   }
 })
@@ -90,13 +91,15 @@ test('loading/empty/forbidden/network/invalid/not-performed/unavailable explicit
     }
   }
 })
-test('negation/truncation explanations visible as text; preserve raw unknown codes', () => {
+test('negation/truncation explanations visible as text; raw technical codes hidden', () => {
   const review = ready(); review.retrievalWarnings = ['M1_CONTEXT_TRUNCATED', 'FUTURE_WARNING']
+  review.requirements = [review.requirements[0]]
   review.requirements[0].evidence[0].reasonCodes = ['EXPLICIT_NEGATION_CUE']
   const html = render({ status: 'loaded', review: parse(review) }, 'en', true)
-  assert.ok(html.includes(`<p class="ai1-evidence__notice">${ai1Copy.en.warningText.EXPLICIT_NEGATION_CUE}</p>`))
+  assert.ok(html.includes(ai1Copy.en.warningText.EXPLICIT_NEGATION_CUE))
   assert.ok(html.includes(ai1Copy.en.warningText.M1_CONTEXT_TRUNCATED))
-  assert.ok(html.includes('FUTURE_WARNING'))
+  assert.ok(html.includes(ai1Copy.en.unknownNotice))
+  assert.ok(!html.includes('FUTURE_WARNING'))
   assert.ok(html.includes(ai1Copy.en.busy))
 })
 test('no-evidence and empty-requirements do not imply rejection', () => {
@@ -116,7 +119,7 @@ test('new copy preserves Unicode, source semantics and plan-unavailable evidence
     Object.assign(value.requirements[0].evidence[0], {source, evidenceId})
     assert.ok(render({status:'loaded', review:parse(value)}).includes(expected))
   }
-  const review = ready(); review.planStatus = 'UNAVAILABLE'
+  const review = ready(); review.planStatus = 'UNAVAILABLE'; review.requirements = [review.requirements[0]]
   const html = render({ status: 'loaded', review: parse(review) })
   assert.ok(html.includes(ai1Copy.vi.planUnavailable) && html.includes('<blockquote>'))
   for (const status of ['NOT_PERFORMED', 'UNAVAILABLE']) {
@@ -124,48 +127,54 @@ test('new copy preserves Unicode, source semantics and plan-unavailable evidence
     assert.ok(!render({ status: 'loaded', review: parse(review) }).includes(ai1Copy.vi.pending))
   }
 })
-test('identical quotes combine only visually and preserve every rank score and ID', () => {
+test('identical quotes combine visually without technical scores or raw IDs', () => {
   const review = ready(); const q = review.requirements[0]
   q.evidence.forEach((hit, i) => { hit.text = 'Identical exact text'; hit.similarityScore = 90 - i; hit.evidenceId = `source-${i}` })
   q.evidence[2].reasonCodes = ['EXPLICIT_NEGATION_CUE']
   q.reasonCodes = ['RETRIEVAL_IS_NOT_ENTAILMENT']; q.components = null; q.allOf = null
+  review.requirements = [q]
   const html = render({ status: 'loaded', review: parse(review) })
   assert.equal((html.match(/<blockquote>/g) ?? []).length, 1)
   assert.ok(html.includes('Cùng nội dung tại') && html.includes('3 vị trí'))
-  for (let i = 0; i < 3; i++) assert.ok(html.includes(`source-${i}`) && html.includes(`${90-i} / 100`))
+  assert.ok(!html.includes(' / 100') && !html.includes('source-0'))
   assert.ok(html.includes(ai1Copy.vi.warningText.EXPLICIT_NEGATION_CUE))
-  assert.ok(html.includes('RETRIEVAL_IS_NOT_ENTAILMENT'))
+  assert.ok(html.includes(ai1Copy.vi.warningText.RETRIEVAL_IS_NOT_ENTAILMENT))
+  assert.ok(!html.includes('RETRIEVAL_IS_NOT_ENTAILMENT'))
 })
 
-test('selected source disclosure opens readable occurrence labels; technical disclosures remain closed', () => {
+test('selected source disclosure opens readable occurrence labels; technical disclosures hidden', () => {
   const review = ready(); const q = review.requirements[0]; q.components = null; q.allOf = null
   q.evidence.forEach((hit, i) => { hit.text = 'Same quote'; hit.evidenceId = `opaque-${i}`; hit.reasonCodes = ['NEW_UNKNOWN_CODE'] })
+  review.requirements = [q]
   for (const locale of ['vi','en','ja']) {
     const html = render({status:'loaded', review:parse(review)}, locale)
     const sources = html.match(/<details class="ai1-evidence__sources" open="">(.*?)<\/details>/s)?.[1]
     assert.ok(sources?.includes(ai1Copy[locale].cvSources))
     assert.equal((sources.match(/<li>/g) ?? []).length, 3)
     assert.ok(!sources.includes('opaque-') && !sources.includes('NEW_UNKNOWN_CODE'))
-    assert.ok(html.includes(ai1Copy[locale].unknownNotice) && html.includes('NEW_UNKNOWN_CODE'))
-    assert.ok(!/<details class="ai1-evidence__provenance" open/.test(html))
+    assert.ok(html.includes(ai1Copy[locale].unknownNotice) && !html.includes('NEW_UNKNOWN_CODE'))
+    assert.ok(!html.includes('ai1-evidence__provenance'))
   }
 })
 test('source paths and importance map without guessing unknown values in all locales', () => {
   const paths = [['profile/summary','summary'],['profile/headline','headline'],['skills/uuid','skill'],['experiences/0','experience'],['projects/0','project'],['projects/0/technologies/1','technology'],['educations/0','education'],['certifications/0','certification'],['opaque-uuid','unknown']]
   for (const locale of ['vi','en','ja']) {
     for (const [id,label] of paths) {
-      const review=ready(); review.requirements[0].evidence = review.requirements[0].evidence.slice(0, 1)
+      const review=ready(); review.requirements = [review.requirements[0]]
+      review.requirements[0].evidence = review.requirements[0].evidence.slice(0, 1)
       Object.assign(review.requirements[0].evidence[0],{source:'FUTURE_SECTION',evidenceId:id})
       const html=render({status:'loaded',review:parse(review)},locale)
       assert.ok(html.includes(ai1Copy[locale].sources[label]))
     }
     for (const importance of ['core','preferred','supplementary','FUTURE_IMPORTANCE']) {
-      const review=ready(); review.requirements[0].components[0].importance=importance
+      const review=ready(); review.requirements = [review.requirements[0]]
+      review.requirements[0].components[0].importance=importance
       const html=render({status:'loaded',review:parse(review)},locale)
       assert.ok(html.includes(ai1Copy[locale].importance[importance] ?? ai1Copy[locale].importance.unknown))
     }
     for (const code of ['UNREVIEWED_DESCRIPTION_FALLBACK','INCOMPLETE_SEMANTIC_SCORING']) {
-      const review=ready(); review.requirements[0].reasonCodes=[code]
+      const review=ready(); review.requirements = [review.requirements[0]]
+      review.requirements[0].reasonCodes=[code]
       assert.ok(render({status:'loaded',review:parse(review)},locale).includes(ai1Copy[locale].warningText[code]))
     }
   }
@@ -191,9 +200,9 @@ test('whole Node.js component and its identical evidence render once, with no on
     assert.equal((html.match(/<blockquote>/g) ?? []).length, 1)
     assert.ok(!html.includes('ai1-evidence__components') && !html.includes('ai1-evidence__logic'))
     assert.ok(html.includes(ai1Copy[locale].importance.core))
-    const sourceBody = html.match(/<details class="ai1-evidence__sources" open="">(.*?)<\/details>/s)?.[1]
+    const sourceBody = html.match(/<details class="ai1-evidence__sources"[^>]*>(.*?)<\/details>/s)?.[1]
     assert.ok(sourceBody && !sourceBody.includes('99.99999403953552'))
-    assert.ok(html.includes('100.0 / 100'))
+    assert.ok(!html.includes('100.0 / 100'))
   }
 })
 
@@ -242,44 +251,46 @@ test('skill requirement filters out irrelevant passages and highlights exact ski
   assert.ok(html.includes(ai1Copy.vi.foundInSkills))
 })
 
-test('overview header shows intuitive summary pills and badges, avoiding confusing unprepared tags', () => {
+test('filter bar shows intuitive status pills and avoids confusing unprepared/technical tags', () => {
   const review = ready()
   review.planStatus = 'UNPREPARED'
   const html = render({ status: 'loaded', review: parse(review) })
-  // Displays summary pill e.g. "tiêu chí đối soát" and evidence count
-  assert.ok(html.includes(ai1Copy.vi.criteriaReview))
-  assert.ok(html.includes(ai1Copy.vi.hasEvidenceCount))
-  // Raw tag "Cấu trúc JD: Chưa thiết lập" is not shown in the overview header
-  const overviewHtml = html.match(/<div class="ai1-evidence__overview">(.*?)<\/div>/s)?.[1]
-  assert.ok(overviewHtml)
-  assert.ok(!overviewHtml.includes(ai1Copy.vi.unprepared))
-  assert.ok(overviewHtml.includes(ai1Copy.vi.criteriaReview))
+  assert.ok(html.includes(ai1Copy.vi.filterAll))
+  assert.ok(html.includes(ai1Copy.vi.filterMatched))
+  assert.ok(html.includes(ai1Copy.vi.filterWarning))
+  assert.ok(html.includes(ai1Copy.vi.filterMissing))
+  assert.ok(!html.includes(ai1Copy.vi.unprepared))
+  assert.ok(!html.includes(ai1Copy.vi.technical))
+  assert.ok(!html.includes(ai1Copy.vi.how))
 })
 
-test('left navigation categorizes into has-evidence and need-review, right side shows relevance pill', () => {
+test('grouped requirement list separates matched and need-review items without technical scores', () => {
   const review = ready()
   const q1 = structuredClone(review.requirements[0])
   q1.requirementId = 'req-1'
   q1.text = 'PostgreSQL'
-  q1.evidence = [{ evidenceId: 'skills/0', source: 'skill', text: 'PostgreSQL', similarityScore: 88.0, scoreMeaning: 'COSINE_RETRIEVAL_SIMILARITY_NOT_SUPPORT_PROBABILITY' }]
+  q1.retrievalStatus = 'CANDIDATE_EVIDENCE'
+  q1.reasonCodes = []
+  q1.components = null
+  q1.allOf = null
+  q1.jointContextRequired = false
+  q1.evidence = [{ evidenceId: 'experiences/0', source: 'experience', text: 'Managed PostgreSQL databases in production.', similarityScore: 88.0, scoreMeaning: 'COSINE_RETRIEVAL_SIMILARITY_NOT_SUPPORT_PROBABILITY' }]
 
   const q2 = structuredClone(review.requirements[0])
   q2.requirementId = 'req-2'
   q2.text = 'Kubernetes'
   q2.retrievalStatus = 'NO_EVIDENCE'
   q2.evidence = []
+  q2.components = null
+  q2.allOf = null
 
   review.requirements = [q1, q2]
   const html = render({ status: 'loaded', review: parse(review) })
 
-  // Left navigation has both categories
   assert.ok(html.includes(ai1Copy.vi.hasEvidenceGroup))
   assert.ok(html.includes(ai1Copy.vi.needReviewGroup))
-  // Right side relevance pill
-  assert.ok(html.includes(ai1Copy.vi.relevanceHigh))
-  assert.ok(html.includes('88.0 / 100'))
-  // Debug / Provenance collapsed at bottom
-  assert.ok(html.includes(ai1Copy.vi.technical))
+  assert.ok(!html.includes('88.0 / 100'))
+  assert.ok(!html.includes(ai1Copy.vi.technical))
 })
 
 const { findSkillOccurrence, createLatestRequestGuard, ApplicationReviewWorkspace } = loadTs('src/pages/RecruiterApplicationsPage/components/ApplicationReviewWorkspace.tsx', {
@@ -519,8 +530,8 @@ test('optional relevantSpan highlights an exact substring without changing evide
   for (const locale of ['vi', 'en', 'ja']) {
     const html = render({ status: 'loaded', review: parsed }, locale)
     assert.ok(html.includes('Context before. No <mark class="ai1-evidence__span-highlight">AWS experience</mark>. Context after. &lt;script&gt;unsafe()&lt;/script&gt;'))
-    assert.ok(html.includes(ai1Copy[locale].pending) && html.includes(ai1Copy[locale].originNote))
-    assert.ok(html.includes('100.0 / 100') && !html.includes('100%'))
+    assert.ok(html.includes(ai1Copy[locale].pending))
+    assert.ok(!html.includes('100.0 / 100') && !html.includes('100%'))
   }
 })
 
@@ -574,7 +585,7 @@ test('opens the contextual work passage and preserves the original ranks', () =>
   const html = render({ status: 'loaded', review: parse(review) }, 'en')
   assert.match(html, /aria-pressed="true">Passage 3</)
   assert.match(html, /<blockquote>Managed production AWS infrastructure with Terraform\.<\/blockquote>/)
-  assert.ok(html.includes('76.0 / 100') && html.includes('Passage 1') && html.includes('Passage 2'))
+  assert.ok(!html.includes('76.0 / 100') && html.includes('Passage 1') && html.includes('Passage 2'))
   assert.ok(!html.includes(ai1Copy.en.contextNeeded))
 })
 

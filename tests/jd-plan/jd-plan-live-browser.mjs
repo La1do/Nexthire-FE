@@ -71,6 +71,10 @@ try {
   const errors = []; page.on('pageerror', e => errors.push(e.message))
   await page.goto(`http://127.0.0.1:${server.httpServer.address().port}/__jd_live__?job=${jobId}`)
   await page.getByRole('button', { name: 'Chỉnh thành phiên bản mới', exact: true }).click()
+  const expandBtn = page.locator('.jd-source-card.is-enabled .jd-source-card__expand').first()
+  if ((await expandBtn.getAttribute('aria-expanded')) !== 'true') {
+    await expandBtn.click()
+  }
   const text = page.locator('.jd-plan__sources textarea').first()
   await text.fill('PostgreSQL')
   await page.getByRole('button', { name: 'Lưu phiên bản nháp mới', exact: true }).click()

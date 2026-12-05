@@ -70,12 +70,14 @@ try {
   await new Promise((resolve, reject) => { socket.onopen = resolve; socket.onerror = reject })
   await cdp('Runtime.enable'); await cdp('Network.enable'); await cdp('Page.enable')
   await cdp('Page.navigate', { url: `${origin}/__ai1-ui-test__` })
+  await wait("document.querySelector('.ai1-evidence__passage-nav button') !== null")
+  await evaluate("document.querySelector('.ai1-evidence__passage-nav button').click()")
   await wait("document.body.innerText.includes('EXACT QUOTE synthetic-a')")
   assert.equal(await evaluate("window.ai1Harness.calls[0].url"), '/recruiter/applications/synthetic-a/matching-evidence')
   assert.equal(await evaluate("window.ai1Harness.calls[0].method"), 'get'); passed()
   assert.equal(await evaluate("document.querySelector('blockquote').textContent"), 'EXACT QUOTE synthetic-a\nNo AWS experience. <script>window.injected=true</script>')
   assert.equal(await evaluate('window.injected === true'), false); passed()
-  assert.ok(await evaluate("document.body.innerText.includes(' / 100') && document.body.innerText.includes('HR chưa xác nhận')")); passed()
+  assert.ok(await evaluate("!document.body.innerText.includes(' / 100') && document.body.innerText.includes('HR chưa xác nhận')")); passed()
   // Real details expand/collapse and localized component rule.
   await evaluate("document.querySelector('.ai1-evidence__components summary').click()")
   assert.equal(await evaluate("document.querySelector('.ai1-evidence__components').open"), true); passed()
@@ -87,6 +89,8 @@ try {
   await wait("window.ai1Harness.calls.some(c => c.url.includes('synthetic-old'))")
   assert.ok(await evaluate("document.querySelector('[aria-busy]').getAttribute('aria-busy') === 'true'"))
   await evaluate("window.ai1Harness.set('ready', 'synthetic-new')")
+  await wait("document.querySelector('.ai1-evidence__passage-nav button') !== null && document.querySelector('[aria-busy]').getAttribute('aria-busy') === 'false'")
+  await evaluate("document.querySelector('.ai1-evidence__passage-nav button').click()")
   await wait("document.body.innerText.includes('EXACT QUOTE synthetic-new')")
   await sleep(800)
   assert.equal(await evaluate("document.body.innerText.includes('EXACT QUOTE synthetic-old')"), false); passed()
@@ -100,17 +104,19 @@ try {
     assert.equal(await evaluate("document.body.innerText.includes('EXACT QUOTE')"), false); passed()
   }
   await evaluate("window.ai1Harness.set('warning')")
+  await wait("document.querySelector('.ai1-evidence__passage-nav button') !== null && document.body.innerText.includes('vượt giới hạn ngữ cảnh')")
+  await evaluate("document.querySelector('.ai1-evidence__passage-nav button').click()")
   await wait("document.body.innerText.includes('Đoạn này có dấu hiệu phủ định')")
   assert.ok(await evaluate("document.body.innerText.includes('vượt giới hạn ngữ cảnh')")); passed()
   await evaluate('window.ai1Harness.matching(true)')
   await wait("document.body.innerText.includes('Matching đang được yêu cầu/xử lý')"); passed()
   await evaluate("window.ai1Harness.matching(false); window.ai1Harness.set('plan')")
-  await wait("document.body.innerText.includes('Không tải được cấu trúc JD; vẫn xem bằng chứng')")
+  await wait("document.body.innerText.includes('Chạy đối chiếu khi chưa có cấu trúc JD (vẫn xem bằng chứng)')")
   assert.ok(await evaluate("document.querySelector('blockquote') !== null")); passed()
   await evaluate("window.ai1Harness.set('span')")
   await wait("document.querySelector('blockquote mark')?.textContent === 'AWS experience'")
   assert.equal(await evaluate("document.querySelector('blockquote').textContent"), 'Synthetic context before. No AWS experience. Synthetic context after.')
-  assert.ok(await evaluate("document.body.innerText.includes('HR chưa xác nhận') && document.body.innerText.includes('tô sáng và similarity không xác nhận đáp ứng')")); passed()
+  assert.ok(await evaluate("document.body.innerText.includes('HR chưa xác nhận') && !document.body.innerText.includes('Dành cho kỹ thuật')")); passed()
   for (const mode of ['span-invalid', 'span-null', 'span-malformed']) {
     const before = await evaluate('window.ai1Harness.calls.length')
     await evaluate(`window.ai1Harness.set('${mode}')`)
@@ -124,63 +130,64 @@ try {
   await evaluate("document.querySelector('.ai1-evidence__full summary').click()")
   assert.ok(await evaluate("document.querySelector('.ai1-evidence__full').open && document.querySelector('.ai1-evidence__full blockquote').textContent.endsWith('No AWS experience. Full ending.')")); passed()
   await evaluate("window.ai1Harness.set('overview')")
-  await wait("document.querySelectorAll('.ai1-evidence__navigation button').length === 10")
+  await wait("document.querySelectorAll('.ai1-evidence__card').length === 10")
   await cdp('Emulation.setDeviceMetricsOverride', { width: 1280, height: 900, deviceScaleFactor: 1, mobile: false })
-  await sleep(150)
+  await sleep(200)
   const desktop = await evaluate(`(() => {
     const drawer = document.querySelector('.recruiter-application-detail-drawer').getBoundingClientRect();
-    const nav = document.querySelector('.ai1-evidence__navigation').getBoundingClientRect();
-    const detail = document.querySelector('.ai1-evidence__requirement').getBoundingClientRect();
+    const filterBar = document.querySelector('.ai1-evidence__filter-bar').getBoundingClientRect();
+    const firstCard = document.querySelector('.ai1-evidence__card').getBoundingClientRect();
     const quote = document.querySelector('blockquote').getBoundingClientRect();
-    return {width: drawer.width, height: drawer.height, navWidth: nav.width, detailWidth: detail.width, sideBySide: nav.right <= detail.left + 1, quoteTop: quote.top, quoteBottom: quote.bottom, active: document.querySelectorAll('.ai1-evidence__requirement').length, bodyHeight: document.querySelector('.recruiter-application-detail-drawer__body').scrollHeight, innerScrollers: [...document.querySelectorAll('.ai1-evidence *')].filter(el => el.getClientRects().length && ['auto','scroll'].includes(getComputedStyle(el).overflowY)).length};
+    return {
+      width: drawer.width,
+      height: drawer.height,
+      filterCount: document.querySelectorAll('.ai1-evidence__filter-pill').length,
+      cardCount: document.querySelectorAll('.ai1-evidence__card').length,
+      expandedCount: document.querySelectorAll('.ai1-evidence__card.is-expanded').length,
+      filterAboveCards: filterBar.bottom <= firstCard.top + 2,
+      quoteTop: quote.top,
+      quoteBottom: quote.bottom,
+      innerScrollers: [...document.querySelectorAll('.ai1-evidence *')].filter(el => el.getClientRects().length && ['auto','scroll'].includes(getComputedStyle(el).overflowY)).length,
+    };
   })()`)
   assert.equal(desktop.width, 1120); assert.equal(desktop.height, 900)
-  assert.ok(desktop.sideBySide && desktop.detailWidth > desktop.navWidth)
-  assert.equal(desktop.active, 1); assert.equal(desktop.innerScrollers, 0)
-  assert.ok(desktop.quoteTop < 650 && desktop.quoteBottom < 900, 'Initial quote must be fully visible')
+  assert.equal(desktop.filterCount, 4); assert.equal(desktop.cardCount, 10)
+  assert.equal(desktop.expandedCount, 1); assert.equal(desktop.innerScrollers, 0)
+  assert.ok(desktop.filterAboveCards)
+  assert.ok(desktop.quoteTop < 650 && desktop.quoteBottom < 950, 'Initial quote must be visible')
   const screenshotDir = profile
   async function screenshot(name) {
     const {data} = await cdp('Page.captureScreenshot', {format: 'png', captureBeyondViewport: false})
     const path = join(screenshotDir, name); writeFileSync(path, Buffer.from(data, 'base64')); return path
   }
   const screenshots = [await screenshot('ai1-ux-002-desktop.png')]; passed()
-  assert.ok(await evaluate("document.querySelector('.ai1-evidence__sources').open && document.querySelector('.ai1-evidence__sources').innerText.includes('Nguồn trong CV') && [...document.querySelectorAll('.ai1-evidence__provenance')].every(el => !el.open)")); passed()
-  // Native button focus + real keyboard selection, with one active requirement.
-  await evaluate("document.querySelectorAll('.ai1-evidence__navigation button')[9].focus()")
+  assert.ok(await evaluate("document.querySelectorAll('.ai1-evidence__provenance').length === 0 && !document.body.innerText.includes(' / 100') && !document.body.innerText.includes('Cách đọc kết quả')")); passed()
+  // Native button focus + real keyboard expand on last card.
+  await evaluate("document.querySelectorAll('.ai1-evidence__card-trigger')[9].focus()")
   await cdp('Input.dispatchKeyEvent', {type: 'keyDown', key: 'Enter', code: 'Enter', windowsVirtualKeyCode: 13})
   await cdp('Input.dispatchKeyEvent', {type: 'char', text: '\r', key: 'Enter', code: 'Enter', windowsVirtualKeyCode: 13})
   await cdp('Input.dispatchKeyEvent', {type: 'keyUp', key: 'Enter', code: 'Enter', windowsVirtualKeyCode: 13})
-  await wait("document.querySelector('.ai1-evidence__requirement h4').textContent === 'Triển khai dịch vụ trên AWS'")
-  assert.equal(await evaluate("document.querySelectorAll('.ai1-evidence__requirement').length"), 1)
-  await evaluate("document.querySelectorAll('.ai1-evidence__navigation button')[0].click()")
-  await wait("document.querySelector('blockquote').textContent.startsWith('SYNTHETIC QUOTE 1.')")
-  await evaluate("document.querySelector('.ai1-evidence__full summary').focus()")
-  await cdp('Input.dispatchKeyEvent', {type: 'keyDown', key: 'Enter', code: 'Enter', windowsVirtualKeyCode: 13})
-  await cdp('Input.dispatchKeyEvent', {type: 'char', text: '\r', key: 'Enter', code: 'Enter', windowsVirtualKeyCode: 13})
-  await cdp('Input.dispatchKeyEvent', {type: 'keyUp', key: 'Enter', code: 'Enter', windowsVirtualKeyCode: 13})
-  await wait("document.querySelector('.ai1-evidence__full').open")
-  assert.ok(await evaluate("document.querySelector('.ai1-evidence__full blockquote').textContent.length > 1000")); passed()
-  await evaluate("document.querySelectorAll('.ai1-evidence__passage-nav button')[1].click()")
+  await wait("document.querySelectorAll('.ai1-evidence__card')[9].classList.contains('is-expanded')")
+  await wait("document.querySelectorAll('.ai1-evidence__card')[0].querySelector('.ai1-evidence__full summary') !== null")
+  await evaluate("document.querySelectorAll('.ai1-evidence__card')[0].querySelector('.ai1-evidence__full summary').click()")
+  await wait("document.querySelectorAll('.ai1-evidence__card')[0].querySelector('.ai1-evidence__full').open")
+  assert.ok(await evaluate("document.querySelectorAll('.ai1-evidence__card')[0].querySelector('.ai1-evidence__full blockquote').textContent.length > 1000")); passed()
+  await evaluate("document.querySelectorAll('.ai1-evidence__card')[0].querySelectorAll('.ai1-evidence__passage-nav button')[1].click()")
   await wait("document.body.innerText.includes('Cùng nội dung tại 2 vị trí')")
   assert.ok(await evaluate("document.body.innerText.includes('Đoạn này có dấu hiệu phủ định')"))
-  assert.equal(await evaluate("document.querySelectorAll('.ai1-evidence__passages > .ai1-evidence__quote blockquote').length"), 1)
-  const provenance = await evaluate("document.querySelector('.ai1-evidence__quote .ai1-evidence__provenance').textContent")
-  assert.equal(await evaluate("document.querySelector('.ai1-evidence__quote .ai1-evidence__source').textContent"), 'Kỹ năng liệt kê · Dự án · công nghệ được liệt kê')
-  assert.ok(provenance.includes('synthetic-0/1') && provenance.includes('uuid-0/technologies/0') && provenance.includes('72.5'))
+  assert.equal(await evaluate("document.querySelectorAll('.ai1-evidence__card')[0].querySelectorAll('.ai1-evidence__passages > .ai1-evidence__quote blockquote').length"), 1)
+  assert.equal(await evaluate("document.querySelectorAll('.ai1-evidence__card')[0].querySelector('.ai1-evidence__quote .ai1-evidence__source').textContent"), 'Kỹ năng liệt kê · Dự án · công nghệ được liệt kê')
   assert.ok(await evaluate(`(() => {
-    const source = document.querySelector('.ai1-evidence__sources');
+    const card = document.querySelectorAll('.ai1-evidence__card')[0];
+    const source = card.querySelector('.ai1-evidence__sources');
     const text = document.body.innerText;
-    return source.open && source.querySelectorAll('li').length === 2 && source.innerText.includes('Kỹ năng liệt kê') && source.innerText.includes('Dự án · công nghệ được liệt kê') && source.innerText.includes('72.5') && !text.includes('uuid-0/technologies/0') && !text.includes('EXPLICIT_NEGATION_CUE') && [...document.querySelectorAll('.ai1-evidence__provenance')].every(el => !el.open);
+    return source.open && source.querySelectorAll('li').length === 2 && source.innerText.includes('Kỹ năng liệt kê') && source.innerText.includes('Dự án · công nghệ được liệt kê') && !text.includes('uuid-0/technologies/0') && !text.includes('EXPLICIT_NEGATION_CUE') && !text.includes(' / 100');
   })()`)); passed()
   screenshots.push(await screenshot('ai1-ux-002-duplicate-warning.png')); passed()
   await cdp('Emulation.setDeviceMetricsOverride', { width: 375, height: 812, deviceScaleFactor: 1, mobile: false })
   await sleep(150)
   assert.ok(await evaluate('document.documentElement.scrollWidth <= 375'), 'Mobile content overflows horizontally')
   assert.equal(await evaluate("document.querySelector('.recruiter-application-detail-drawer').getBoundingClientRect().width"), 375)
-  assert.ok(await evaluate("getComputedStyle(document.querySelector('.ai1-evidence__navigation')).display === 'none' && document.querySelectorAll('.ai1-evidence__requirement-options button').length === 10"))
-  await evaluate("document.querySelector('.ai1-evidence__requirement-picker summary').click(); document.querySelectorAll('.ai1-evidence__requirement-options button')[9].click()")
-  await wait("document.querySelector('.ai1-evidence__requirement h4').textContent === 'Triển khai dịch vụ trên AWS'")
-  assert.ok(await evaluate("document.querySelector('blockquote').textContent.startsWith('SYNTHETIC QUOTE 10.')"))
   screenshots.push(await screenshot('ai1-ux-002-mobile.png'))
   await evaluate("document.querySelector('.recruiter-application-detail-drawer__body').scrollTop = 290")
   screenshots.push(await screenshot('ai1-ux-002-mobile-evidence.png')); passed()

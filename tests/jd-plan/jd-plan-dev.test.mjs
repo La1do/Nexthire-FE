@@ -15,7 +15,11 @@ function load(file, mocks = {}) {
 }
 const types = load('src/types/requirement-plan.types.ts')
 const { planCopy } = load('src/pages/RecruiterJobsPage/components/requirement-plan/planCopy.ts')
-const { RequirementEditor } = load('src/pages/RecruiterJobsPage/components/requirement-plan/RequirementEditor.tsx', { '../../../../types/requirement-plan.types': types })
+const tooltipMod = load('src/pages/RecruiterJobsPage/components/requirement-plan/PlanTooltip.tsx')
+const { RequirementEditor } = load('src/pages/RecruiterJobsPage/components/requirement-plan/RequirementEditor.tsx', {
+  '../../../../types/requirement-plan.types': types,
+  './PlanTooltip': tooltipMod,
+})
 const row = () => ({ requirement_id: 'requirements/0', original_text: 'Use SQL and AWS or Azure.', components: [
   { id: 'sql', query: 'Use SQL', source_quote: 'SQL', importance: 'core' },
   { id: 'aws', query: 'Use AWS', source_quote: 'AWS', importance: 'core' },
@@ -44,10 +48,23 @@ test('v2 parser preserves sources, supports selected quotes and rejects tamperin
   }
 })
 test('v2 source editor shows retained headings and source-exact query fields safely', () => {
-  const { SourceQueryEditor } = load('src/pages/RecruiterJobsPage/components/requirement-plan/SourceQueryEditor.tsx')
-  const html = renderToStaticMarkup(React.createElement(SourceQueryEditor, { rows: v2Inspection().plan.sources, vi: true, readOnly: false, onChange() {} }))
-  assert.ok(html.includes('Requirements:')); assert.ok(html.includes('Use SQL.'))
-  assert.ok(html.includes('Dùng tìm bằng chứng')); assert.ok(html.includes('Trích dẫn truy hồi'))
+  const { SourceQueryEditor } = load('src/pages/RecruiterJobsPage/components/requirement-plan/SourceQueryEditor.tsx', {
+    './planCopy': { planCopy },
+    './PlanTooltip': tooltipMod,
+  })
+  const v2 = v2Inspection()
+  const compactHtml = renderToStaticMarkup(React.createElement(SourceQueryEditor, { rows: v2.plan.sources, vi: true, readOnly: false, onChange() {} }))
+  assert.ok(compactHtml.includes('Requirements:')); assert.ok(compactHtml.includes('Use SQL.'))
+  assert.ok(compactHtml.includes('Tìm bằng chứng CV')); assert.ok(compactHtml.includes('Cụm dò CV (1)'))
+  assert.ok(!compactHtml.includes('<textarea'))
+  const expandedHtml = renderToStaticMarkup(React.createElement(SourceQueryEditor, {
+    rows: v2.plan.sources,
+    copy: planCopy.vi,
+    readOnly: false,
+    budgetIssues: [{ source_id: 'v2/requirements/1', component_id: 'whole', tokens: 300, code: 'QUERY_TOKEN_LIMIT_EXCEEDED' }],
+    onChange() {},
+  }))
+  assert.ok(expandedHtml.includes('Câu/từ khóa mẫu dò trong CV')); assert.ok(expandedHtml.includes('<textarea'))
 })
 test('SQL AND (AWS OR Azure) is valid; original source/order preserved', () => {
   assert.equal(issues(row()).length, 0)

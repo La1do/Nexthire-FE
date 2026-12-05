@@ -2,6 +2,7 @@ import { useEffect, useId, useRef, useState } from 'react'
 import type { PlannedRequirement, PlanImportance } from '../../../../types/requirement-plan.types'
 import { removePlanComponent, validatePlanEdits } from '../../../../types/requirement-plan.types'
 import type { PlanCopy } from './planCopy'
+import { PlanTooltip } from './PlanTooltip'
 
 function ruleText(row: PlannedRequirement, copy: PlanCopy) {
   if (validatePlanEdits([row], [row]).length) return copy.incomplete
@@ -61,7 +62,7 @@ export function RequirementEditor({ rows, onChange, readOnly, copy, onStagedChan
   }
   return <>
     <div className="jd-plan__table-wrap"><table className="jd-plan__summary-table">
-      <thead><tr><th>{copy.requirement}</th><th>{copy.importanceLabel}</th><th><span className="jd-plan__sr-only">{copy.actionsLabel}</span></th></tr></thead>
+      <thead><tr><th>{copy.requirement}</th><th><span className="jd-plan__th-flex"><span>{copy.importanceLabel}</span><PlanTooltip label={copy.importanceLabel} text={copy.coreHint} /></span></th><th><span className="jd-plan__sr-only">{copy.actionsLabel}</span></th></tr></thead>
       <tbody>{rows.map((r, index) => <tr key={r.requirement_id}>
         <td><span className="jd-plan__row-number">{index + 1}</span><span>{r.original_text}</span>{r.components.length > 1 && <small className="jd-plan__table-rule">{ruleText(r, copy)}</small>}</td>
         <td>{r.components.length === 1 ? (readOnly ? copy.importance[r.components[0].importance] : <select aria-label={`${copy.importanceLabel} · ${index + 1}`} value={r.components[0].importance} onChange={e => onChange(rows.map((value, i) => i === index ? { ...r, components: [{ ...r.components[0], importance: e.target.value as PlanImportance }] } : value))}>{Object.entries(copy.importance).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select>) : <span>{r.components.length} {copy.itemsCount}</span>}</td>
@@ -71,7 +72,7 @@ export function RequirementEditor({ rows, onChange, readOnly, copy, onStagedChan
     {selection && row && <dialog ref={dialog} className="jd-plan__dialog" aria-labelledby={titleId} onKeyDown={event => {
       if (event.key !== 'Tab') return
       const element = event.currentTarget
-      const controls = [...element.querySelectorAll<HTMLElement>('button, input, select, textarea, summary, a[href], [tabindex]')]
+      const controls = Array.from(element.querySelectorAll<HTMLElement>('button, input, select, textarea, summary, a[href], [tabindex]'))
         .filter(control => !control.matches(':disabled') && control.tabIndex >= 0 && control.getClientRects().length > 0)
       const first = controls[0], last = controls[controls.length - 1]
       if (!first || !last) { event.preventDefault(); element.focus(); return }
@@ -83,7 +84,7 @@ export function RequirementEditor({ rows, onChange, readOnly, copy, onStagedChan
         <header className="jd-plan__dialog-header"><h3 id={titleId}>{copy.requirement} {selection.index + 1}</h3><button type="button" aria-label={copy.closeDialog} onClick={() => dismiss()}>×</button></header>
         <p className="jd-plan__dialog-source">{row.original_text}</p>
         {stale && <p role="alert" className="jd-plan__notice">{copy.conflict}</p>}
-        <div className="jd-plan__dialog-body"><fieldset className="jd-plan__fields jd-plan__dialog-fields">
+        <div className="jd-plan__dialog-body"><fieldset disabled={disabled} className="jd-plan__fields jd-plan__dialog-fields">
           {row.components.length > 1 && <p className="jd-plan__relation-hint">{copy.relationHint}</p>}
           <div className="jd-plan__edit-table-wrap"><table className="jd-plan__edit-table"><thead><tr>{row.components.length > 1 && <th>{copy.connection}</th>}<th>{copy.itemText}</th><th>{copy.importanceLabel}</th>{!disabled && <th><span className="jd-plan__sr-only">{copy.actionsLabel}</span></th>}</tr></thead>
             <tbody>{ordered.map((c, index) => <tr className="jd-plan__component" key={c.id}>

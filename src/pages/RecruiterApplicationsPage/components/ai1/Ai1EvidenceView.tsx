@@ -1,6 +1,22 @@
-import { useState } from 'react'
-import { Search } from 'lucide-react'
-import type { HrEvidence, HrReview } from '../../../../types/hr-review.types'
+import { Fragment, useEffect, useMemo, useState } from 'react'
+import { AnimatePresence, MotionConfig, motion } from 'framer-motion'
+import {
+  AlertTriangle,
+  CheckCircle2,
+  ChevronDown,
+  MinusCircle,
+  RefreshCw,
+  Search,
+  Sparkles,
+} from 'lucide-react'
+import type {
+  HrEvidence,
+  HrReview,
+} from '../../../../types/hr-review.types'
+
+type HrRequirement = HrReview['requirements'][number]
+type HrRequirementComponent = NonNullable<HrRequirement['components']>[number]
+type HrReviewStatus = HrReview['assessmentStatus']
 import type { Ai1Copy } from './ai1Copy'
 import { selectEvidencePreview } from './evidenceDisplay'
 import './ai1-evidence-panel.css'
@@ -19,628 +35,724 @@ export type JumpToPdfPayload = {
   occurrence?: number | null
 }
 
+type FilterKey = 'all' | 'matched' | 'warning' | 'missing'
+type RequirementStatus = 'matched' | 'warning' | 'missing'
+
 type Props = {
   state: Ai1ViewState
   copy: Ai1Copy
   isMatching: boolean
   onRefresh: () => void
-  onJumpToPdf?: (payload: JumpToPdfPayload | string) => void
-  renderCopilot?: (review: HrReview, selectRequirementById: (requirementId: string) => void) => React.ReactNode
+  onJumpToPdf?: (payload: JumpToPdfPayload) => void
 }
 
-function emitJumpToPdf(
-  handler: ((payload: JumpToPdfPayload | string) => void) | undefined,
-  phrase: string,
-  snippetText?: string,
-  source?: string,
-  sourceSection?: string,
-) {
-  if (!handler) return
-  handler({ phrase, snippetText, source, sourceSection })
+const BENIGN_REASON_CODES = new Set(['EXACT_KEYWORD_MATCH', 'EXACT_TERM_MATCH', 'LEXICAL_ABSENT_PENALTY'])
+
+function sourceLabel(evidenceId: string, source: string, copy: Ai1Copy): string {
+  const path = evidenceId.toLowerCase()
+  const section = source.toLowerCase()
+  if (path.startsWith('profile/summary') || section === 'summary') return copy.sources.summary
+  if (path.startsWith('profile/headline') || section === 'headline') return copy.sources.headline
+  if (path.startsWith('profile')) return copy.sources.profile
+  if (path.startsWith('skills/') || section === 'skill') return copy.sources.skill
+  if (path.startsWith('experiences/') || section === 'experience') return copy.sources.experience
+  if (path.includes('/technologies/') || section === 'technology') return copy.sources.technology
+  if (path.startsWith('projects/') || section === 'project') return copy.sources.project
+  if (path.startsWith('educations/') || section === 'education') return copy.sources.education
+  if (path.startsWith('certifications/') || section === 'certification') return copy.sources.certification
+  return copy.sources.unknown
 }
 
-const generalCodes = new Set(['RETRIEVAL_IS_NOT_ENTAILMENT', 'PAIR_THRESHOLD_NOT_RETRIEVAL_CALIBRATED'])
-
-function Warnings({ codes, copy }: { codes: string[]; copy: Ai1Copy }) {
-  const specific = [...new Set(codes)].filter(code => !generalCodes.has(code))
-  if (!specific.length) return null
-  return (
-    <div className="ai1-evidence__warnings">
-      {specific.map(code => Object.hasOwn(copy.warningText, code)
-        ? <p className="ai1-evidence__notice" key={code}>{copy.warningText[code as keyof Ai1Copy['warningText']]}</p>
-        : <p className="ai1-evidence__notice" key={code}>{copy.unknownNotice}</p>)}
-    </div>
-  )
-}
-
-function sourceLabel(hit: HrEvidence, copy: Ai1Copy) {
-  const id = hit.evidenceId
-  if ((hit.source.toLowerCase() === 'project' || /^projects?\//.test(id)) && /\/technologies\/\d+$/.test(id)) return copy.sources.technology
-  if (id === 'profile/summary') return copy.sources.summary
-  if (id === 'profile/headline') return copy.sources.headline
-  const section = hit.source.toLowerCase()
-  if (Object.hasOwn(copy.sources, section)) return copy.sources[section as keyof Ai1Copy['sources']]
-  const pathSection = id.split('/')[0]
-  const sections: Record<string, keyof Ai1Copy['sources']> = {
-    profile: 'profile', skill: 'skill', skills: 'skill',
-    experience: 'experience', experiences: 'experience',
-    project: 'project', projects: 'project',
-    education: 'education', educations: 'education',
-    certification: 'certification', certifications: 'certification',
-  }
-  return copy.sources[sections[pathSection] ?? 'unknown']
-}
-
-function isExactSkillMatch(hit: HrEvidence): boolean {
-  return (hit.reasonCodes ?? []).includes('EXACT_KEYWORD_MATCH')
+function isExactSkillMatch(hit: HrEvidence, copy: Ai1Copy): boolean {
+  const hasExact = hit.reasonCodes?.includes('EXACT_KEYWORD_MATCH') ?? false
+  return hasExact && sourceLabel(hit.evidenceId, hit.source, copy) === copy.sources.skill
 }
 
 function hasLexicalPenalty(hit: HrEvidence): boolean {
-  return (hit.reasonCodes ?? []).includes('LEXICAL_ABSENT_PENALTY')
+  return hit.reasonCodes?.includes('LEXICAL_ABSENT_PENALTY') ?? false
 }
 
-function highlightSpan(fullText: string, span: string | null | undefined): React.ReactNode {
-  if (!span?.trim() || !fullText.includes(span)) return fullText
-  const idx = fullText.indexOf(span)
+function highlightSpan(text: string, span: string | null | undefined) {
+  if (!span) return text
+  const index = text.indexOf(span)
+  if (index < 0) return text
   return (
     <>
-      {idx > 0 && fullText.slice(0, idx)}
+      {text.slice(0, index)}
       <mark className="ai1-evidence__span-highlight">{span}</mark>
-      {idx + span.length < fullText.length && fullText.slice(idx + span.length)}
+      {text.slice(index + span.length)}
     </>
   )
 }
 
-function getRelevanceTier(score: number): 'high' | 'medium' | 'low' {
-  if (score >= 80) return 'high'
-  if (score >= 60) return 'medium'
-  return 'low'
-}
-
-function getRelevanceLabel(score: number, copy: Ai1Copy): string {
-  if (score >= 80) return copy.relevanceHigh
-  if (score >= 60) return copy.relevanceMedium
-  return copy.relevanceLow
-}
-
-function extractMatchingKeywords(passageText: string, reqText: string): string[] {
-  if (!passageText || !reqText) return []
-  const normPassage = passageText.toLowerCase()
-  const rawTerms = reqText
-    .replace(/[,;!?()]/g, ' ')
-    .replace(/\.(?=\s|$)/g, ' ')
-    .split(/\s+/)
-    .map(w => w.trim())
-    .filter(w => w.length >= 2)
-
+function extractMatchingKeywords(reqText: string, passages: HrEvidence[]): string[] {
   const stopWords = new Set([
-    'hiểu', 'biết', 'về', 'có', 'kinh', 'nghiệm', 'thành', 'thạo', 'nắm', 'vững',
-    'kỹ', 'năng', 'sử', 'dụng', 'làm', 'việc', 'với', 'các', 'cho', 'và', 'hoặc',
-    'trong', 'được', 'tốt', 'yêu', 'cầu', 'ưu', 'tiên', 'cần', 'tham', 'gia', 'phát', 'triển',
-    'the', 'a', 'an', 'and', 'or', 'in', 'on', 'at', 'to', 'for', 'of', 'with',
-    'experience', 'knowledge', 'good', 'skills', 'understanding',
+    'with', 'and', 'for', 'the', 'from', 'that', 'this', 'have', 'has', 'are', 'was',
+    'kinh', 'nghiem', 'lam', 'viec', 'voi', 'trong', 'cac', 'duoc', 'cua', 'cho', 'khi',
+    'can', 'biet', 'hieu', 'su', 'dung', 'phat', 'trien', 'xay', 'yeu', 'cau',
+    'nam', 'tu', 'den', 'hoac', 'va', 'nhu', 've', 'mot', 'nhung', 'nhieu', 'tot',
   ])
+  const reqTokens = reqText
+    .split(/[\s,;()/]+/)
+    .map((t) => t.trim())
+    .filter((t) => t.length >= 2 && !stopWords.has(t.toLowerCase()))
 
-  const found: string[] = []
-  const commonPhrases = ['gitlab ci', 'rest api', 'ci/cd', 'docker compose', 'next.js', 'node.js', 'react native']
-  const reqLower = reqText.toLowerCase()
-  for (const phrase of commonPhrases) {
-    if (reqLower.includes(phrase) && normPassage.includes(phrase)) {
-      found.push(phrase)
+  const matched = new Set<string>()
+  const corpus = passages.map((p) => p.text.toLowerCase()).join(' ')
+  for (const token of reqTokens) {
+    const clean = token.replace(/^[^a-zA-Z0-9\u00C0-\u1EF9]+|[^a-zA-Z0-9\u00C0-\u1EF9+#.]+$/g, '')
+    if (clean.length >= 2 && corpus.includes(clean.toLowerCase())) {
+      matched.add(clean)
     }
   }
-
-  for (const term of rawTerms) {
-    const termLower = term.toLowerCase()
-    if (stopWords.has(termLower)) continue
-    const regex = new RegExp(`\\b${term.replace(/[-/\\^$*+?.()|[\]{}]/g, '\\$&')}\\b`, 'i')
-    if (regex.test(passageText)) {
-      found.push(term)
-    }
-  }
-
-  const seen = new Set<string>()
-  const result: string[] = []
-  for (const item of found) {
-    const lower = item.toLowerCase()
-    const coveredByExisting = [...seen].some(
-      existing => existing !== lower && (existing.includes(`.${lower}`) || existing.includes(`${lower}.`) || existing.includes(` ${lower}`) || existing.includes(`${lower} `)),
-    )
-    if (!seen.has(lower) && !coveredByExisting) {
-      seen.add(lower)
-      const m = passageText.match(new RegExp(`\\b${item.replace(/[-/\\^$*+?.()|[\]{}]/g, '\\$&')}\\b`, 'i'))
-      result.push(m ? m[0] : item)
-    }
-  }
-  return result
+  return Array.from(matched).slice(0, 5)
 }
 
-function hasEvidence(q: HrReview['requirements'][number], contextual = false): boolean {
-  if (q.retrievalStatus !== 'CANDIDATE_EVIDENCE' || !q.evidence || q.evidence.length === 0) {
-    return false
+function filterUsableEvidence(items: HrEvidence[]): HrEvidence[] {
+  return items.filter((h) => !hasLexicalPenalty(h))
+}
+
+function getAllUsableEvidence(q: HrRequirement): HrEvidence[] {
+  const top = filterUsableEvidence(q.evidence)
+  if (top.length > 0) return top
+  return filterUsableEvidence((q.components ?? []).flatMap((c) => c.evidence))
+}
+
+function classifyRequirement(q: HrRequirement): {
+  status: RequirementStatus
+  usableEvidence: HrEvidence[]
+  needsContext: boolean
+  hasNegation: boolean
+} {
+  const usableEvidence = getAllUsableEvidence(q)
+  const preview = selectEvidencePreview(filterUsableEvidence(q.evidence), q.text)
+  const activeHit = preview.index !== null ? filterUsableEvidence(q.evidence)[preview.index] : usableEvidence[0]
+  const reqWarnings = (q.reasonCodes ?? []).filter((code) => !BENIGN_REASON_CODES.has(code))
+  const hitWarnings = (activeHit?.reasonCodes ?? []).filter((code) => !BENIGN_REASON_CODES.has(code))
+  const hasNegation =
+    reqWarnings.includes('EXPLICIT_NEGATION_CUE') ||
+    reqWarnings.includes('TOOL_MENTION_WITH_NEGATION_REQUIRES_REVIEW') ||
+    hitWarnings.includes('EXPLICIT_NEGATION_CUE') ||
+    hitWarnings.includes('TOOL_MENTION_WITH_NEGATION_REQUIRES_REVIEW')
+
+  if (
+    usableEvidence.length === 0 ||
+    q.retrievalStatus === 'NO_EVIDENCE'
+  ) {
+    return { status: 'missing', usableEvidence: [], needsContext: false, hasNegation: false }
   }
-  const visibleItems = q.evidence.filter(item => !hasLexicalPenalty(item))
-  if (visibleItems.length === 0) {
-    return false
+
+  const isExactKeyword = activeHit?.reasonCodes?.includes('EXACT_KEYWORD_MATCH') ?? false
+  const effectiveNeedsContext = preview.needsContext && !isExactKeyword
+
+  if (
+    q.retrievalStatus === 'INSUFFICIENT_SIGNAL' ||
+    q.retrievalStatus === 'REVIEW_REQUIRED' ||
+    q.retrievalStatus === 'SCORER_UNAVAILABLE' ||
+    effectiveNeedsContext ||
+    q.jointContextRequired ||
+    reqWarnings.length > 0 ||
+    hitWarnings.length > 0
+  ) {
+    return { status: 'warning', usableEvidence, needsContext: effectiveNeedsContext, hasNegation }
   }
-  if (contextual && q.text) {
-    return selectEvidencePreview(visibleItems, q.text).index !== null
+
+  return { status: 'matched', usableEvidence, needsContext: false, hasNegation: false }
+}
+
+function buildOneLineSummary(
+  classification: ReturnType<typeof classifyRequirement>,
+  copy: Ai1Copy,
+): string {
+  if (classification.status === 'missing') {
+    return copy.summaryMissing
   }
-  return true
+  if (classification.hasNegation) {
+    return copy.summaryNegation
+  }
+  if (classification.needsContext) {
+    return copy.summaryContextNeeded
+  }
+  const best = classification.usableEvidence[0]
+  if (!best) return copy.summaryMissing
+  if (isExactSkillMatch(best, copy)) {
+    return copy.summaryFoundInSkills
+  }
+  const compact = best.text.replace(/\s+/g, ' ').trim()
+  return compact.length > 150 ? `${compact.slice(0, 147)}…` : compact
+}
+
+function getLeadingImportance(q: HrRequirement, copy: Ai1Copy): string | null {
+  const importance = q.components?.[0]?.importance
+  if (!importance) return null
+  return copy.importance[importance as keyof typeof copy.importance] ?? copy.importance.unknown
 }
 
 export function getBestSearchPhrase(hit: HrEvidence): string {
-  // A span is usable only when it is literally part of the returned passage.
-  // Never substitute requirement words or a four-word prefix for the quote.
-  return hit.relevantSpan?.trim() && hit.text.includes(hit.relevantSpan)
-    ? hit.relevantSpan.trim()
-    : hit.text.trim()
+  const span = hit.relevantSpan?.trim()
+  if (span && span.length >= 2 && hit.text.includes(span)) {
+    return span
+  }
+  return hit.text
+}
+
+function Warnings({ codes, copy }: { codes?: string[]; copy: Ai1Copy }) {
+  const visibleCodes = (codes ?? []).filter((code) => !BENIGN_REASON_CODES.has(code))
+  if (visibleCodes.length === 0) return null
+  return (
+    <ul className="ai1-evidence__warnings">
+      {visibleCodes.map((code) => (
+        <li key={code}>
+          {copy.warningText[code as keyof typeof copy.warningText] ?? copy.unknownNotice}
+        </li>
+      ))}
+    </ul>
+  )
 }
 
 function Evidence({
   items,
-  copy,
   requirementText,
-  contextual,
+  emptyText,
+  copy,
   onJumpToPdf,
 }: {
   items: HrEvidence[]
+  requirementText: string
+  emptyText: string
   copy: Ai1Copy
-  requirementText?: string
-  contextual: boolean
-  onJumpToPdf?: (payload: JumpToPdfPayload | string) => void
+  onJumpToPdf?: (payload: JumpToPdfPayload) => void
 }) {
-  const [selected, setSelected] = useState<number | null>(null)
-  if (!items || items.length === 0) {
-    return <p className="ai1-evidence__no-evidence">{copy.noEvidence}</p>
-  }
+  const validItems = filterUsableEvidence(items)
+  const preview = selectEvidencePreview(validItems, requirementText)
+  const [manualIndex, setManualIndex] = useState<number | null>(null)
+  useEffect(() => {
+    setManualIndex(null)
+  }, [items, requirementText])
 
-  // BE already filtered/penalised via gated scoring — show not-found card when
-  // all items carry LEXICAL_ABSENT_PENALTY (i.e. keyword genuinely absent from CV).
-  const visibleItems = items.filter(item => !hasLexicalPenalty(item))
-  if (visibleItems.length === 0) {
-    return (
-      <div className="ai1-evidence__not-found">
-        <div className="ai1-evidence__not-found-badge">
-          <span>{copy.skillNotFound}</span>
-        </div>
-        <p className="ai1-evidence__not-found-desc">
-          {copy.skillNotFoundDesc.replace('{skill}', requirementText || '')}
-        </p>
-      </div>
-    )
-  }
+  if (validItems.length === 0) return <p className="ai1-evidence__muted">{emptyText}</p>
 
-  const preview = contextual && requirementText
-    ? selectEvidencePreview(visibleItems, requirementText)
-    : { index: 0, needsContext: false }
+  const activeIndex =
+    manualIndex !== null && validItems[manualIndex]
+      ? manualIndex
+      : (preview.index ?? 0)
+  const showQuote = !(preview.needsContext && manualIndex === null)
 
-  const groups: Array<Array<{ hit: HrEvidence; rank: number }>> = []
-  items.forEach((hit, index) => {
-    if (hasLexicalPenalty(hit)) return
-    const existing = groups.find(group => group[0].hit.text === hit.text)
-    if (existing) existing.push({ hit, rank: index + 1 })
-    else groups.push([{ hit, rank: index + 1 }])
+  const groups = new Map<string, { item: HrEvidence; rank: number }[]>()
+  validItems.forEach((item, index) => {
+    const entries = groups.get(item.text) ?? []
+    entries.push({ item, rank: index + 1 })
+    groups.set(item.text, entries)
   })
-  const preferred = preview.index === null ? null : visibleItems[preview.index]
-  const preferredGroup = preferred === null ? null : groups.findIndex(group => group[0].hit.text === preferred.text)
-  const active = selected ?? preferredGroup
-  const group = groups[active ?? 0] ?? groups[0]
-  const hit = group[0].hit
-  const showSkillMatch = active !== null && isExactSkillMatch(hit)
-  const tier = getRelevanceTier(hit.similarityScore)
-  const relevanceText = getRelevanceLabel(hit.similarityScore, copy)
-  const matchedKeywords = requirementText ? extractMatchingKeywords(hit.text, requirementText) : []
-  const bestSearchPhrase = getBestSearchPhrase(hit)
-  const quoteSource = sourceLabel(hit, copy)
+
+  const selected = validItems[activeIndex] ?? validItems[0]
+  const sameText = groups.get(selected.text) ?? [{ item: selected, rank: activeIndex + 1 }]
+  const sources = [...new Set(sameText.map((entry) => sourceLabel(entry.item.evidenceId, entry.item.source, copy)))]
+  const exactSkill = isExactSkillMatch(selected, copy)
+  const matchedKeywords = extractMatchingKeywords(requirementText, validItems)
+  const truncated = selected.text.length > 480
 
   return (
     <div className="ai1-evidence__passages">
-      {showSkillMatch && (
-        <div className="ai1-evidence__skill-highlight" role="status">
-          <span className="ai1-evidence__skill-highlight-text">{copy.foundInSkills}</span>
-        </div>
-      )}
-      <h5>{copy.evidence}</h5>
-      <p className="ai1-evidence__metadata">{copy.originNote}</p>
-      {preview.needsContext && <p className="ai1-evidence__notice">{copy.contextNeeded}</p>}
-      <div className="ai1-evidence__passage-nav" aria-label={copy.evidence}>
-        {groups.map((grp, index) => (
+      {preview.needsContext && manualIndex === null ? (
+        <p className="ai1-evidence__notice ai1-evidence__notice--warning">{copy.contextNeeded}</p>
+      ) : null}
+
+      <div className="ai1-evidence__passage-toolbar">
+        {validItems.length > 1 || preview.needsContext ? (
+          <div className="ai1-evidence__passage-nav" role="group" aria-label={copy.evidence}>
+            {validItems.map((hit, index) => (
+              <button
+                key={`${hit.evidenceId}:${index}`}
+                type="button"
+                className={index === activeIndex && showQuote ? 'is-active' : undefined}
+                aria-pressed={index === activeIndex && showQuote}
+                onClick={() => setManualIndex(index)}
+              >
+                {copy.passage} {index + 1}
+              </button>
+            ))}
+          </div>
+        ) : <span />}
+
+        {onJumpToPdf ? (
           <button
             type="button"
-            key={grp[0].rank}
-            aria-pressed={active === index}
-            onClick={() => setSelected(index)}
+            className="ai1-evidence__jump-pdf-btn"
+            onClick={() =>
+              onJumpToPdf({
+                phrase: getBestSearchPhrase(selected),
+                snippetText: selected.text,
+                source: sources.join(' · '),
+                sourceSection: selected.source,
+              })
+            }
           >
-            {copy.passage} {grp.map(item => item.rank).join(' / ')}
-            {grp.some(item => item.hit.reasonCodes?.some(code => !generalCodes.has(code))) && (
-              <span className="ai1-evidence__warning-badge"> · {copy.warnings}</span>
-            )}
+            <Search size={14} aria-hidden="true" />
+            <span>{copy.jumpToPdf}</span>
           </button>
-        ))}
+        ) : null}
       </div>
-      <div
-        className="ai1-evidence__quote"
-        key={group[0].rank}
-        hidden={active === null}
-      >
-        <div className="ai1-evidence__quote-heading">
-          <span className="ai1-evidence__source">
-            {[...new Set(group.map(item => sourceLabel(item.hit, copy)))].join(' · ')}
-          </span>
-          <div className="ai1-evidence__quote-actions">
-            {onJumpToPdf && (
-              <button
-                type="button"
-                className="ai1-evidence__jump-pdf-btn"
-                onClick={(e) => {
-                  e.stopPropagation()
-                  emitJumpToPdf(onJumpToPdf, bestSearchPhrase, hit.text, quoteSource, hit.source)
-                }}
-                title="Định vị và bôi vàng câu này trên file PDF gốc"
-              >
-                <Search size={12} />
-                <span>{copy.jumpToPdf}</span>
-              </button>
-            )}
-            <span className={`ai1-evidence__relevance-pill ai1-evidence__relevance-pill--${tier}`}>
-              <span className="ai1-evidence__relevance-dot" />
-              <span>{relevanceText} · <strong>{hit.similarityScore.toFixed(1)} / 100</strong></span>
+
+      <div className="ai1-evidence__quote" hidden={!showQuote}>
+        <div className="ai1-evidence__meta">
+          <span className="ai1-evidence__source">{sources.join(' · ')}</span>
+          {exactSkill ? (
+            <span className="ai1-evidence__badge ai1-evidence__badge--matched">
+              {copy.foundInSkills}
             </span>
-          </div>
+          ) : null}
         </div>
-        {matchedKeywords.length > 0 && (
-          <div className="ai1-evidence__matched-keywords">
-            <span className="ai1-evidence__matched-label">{copy.matchedKeywordsLabel}:</span>
-            {matchedKeywords.map(kw => (
-              <span key={kw} className="ai1-evidence__keyword-badge">{kw}</span>
+
+        {matchedKeywords.length > 0 ? (
+          <div className="ai1-evidence__keywords">
+            <span className="ai1-evidence__keywords-label">{copy.matchedKeywordsLabel}:</span>
+            {matchedKeywords.map((kw) => (
+              <span key={kw} className="ai1-evidence__keyword-tag">{kw}</span>
             ))}
           </div>
-        )}
-        {group.length > 1 && <p className="ai1-evidence__duplicate">{copy.duplicate} {group.length} {copy.positions}</p>}
-        <Warnings codes={group.flatMap(item => item.hit.reasonCodes ?? [])} copy={copy} />
-        {hit.text.length > 650 ? (
-          <>
-            <blockquote>{highlightSpan(hit.text.slice(0, 650), hit.relevantSpan)}…</blockquote>
-            <details className="ai1-evidence__full">
-              <summary>{copy.fullQuote}</summary>
-              <blockquote>{highlightSpan(hit.text, hit.relevantSpan)}</blockquote>
-            </details>
-          </>
-        ) : (
-          <blockquote>{highlightSpan(hit.text, hit.relevantSpan)}</blockquote>
-        )}
-        <details className="ai1-evidence__sources" open>
-          <summary>{copy.cvSources}</summary>
-          <ul>
-            {group.map(({ hit: h, rank }) => (
-              <li key={`${rank}:${h.evidenceId}`}>
-                {group.length > 1 && <strong>{sourceLabel(h, copy)}</strong>}
-                <span>{copy.rank}: {rank}{group.length > 1 && <> · {copy.similarity}: {h.similarityScore.toFixed(1)} / 100</>}</span>
-              </li>
-            ))}
-          </ul>
-        </details>
-        <details className="ai1-evidence__provenance">
-          <summary>{copy.technical}</summary>
-          {group.map(({ hit: h, rank }) => (
-            <dl key={`${rank}:${h.evidenceId}`}>
-              <dt>{copy.passage} {rank} · {sourceLabel(h, copy)}</dt>
-              <dd>{copy.source}: {h.source}</dd>
-              <dd>ID: {h.evidenceId}</dd>
-              <dd>{copy.similarity}: {h.similarityScore} / 100</dd>
-              <dd>{(h.reasonCodes ?? []).join(' · ')}</dd>
-            </dl>
-          ))}
-        </details>
+        ) : null}
+
+        {sameText.length > 1 ? (
+          <p className="ai1-evidence__muted">
+            {copy.duplicate} {sameText.length} {copy.positions}
+          </p>
+        ) : null}
+
+        <blockquote>
+          {highlightSpan(
+            truncated ? `${selected.text.slice(0, 480)}…` : selected.text,
+            truncated ? null : selected.relevantSpan,
+          )}
+        </blockquote>
+
+        {truncated ? (
+          <details className="ai1-evidence__full">
+            <summary>{copy.fullQuote}</summary>
+            <blockquote>{highlightSpan(selected.text, selected.relevantSpan)}</blockquote>
+          </details>
+        ) : null}
+
+        <Warnings
+          codes={[...new Set(sameText.flatMap((entry) => entry.item.reasonCodes ?? []))]}
+          copy={copy}
+        />
+
+        {sameText.length > 0 ? (
+          <details className="ai1-evidence__sources" open={sameText.length > 1}>
+            <summary>{copy.cvSources}</summary>
+            <ul>
+              {sameText.map(({ item, rank }) => (
+                <li key={`${item.evidenceId}:${rank}`}>
+                  <span>{sourceLabel(item.evidenceId, item.source, copy)}</span>
+                </li>
+              ))}
+            </ul>
+          </details>
+        ) : null}
       </div>
     </div>
   )
 }
 
 function RetrievalState({ status, copy }: { status?: string | null; copy: Ai1Copy }) {
-  const label = status && Object.hasOwn(copy.retrieval, status) ? copy.retrieval[status as keyof Ai1Copy['retrieval']] : copy.pending
-  const isFound = status === 'CANDIDATE_EVIDENCE'
-  const isMissing = status === 'INSUFFICIENT_SIGNAL' || status === 'NO_EVIDENCE'
-  const className = `ai1-evidence__status ${isFound ? 'ai1-evidence__status--matched' : isMissing ? 'ai1-evidence__status--missing' : ''}`
-  return <span className={className}>{label}</span>
+  if (!status || status === 'CANDIDATE_EVIDENCE') return null
+  return (
+    <p className="ai1-evidence__muted">
+      {copy.retrieval[status as keyof typeof copy.retrieval] ?? copy.unknown}
+    </p>
+  )
 }
 
-function Requirement({
-  requirement,
+function RequirementDetail({
+  q,
   copy,
-  index,
-  contextual,
   onJumpToPdf,
 }: {
-  requirement: HrReview['requirements'][number]
+  q: HrRequirement
   copy: Ai1Copy
-  index: number
-  contextual: boolean
-  onJumpToPdf?: (payload: JumpToPdfPayload | string) => void
+  onJumpToPdf?: (payload: JumpToPdfPayload) => void
 }) {
-  const part = requirement.components?.length === 1 ? requirement.components[0] : null
-  const sameEvidence = (items: HrEvidence[]) => JSON.stringify(items) === JSON.stringify(requirement.evidence)
-  const wholeDuplicate = Boolean(part && part.text === requirement.text
-    && requirement.allOf?.length === 1 && requirement.allOf[0].length === 1 && requirement.allOf[0][0] === part.componentId
-    && part.modelSuggestion === requirement.modelSuggestion && part.retrievalStatus === requirement.retrievalStatus
-    && JSON.stringify(part.reasonCodes ?? []) === JSON.stringify(requirement.reasonCodes ?? [])
-    && sameEvidence(part.evidence))
+  const byId = new Map<string, HrRequirementComponent>(
+    (q.components ?? []).map((c) => [c.componentId, c]),
+  )
+  const parentQuotes = new Set(filterUsableEvidence(q.evidence).map((h) => h.text))
+  const sameQuotes = (items: HrEvidence[]) => {
+    const valid = filterUsableEvidence(items)
+    return valid.length > 0 && valid.length === parentQuotes.size && valid.every((h) => parentQuotes.has(h.text))
+  }
+  const sameCodes = (a?: string[], b?: string[]) =>
+    JSON.stringify([...new Set(a ?? [])].sort()) === JSON.stringify([...new Set(b ?? [])].sort())
+  const singleComponent = q.components?.length === 1 && (!q.allOf || q.allOf.length <= 1) ? q.components[0] : null
+  const hideSingle =
+    singleComponent !== null &&
+    singleComponent.text.trim() === q.text.trim() &&
+    (filterUsableEvidence(singleComponent.evidence).length === 0 || sameQuotes(singleComponent.evidence)) &&
+    sameCodes(singleComponent.reasonCodes, q.reasonCodes)
 
   return (
-    <article className="ai1-evidence__requirement" aria-label={`${copy.selected} ${index + 1}`}>
-      <div className="ai1-evidence__requirement-header">
-        <p className="ai1-evidence__eyebrow">{copy.selected} · {index + 1}</p>
-        <h4>{requirement.text}</h4>
-        <div className="ai1-evidence__requirement-badges">
-          <RetrievalState status={requirement.retrievalStatus} copy={copy} />
-          {wholeDuplicate && part && part.importance !== "unknown" && (
-            <span className="ai1-evidence__importance-badge">
-              {copy.importance[part.importance as keyof Ai1Copy["importance"]] ?? copy.importance.unknown}
-            </span>
-          )}
-        </div>
-      </div>
-      {requirement.modelSuggestion !== null && <p className="ai1-evidence__proposal">{copy.proposal}: {copy[requirement.modelSuggestion]}</p>}
-      {requirement.jointContextRequired && <p className="ai1-evidence__notice">{copy.joint}</p>}
-      <Warnings codes={requirement.reasonCodes ?? []} copy={copy} />
-      <Evidence items={requirement.evidence} copy={copy} requirementText={requirement.text} contextual={contextual} onJumpToPdf={onJumpToPdf} />
-      {wholeDuplicate && part && part.importance !== "unknown" && <p className="ai1-evidence__metadata">{copy.importance[part.importance as keyof Ai1Copy["importance"]] ?? copy.importance.unknown}</p>}
-      <details className="ai1-evidence__provenance">
-        <summary>{copy.technical}</summary>
-        <p>{requirement.requirementId}</p>
-        {wholeDuplicate && part && <p>{part.componentId} · {part.importance}</p>}
-        <p>{(requirement.reasonCodes ?? []).join(' · ')}</p>
-      </details>
-      {wholeDuplicate ? null : requirement.componentAnalysis !== 'NOT_PERFORMED' && requirement.components?.length ? (
+    <div className="ai1-evidence__detail-body">
+      <RetrievalState status={q.retrievalStatus} copy={copy} />
+      {q.jointContextRequired ? <p className="ai1-evidence__notice">{copy.joint}</p> : null}
+      <Warnings codes={q.reasonCodes} copy={copy} />
+      <Evidence
+        items={q.evidence}
+        requirementText={q.text}
+        emptyText={copy.noEvidence}
+        copy={copy}
+        onJumpToPdf={onJumpToPdf}
+      />
+      {q.components && q.components.length > 0 && !hideSingle ? (
         <details className="ai1-evidence__components">
-          <summary>{copy.components} ({requirement.components.length})</summary>
-          {requirement.components.length > 1 && requirement.allOf?.length ? (
-            <div className="ai1-evidence__logic">
-              <p>{copy.rule} · {copy.allGroups}:</p>
-              <ol>
-                {requirement.allOf.map((group, groupIndex) => (
-                  <li key={groupIndex}>
-                    {copy.oneOf}:
-                    <ul>
-                      {group.map(id => (
-                        <li key={id}>{requirement.components?.find(p => p.componentId === id)?.text ?? copy.unknown}</li>
-                      ))}
-                    </ul>
-                  </li>
-                ))}
-              </ol>
+          <summary>{copy.components} ({q.components.length})</summary>
+          <p className="ai1-evidence__logic">
+            <strong>{copy.rule}:</strong> {copy.allGroups}.
+          </p>
+          {(q.allOf ?? q.components.map((c) => [c.componentId])).map((group, index) => (
+            <div key={index} className="ai1-evidence__group">
+              {group.length > 1 ? <p className="ai1-evidence__or">{copy.oneOf}:</p> : null}
+              {group.map((id) => {
+                const c = byId.get(id)
+                if (!c) return null
+                const shared = sameQuotes(c.evidence)
+                return (
+                  <div key={c.componentId} className="ai1-evidence__component">
+                    <div className="ai1-evidence__component-header">
+                      <strong>{c.text}</strong>
+                      <span className="ai1-evidence__tag">
+                        {copy.importance[c.importance as keyof typeof copy.importance] ?? copy.importance.unknown}
+                      </span>
+                    </div>
+                    <RetrievalState status={c.retrievalStatus} copy={copy} />
+                    <Warnings codes={c.reasonCodes} copy={copy} />
+                    {shared ? (
+                      <p className="ai1-evidence__muted">{copy.sharedEvidence}</p>
+                    ) : (
+                      <Evidence
+                        items={c.evidence}
+                        requirementText={c.text}
+                        emptyText={copy.noEvidence}
+                        copy={copy}
+                        onJumpToPdf={onJumpToPdf}
+                      />
+                    )}
+                  </div>
+                )
+              })}
             </div>
-          ) : null}
-          {requirement.components.map(compPart => (
-            <section className="ai1-evidence__component" key={compPart.componentId}>
-              <h5>{compPart.text}</h5>
-              <p className="ai1-evidence__metadata">{copy.importance[compPart.importance as keyof Ai1Copy['importance']] ?? copy.importance.unknown}</p>
-              <RetrievalState status={compPart.retrievalStatus} copy={copy} />
-              {compPart.modelSuggestion !== null && <p className="ai1-evidence__proposal">{copy.proposal}: {copy[compPart.modelSuggestion]}</p>}
-              <Warnings codes={compPart.reasonCodes ?? []} copy={copy} />
-              {sameEvidence(compPart.evidence) ? (
-                compPart.evidence.length ? <p className="ai1-evidence__metadata">{copy.sharedEvidence}</p> : null
-              ) : (
-                <Evidence items={compPart.evidence} copy={copy} requirementText={compPart.text} contextual={contextual} onJumpToPdf={onJumpToPdf} />
-              )}
-              <details className="ai1-evidence__provenance">
-                <summary>{copy.technical}</summary>
-                <p>{compPart.importance} · {compPart.componentId}</p>
-                <p>{(compPart.reasonCodes ?? []).join(' · ')}</p>
-              </details>
-            </section>
           ))}
         </details>
-      ) : <p className="ai1-evidence__metadata">{copy.missingComponents}</p>}
+      ) : null}
+    </div>
+  )
+}
+
+function RequirementCard({
+  q,
+  classification,
+  isExpanded,
+  onToggle,
+  copy,
+  onJumpToPdf,
+}: {
+  q: HrRequirement
+  classification: ReturnType<typeof classifyRequirement>
+  isExpanded: boolean
+  onToggle: () => void
+  copy: Ai1Copy
+  onJumpToPdf?: (payload: JumpToPdfPayload) => void
+}) {
+  const importance = getLeadingImportance(q, copy)
+  const leadHit = classification.usableEvidence[0]
+  const leadSource = leadHit ? sourceLabel(leadHit.evidenceId, leadHit.source, copy) : null
+  const isSkillHit = leadHit ? isExactSkillMatch(leadHit, copy) : false
+  const summaryText = buildOneLineSummary(classification, copy)
+
+  const StatusIcon =
+    classification.status === 'matched'
+      ? CheckCircle2
+      : classification.status === 'warning'
+        ? AlertTriangle
+        : MinusCircle
+
+  return (
+    <article className={`ai1-evidence__card ai1-evidence__card--${classification.status}${isExpanded ? ' is-expanded' : ''}`}>
+      <button
+        type="button"
+        className="ai1-evidence__card-trigger"
+        aria-expanded={isExpanded}
+        onClick={onToggle}
+      >
+        <span className={`ai1-evidence__card-icon is-${classification.status}`} aria-hidden="true">
+          <StatusIcon size={18} />
+        </span>
+
+        <span className="ai1-evidence__card-main">
+          <span className="ai1-evidence__card-title">{q.text}</span>
+          <span className="ai1-evidence__card-badges">
+            {importance ? (
+              <span className="ai1-evidence__tag ai1-evidence__tag--importance">{importance}</span>
+            ) : null}
+            {leadSource ? (
+              <span className="ai1-evidence__tag">{leadSource}</span>
+            ) : null}
+            {isSkillHit ? (
+              <span className="ai1-evidence__tag ai1-evidence__tag--skill">
+                <Sparkles size={11} aria-hidden="true" />
+                {copy.foundInSkills}
+              </span>
+            ) : null}
+          </span>
+          <span className="ai1-evidence__card-summary">{summaryText}</span>
+        </span>
+
+        <span className="ai1-evidence__card-chevron" aria-hidden="true">
+          <span className="ai1-evidence__card-action-label">
+            {isExpanded ? copy.hideDetails : copy.showDetails}
+          </span>
+          <ChevronDown size={16} className={isExpanded ? 'is-rotated' : undefined} />
+        </span>
+      </button>
+
+      <AnimatePresence initial={false}>
+        {isExpanded ? (
+          <motion.div
+            key="detail"
+            className="ai1-evidence__card-drawer"
+            initial={{ height: 0, opacity: 0 }}
+            animate={{ height: 'auto', opacity: 1 }}
+            exit={{ height: 0, opacity: 0 }}
+            transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
+          >
+            <div className="ai1-evidence__card-drawer-inner">
+              <RequirementDetail q={q} copy={copy} onJumpToPdf={onJumpToPdf} />
+            </div>
+          </motion.div>
+        ) : null}
+      </AnimatePresence>
     </article>
   )
+}
+
+const STATUS_KEYS: Record<Exclude<HrReviewStatus, 'PENDING_REVIEW'>, 'unavailable' | 'notPerformed'> = {
+  UNAVAILABLE: 'unavailable',
+  NOT_PERFORMED: 'notPerformed',
 }
 
 function Review({
   review,
   copy,
   onJumpToPdf,
-  renderCopilot,
 }: {
   review: HrReview
   copy: Ai1Copy
-  onJumpToPdf?: (payload: JumpToPdfPayload | string) => void
-  renderCopilot?: (review: HrReview, selectRequirementById: (requirementId: string) => void) => React.ReactNode
+  onJumpToPdf?: (payload: JumpToPdfPayload) => void
 }) {
-  const [selected, setSelected] = useState(0)
-  const [filterMode, setFilterMode] = useState<'all' | 'evidenced' | 'needsReview'>('all')
-  const [requirementSearch, setRequirementSearch] = useState('')
-  const requirement = review.requirements[selected] ?? review.requirements[0]
-  const plans: Record<string, string> = {
-    UNPREPARED: copy.unprepared,
-    DRAFT: copy.draft,
-    HR_CONFIRMED: copy.confirmed,
-    STALE: copy.stale,
-    UNAVAILABLE: copy.planUnavailable,
-  }
+  const [activeFilter, setActiveFilter] = useState<FilterKey>('all')
 
-  const contextual = review.assessmentSource === 'M1_RETRIEVAL'
-  const withEvidenceList = review.requirements.map((q, index) => ({ q, index })).filter(item => hasEvidence(item.q, contextual))
-  const needReviewList = review.requirements.map((q, index) => ({ q, index })).filter(item => !hasEvidence(item.q, contextual))
-  const visibleRequirements =
-    filterMode === 'evidenced'
-      ? withEvidenceList
-      : filterMode === 'needsReview'
-        ? needReviewList
-        : review.requirements.map((q, index) => ({ q, index }))
+  const classified = useMemo(
+    () =>
+      review.requirements.map((q) => ({
+        requirement: q,
+        classification: classifyRequirement(q),
+      })),
+    [review.requirements],
+  )
 
-  function selectRequirementById(requirementId: string) {
-    const idx = review.requirements.findIndex(item => item.requirementId === requirementId)
-    if (idx >= 0) {
-      setFilterMode('all')
-      setSelected(idx)
+  const counts = useMemo(() => {
+    let matched = 0
+    let warning = 0
+    let missing = 0
+    for (const item of classified) {
+      if (item.classification.status === 'matched') matched++
+      else if (item.classification.status === 'warning') warning++
+      else missing++
+    }
+    return { all: classified.length, matched, warning, missing }
+  }, [classified])
+
+  const filtered = useMemo(() => {
+    if (activeFilter === 'all') return classified
+    return classified.filter((item) => item.classification.status === activeFilter)
+  }, [classified, activeFilter])
+
+  const needReviewItems = useMemo(
+    () => filtered.filter((item) => item.classification.status !== 'matched'),
+    [filtered],
+  )
+  const matchedItems = useMemo(
+    () => filtered.filter((item) => item.classification.status === 'matched'),
+    [filtered],
+  )
+
+  const [expandedIds, setExpandedIds] = useState<Record<string, boolean>>(() => {
+    if (classified.length <= 2) {
+      return Object.fromEntries(classified.map((c) => [c.requirement.requirementId, true]))
+    }
+    const first = needReviewItems[0] ?? matchedItems[0]
+    return first ? { [first.requirement.requirementId]: true } : {}
+  })
+
+  useEffect(() => {
+    setActiveFilter('all')
+    if (classified.length <= 2) {
+      setExpandedIds(Object.fromEntries(classified.map((c) => [c.requirement.requirementId, true])))
+    } else {
+      const first = classified.find((c) => c.classification.status !== 'matched') ?? classified[0]
+      setExpandedIds(first ? { [first.requirement.requirementId]: true } : {})
+    }
+  }, [classified])
+
+  if (review.assessmentStatus && review.assessmentStatus !== 'PENDING_REVIEW') {
+    const key = STATUS_KEYS[review.assessmentStatus as Exclude<HrReviewStatus, 'PENDING_REVIEW'>]
+    if (key) {
+      return <p className="ai1-evidence__notice">{copy[key]}</p>
     }
   }
 
+  const toggleCard = (id: string) => {
+    setExpandedIds((prev) => ({ ...prev, [id]: !prev[id] }))
+  }
+
+  const filterTabs: Array<{ key: FilterKey; label: string; count: number }> = [
+    { key: 'all', label: copy.filterAll, count: counts.all },
+    { key: 'matched', label: copy.filterMatched, count: counts.matched },
+    { key: 'warning', label: copy.filterWarning, count: counts.warning },
+    { key: 'missing', label: copy.filterMissing, count: counts.missing },
+  ]
+
   return (
-    <>
-      {renderCopilot ? renderCopilot(review, selectRequirementById) : null}
-      <div className="ai1-evidence__overview">
-        <div className="ai1-evidence__summary-pills">
-          <button
-            type="button"
-            aria-pressed={filterMode === 'all'}
-            onClick={() => setFilterMode('all')}
-            className={`ai1-evidence__pill ai1-evidence__pill--total ai1-evidence__filter-pill${filterMode === 'all' ? ' ai1-evidence__filter-pill--active' : ''}`}
-          >
-            <span className="ai1-evidence__pill-badge">{review.requirements.length}</span>
-            <span>{copy.criteriaReview}</span>
-          </button>
-          {withEvidenceList.length > 0 && (
-            <button
-              type="button"
-              aria-pressed={filterMode === 'evidenced'}
-              onClick={() => {
-                setFilterMode(prev => prev === 'evidenced' ? 'all' : 'evidenced')
-                if (withEvidenceList[0]) setSelected(withEvidenceList[0].index)
-              }}
-              className={`ai1-evidence__badge-indicator ai1-evidence__badge-indicator--green ai1-evidence__filter-pill${filterMode === 'evidenced' ? ' ai1-evidence__filter-pill--active' : ''}`}
-            >
-              <span className="ai1-evidence__badge-dot ai1-evidence__badge-dot--green" />
-              <span>{withEvidenceList.length} {copy.hasEvidenceCount}</span>
-            </button>
-          )}
-          {needReviewList.length > 0 && (
-            <button
-              type="button"
-              aria-pressed={filterMode === 'needsReview'}
-              onClick={() => {
-                setFilterMode(prev => prev === 'needsReview' ? 'all' : 'needsReview')
-                if (needReviewList[0]) setSelected(needReviewList[0].index)
-              }}
-              className={`ai1-evidence__badge-indicator ai1-evidence__badge-indicator--amber ai1-evidence__filter-pill${filterMode === 'needsReview' ? ' ai1-evidence__filter-pill--active' : ''}`}
-            >
-              <span className="ai1-evidence__badge-dot ai1-evidence__badge-dot--amber" />
-              <span>{needReviewList.length} {copy.needReviewCount}</span>
-            </button>
-          )}
-          {review.assessmentStatus === 'PENDING_REVIEW' && (
-            <span className="ai1-evidence__badge-indicator ai1-evidence__badge-indicator--pending">
-              {copy.pending}
-            </span>
-          )}
-          {review.planStatus === 'UNAVAILABLE' && (
-            <span className="ai1-evidence__badge-indicator ai1-evidence__badge-indicator--pending">
-              {copy.planUnavailable}
-            </span>
+    <Fragment>
+      {review.planStatus === 'UNAVAILABLE' ? (
+        <p className="ai1-evidence__notice">{copy.planUnavailable}</p>
+      ) : null}
+
+      <Warnings codes={review.retrievalWarnings} copy={copy} />
+
+      {classified.length === 0 ? (
+        <p className="ai1-evidence__muted">{copy.noRequirements}</p>
+      ) : (
+        <div className="ai1-evidence__workspace">
+          <div className="ai1-evidence__filter-bar" role="tablist" aria-label={copy.navigation}>
+            {filterTabs.map((tab) => (
+              <button
+                key={tab.key}
+                type="button"
+                role="tab"
+                aria-selected={activeFilter === tab.key}
+                className={`ai1-evidence__filter-pill is-${tab.key}${activeFilter === tab.key ? ' is-active' : ''}`}
+                onClick={() => setActiveFilter(tab.key)}
+              >
+                <span>{tab.label}</span>
+                <span className="ai1-evidence__filter-count">{tab.count}</span>
+              </button>
+            ))}
+          </div>
+
+          {filtered.length === 0 ? (
+            <p className="ai1-evidence__empty-filter">{copy.emptyFilterResult}</p>
+          ) : (
+            <div className="ai1-evidence__groups">
+              {needReviewItems.length > 0 ? (
+                <section className="ai1-evidence__section">
+                  <header className="ai1-evidence__section-head is-warning">
+                    <AlertTriangle size={16} aria-hidden="true" />
+                    <h4>{copy.needReviewGroup}</h4>
+                    <span className="ai1-evidence__section-count">{needReviewItems.length}</span>
+                  </header>
+                  <div className="ai1-evidence__cards">
+                    {needReviewItems.map(({ requirement, classification }) => (
+                      <RequirementCard
+                        key={requirement.requirementId}
+                        q={requirement}
+                        classification={classification}
+                        isExpanded={Boolean(expandedIds[requirement.requirementId])}
+                        onToggle={() => toggleCard(requirement.requirementId)}
+                        copy={copy}
+                        onJumpToPdf={onJumpToPdf}
+                      />
+                    ))}
+                  </div>
+                </section>
+              ) : null}
+
+              {matchedItems.length > 0 ? (
+                <section className="ai1-evidence__section">
+                  <header className="ai1-evidence__section-head is-matched">
+                    <CheckCircle2 size={16} aria-hidden="true" />
+                    <h4>{copy.hasEvidenceGroup}</h4>
+                    <span className="ai1-evidence__section-count">{matchedItems.length}</span>
+                  </header>
+                  <div className="ai1-evidence__cards">
+                    {matchedItems.map(({ requirement, classification }) => (
+                      <RequirementCard
+                        key={requirement.requirementId}
+                        q={requirement}
+                        classification={classification}
+                        isExpanded={Boolean(expandedIds[requirement.requirementId])}
+                        onToggle={() => toggleCard(requirement.requirementId)}
+                        copy={copy}
+                        onJumpToPdf={onJumpToPdf}
+                      />
+                    ))}
+                  </div>
+                </section>
+              ) : null}
+            </div>
           )}
         </div>
-      </div>
-      <Warnings codes={review.retrievalWarnings ?? []} copy={copy} />
-      {review.assessmentSource === 'VERIFIER_DIAGNOSTIC' && <p className="ai1-evidence__notice">{copy.diagnostic}</p>}
-      {review.assessmentStatus === 'NOT_PERFORMED' ? (
-        <p>{copy.notPerformed}</p>
-      ) : review.assessmentStatus === 'UNAVAILABLE' ? (
-        <p role="status">{copy.unavailable}</p>
-      ) : !requirement ? (
-        <p>{copy.noRequirements}</p>
-      ) : (
-        <>
-          <details className="ai1-evidence__requirement-picker">
-            <summary>{selected + 1}/{review.requirements.length} · {requirement.text}</summary>
-            <label>{copy.navigation}<input type="search" aria-label={copy.navigation} value={requirementSearch} onChange={e => setRequirementSearch(e.target.value)} /></label>
-            <div className="ai1-evidence__requirement-options">
-              {review.requirements.map((q, i) => q.text.toLocaleLowerCase().includes(requirementSearch.toLocaleLowerCase()) && <button key={q.requirementId} type="button" aria-pressed={selected === i} onClick={e => { setSelected(i); e.currentTarget.closest('details')?.removeAttribute('open') }}><span>{i + 1}.</span> {q.text}</button>)}
-            </div>
-          </details>
-          <div className="ai1-evidence__workspace">
-            <nav className="ai1-evidence__navigation" aria-label={copy.navigation}>
-              <div className="ai1-evidence__nav-header">
-                <h4>{copy.navigation} <span>{review.requirements.length}</span></h4>
-              </div>
-              <div className="ai1-evidence__nav-group">
-                <div className="ai1-evidence__nav-group-title">
-                  <span className="ai1-evidence__nav-group-title--green">
-                    <span className="ai1-evidence__nav-group-dot ai1-evidence__nav-group-dot--green" />
-                    {copy.hasEvidenceGroup} ({withEvidenceList.length})
-                  </span>
-                  <span className="ai1-evidence__nav-group-title--amber" style={{ marginLeft: 'auto' }}>
-                    <span className="ai1-evidence__nav-group-dot ai1-evidence__nav-group-dot--amber" />
-                    {copy.needReviewGroup} ({needReviewList.length})
-                  </span>
-                </div>
-                {visibleRequirements.map(({ q, index: i }) => {
-                  const itemHasEvidence = hasEvidence(q, contextual)
-                  return (
-                    <button
-                      type="button"
-                      key={q.requirementId}
-                      aria-current={selected === i ? 'true' : undefined}
-                      onClick={() => setSelected(i)}
-                      className={`ai1-evidence__nav-btn ${selected === i ? 'ai1-evidence__nav-btn--active' : ''}`}
-                    >
-                      <span className={`ai1-evidence__number ${itemHasEvidence ? 'ai1-evidence__number--green' : 'ai1-evidence__number--amber'}`}>
-                        {i + 1}
-                      </span>
-                      <span className="ai1-evidence__nav-btn-text">{q.text}</span>
-                    </button>
-                  )
-                })}
-              </div>
-            </nav>
-            <Requirement
-              key={requirement.requirementId}
-              requirement={requirement}
-              index={selected}
-              contextual={review.assessmentSource === 'M1_RETRIEVAL'}
-              copy={copy}
-              onJumpToPdf={onJumpToPdf}
-            />
-          </div>
-        </>
       )}
-      <details className="ai1-evidence__provenance">
-        <summary>{copy.technical}</summary>
-        <p>{copy.historical}</p>
-        <dl>
-          <dt>{copy.model}</dt><dd>AI1 · {review.retrievalModelVersion ?? '—'}</dd>
-          <dt>{copy.plan}</dt><dd>{plans[review.planStatus ?? ''] ?? copy.unknown}</dd>
-          <dt>Result</dt><dd>{review.resultId}</dd>
-          <dt>JD snapshot</dt><dd>{review.jobSnapshotSha256 ?? '—'}</dd>
-          <dt>CV snapshot</dt><dd>{review.candidateSnapshotSha256 ?? '—'}</dd>
-          <dt>Reason</dt><dd>{review.reason}</dd>
-        </dl>
-        <p>{(review.retrievalWarnings ?? []).join(' · ')}</p>
-      </details>
-    </>
+    </Fragment>
   )
 }
 
-export function Ai1EvidenceView({ state, copy, isMatching, onRefresh, onJumpToPdf, renderCopilot }: Props) {
+export function Ai1EvidenceView({
+  state,
+  copy,
+  isMatching,
+  onRefresh,
+  onJumpToPdf,
+}: Props) {
   return (
-    <section className="recruiter-application-detail-card ai1-evidence" aria-label={copy.title} aria-busy={state.status === 'loading'}>
-      <div className="ai1-evidence__header">
-        <h3>{copy.title}</h3>
-        <button type="button" onClick={onRefresh} disabled={state.status === 'loading'}>{copy.refresh}</button>
-      </div>
-      <p className="ai1-evidence__guidance">{copy.disclaimer}</p>
-      <details className="ai1-evidence__help">
-        <summary>{copy.how}</summary>
-        <p>{copy.warningText.RETRIEVAL_IS_NOT_ENTAILMENT}</p>
-        <p>{copy.warningText.PAIR_THRESHOLD_NOT_RETRIEVAL_CALIBRATED}</p>
-      </details>
-      {isMatching && <p role="status">{copy.busy}</p>}
-      {state.status === 'loading' ? (
-        <p role="status">{copy.loading}</p>
-      ) : state.status === 'error' ? (
-        <p role="alert">{copy[state.kind]}</p>
-      ) : state.review === null ? (
-        <p role="status">{copy.empty}</p>
-      ) : (
-        <Review
-          key={`${state.review.applicationId}:${state.review.resultId}`}
-          review={state.review}
-          copy={copy}
-          onJumpToPdf={onJumpToPdf}
-          renderCopilot={renderCopilot}
-        />
-      )}
-    </section>
+    <MotionConfig reducedMotion="user">
+      <section className="ai1-evidence" aria-busy={state.status === 'loading'}>
+        <header className="ai1-evidence__header">
+          <div className="ai1-evidence__title-wrap">
+            <h3>{copy.title}</h3>
+            {state.status === 'loaded' && state.review && state.review.assessmentStatus === 'PENDING_REVIEW' ? (
+              <span className="ai1-evidence__status-pill">
+                {copy.pending}
+              </span>
+            ) : null}
+          </div>
+          <button
+            type="button"
+            className="ai1-evidence__refresh-btn"
+            onClick={onRefresh}
+            disabled={state.status === 'loading'}
+          >
+            <RefreshCw size={14} className={state.status === 'loading' ? 'is-spinning' : undefined} aria-hidden="true" />
+            <span>{copy.refresh}</span>
+          </button>
+        </header>
+
+        {isMatching ? (
+          <p className="ai1-evidence__notice ai1-evidence__notice--busy">{copy.busy}</p>
+        ) : null}
+
+        {state.status === 'loading' ? (
+          <p className="ai1-evidence__muted">{copy.loading}</p>
+        ) : null}
+        {state.status === 'error' ? (
+          <p className="ai1-evidence__error">{copy[state.kind]}</p>
+        ) : null}
+        {state.status === 'loaded' && !state.review ? (
+          <p className="ai1-evidence__muted">{copy.empty}</p>
+        ) : null}
+        {state.status === 'loaded' && state.review ? (
+          <Review review={state.review} copy={copy} onJumpToPdf={onJumpToPdf} />
+        ) : null}
+      </section>
+    </MotionConfig>
   )
 }

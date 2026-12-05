@@ -155,12 +155,22 @@
   animation: ai1-copilot-shimmer 1.3s ease-in-out infinite;
 }
 
-.ai1-copilot__skeleton--lg { width: 92%; }
-.ai1-copilot__skeleton--md { width: 68%; }
+.ai1-copilot__skeleton--lg {
+  width: 92%;
+}
+
+.ai1-copilot__skeleton--md {
+  width: 68%;
+}
 
 @keyframes ai1-copilot-shimmer {
-  0% { background-position: 200% 0; }
-  100% { background-position: -200% 0; }
+  0% {
+    background-position: 200% 0;
+  }
+
+  100% {
+    background-position: -200% 0;
+  }
 }
 
 .ai1-copilot__error {
@@ -226,8 +236,13 @@
   margin-bottom: 6px;
 }
 
-.ai1-copilot__box--strengths h5 { color: #166534; }
-.ai1-copilot__box--gaps h5 { color: #92400e; }
+.ai1-copilot__box--strengths h5 {
+  color: #166534;
+}
+
+.ai1-copilot__box--gaps h5 {
+  color: #92400e;
+}
 
 .ai1-copilot__box ul {
   margin: 0;
