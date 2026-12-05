@@ -352,23 +352,37 @@ export type HomeTranslations = {
       previewTags: ReadonlyArray<string>
     }>
   }
-  aiShowcase: {
+  applicationTracker: {
     eyebrow: string
     title: string
     description: string
     bullets: ReadonlyArray<string>
     cta: string
     href: string
+    secondaryCta: string
+    secondaryHref: string
     cardHeader: string
-    cardCandidate: string
-    cardScoreLabel: string
-    cardScoreValue: string
-    cardMetrics: ReadonlyArray<{
-      label: string
-      score: string
-      width: string
+    cardSubtitle: string
+    cardSwitcherLabel: string
+    applications: ReadonlyArray<{
+      id: string
+      tabLabel: string
+      statusBadge: string
+      statusTone: 'interview' | 'offer'
+      jobTitle: string
+      companyMeta: string
+      salaryLabel: string
+      salaryValue: string
+      steps: ReadonlyArray<{
+        label: string
+        time: string
+        state: 'completed' | 'current' | 'upcoming'
+      }>
+      scheduleLabel: string
+      scheduleBadge: string
+      scheduleTitle: string
+      scheduleNote: string
     }>
-    cardSummary: string
   }
   cvTemplatesShowcase: {
     title: string
