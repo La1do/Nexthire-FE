@@ -121,6 +121,22 @@ export function CandidateCvsPage() {
     queryFn: () => applicationService.getMyApplications({ limit: 100, page: 1 }),
   })
 
+  const deleteImpactQuery = useQuery({
+    queryKey: ['candidate-cvs', 'delete-impact', pendingProfileDeleteId],
+    enabled: pendingProfileDeleteId !== null,
+    staleTime: 0,
+    queryFn: async () => {
+      const pageSize = 100
+      const first = await applicationService.getMyApplications({ limit: pageSize, page: 1 })
+      const matches = first.data.filter(item => item.candidateCvId === pendingProfileDeleteId)
+      for (let page = 2; page <= first.meta.totalPages; page += 1) {
+        const response = await applicationService.getMyApplications({ limit: pageSize, page })
+        matches.push(...response.data.filter(item => item.candidateCvId === pendingProfileDeleteId))
+      }
+      return matches
+    },
+  })
+
   const profileCvs = useMemo(
     () => sortByUpdatedAt(profileQuery.data?.cvs ?? []),
     [profileQuery.data?.cvs],
@@ -582,8 +598,27 @@ export function CandidateCvsPage() {
 
                       {isPendingDelete ? (
                         <div className="candidate-cv-confirm">
-                          <span>{content.actions.confirmDelete}?</span>
-                          <button disabled={isDeleting} onClick={() => deleteProfileCvMutation.mutate(cv.id)} type="button">
+                          <p>{content.deleteImpact.profileOnly}</p>
+                          {deleteImpactQuery.isFetching ? <p role="status">{content.states.loading}</p> : null}
+                          {deleteImpactQuery.isError ? (
+                            <>
+                              <p role="alert">{content.deleteImpact.unavailable}</p>
+                              <button onClick={() => void deleteImpactQuery.refetch()} type="button">{content.actions.retry}</button>
+                            </>
+                          ) : null}
+                          {deleteImpactQuery.data?.length ? (
+                            <>
+                              <p>{content.deleteImpact.retained}</p>
+                              <ul>
+                                {deleteImpactQuery.data.map(application => (
+                                  <li key={application.id}>
+                                    {application.jobTitle} · {application.companyName} · {content.applicationStatus[application.status]}
+                                  </li>
+                                ))}
+                              </ul>
+                            </>
+                          ) : null}
+                          <button disabled={isDeleting || deleteImpactQuery.isFetching || !deleteImpactQuery.isSuccess} onClick={() => deleteProfileCvMutation.mutate(cv.id)} type="button">
                             {content.actions.confirmDelete}
                           </button>
                           <button onClick={() => setPendingProfileDeleteId(null)} type="button">

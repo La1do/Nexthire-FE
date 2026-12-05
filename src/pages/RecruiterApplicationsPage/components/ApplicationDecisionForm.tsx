@@ -1,3 +1,4 @@
+import { useApplicationDetailCopy } from './applicationDetailCopy'
 import { forwardRef, useCallback, useEffect, useImperativeHandle, useRef, useState } from 'react'
 import type { RecruiterApplicationsTranslations } from '../../../i18n/types'
 import type { RecruiterApplicationItem } from '../types'
@@ -32,6 +33,7 @@ export const ApplicationDecisionForm = forwardRef<ApplicationDecisionFormHandle,
     { application, isSubmitting, onSubmit, translations, compact = false },
     ref,
   ) {
+  const text = useApplicationDetailCopy()
     const [feedback, setFeedback] = useState(application.statusNote ?? '')
     const [error, setError] = useState<DecisionValidationError>(null)
     const [pendingDecision, setPendingDecision] = useState<PendingDecision | null>(null)
@@ -156,7 +158,7 @@ export const ApplicationDecisionForm = forwardRef<ApplicationDecisionFormHandle,
             className="recruiter-application-decision__offer"
             disabled={isSubmitting}
             onClick={() => handleDecision('OFFERED')}
-            title="Duyệt / Đề nghị ứng viên (Phím O)"
+            title={text.offerKey}
             type="button"
           >
             {isSubmitting ? translations.submitting : translations.offerAction}
@@ -165,7 +167,7 @@ export const ApplicationDecisionForm = forwardRef<ApplicationDecisionFormHandle,
             className="recruiter-application-decision__reject"
             disabled={isSubmitting}
             onClick={() => handleDecision('REJECTED')}
-            title="Từ chối ứng viên (Phím R)"
+            title={text.rejectKey}
             type="button"
           >
             {isSubmitting ? translations.submitting : translations.rejectAction}

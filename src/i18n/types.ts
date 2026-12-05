@@ -1471,6 +1471,11 @@ export type CandidateCvsTranslations = {
     notAvailable: string
     fileSize: string
   }
+  deleteImpact: {
+    profileOnly: string
+    retained: string
+    unavailable: string
+  }
   parseStatus: Record<CandidateCvsParseStatus, string>
   applicationStatus: Record<ProfileApplicationStatus, string>
   states: {

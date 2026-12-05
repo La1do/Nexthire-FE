@@ -1,16 +1,10 @@
+import { useApplicationDetailCopy } from './applicationDetailCopy'
 import { useState } from 'react'
 import { z } from 'zod'
 import './hr-support-feedback.css'
 
 const hash = z.string().regex(/^[a-f0-9]{64}$/)
 export const supportTarget = 'requirement-textual-support-v1' as const
-export const supportLabels = {
-  SUPPORTED: 'Có bằng chứng hỗ trợ',
-  PARTIAL: 'Hỗ trợ một phần',
-  CONTRADICTED: 'Có bằng chứng trái ngược',
-  INSUFFICIENT_CONTEXT: 'Chưa đủ ngữ cảnh',
-} as const
-
 export const supportJudgmentSchema = z.object({
   targetVersion: z.literal(supportTarget),
   label: z.enum([
@@ -128,6 +122,13 @@ export function HrSupportFeedback({
   onSubmit: (action: SupportAction) => Promise<void>
   readiness: SupportReadiness | null
 }) {
+  const text = useApplicationDetailCopy()
+  const supportLabels = {
+    SUPPORTED: text.supportLabelSupported,
+    PARTIAL: text.supportLabelPartial,
+    CONTRADICTED: text.supportLabelContradicted,
+    INSUFFICIENT_CONTEXT: text.supportLabelInsufficient,
+  } as const
   const [drafts, setDrafts] = useState<SupportDraft[]>([])
   const [reason, setReason] = useState('')
   const [optIn, setOptIn] = useState(false)
@@ -180,7 +181,7 @@ export function HrSupportFeedback({
       )
     ) {
       setError(
-        'Mỗi phản hồi cần lý do. Chọn ít nhất một đoạn bằng chứng cho nhãn hỗ trợ, một phần hoặc trái ngược.',
+        text.supportValidation,
       )
       return
     }
@@ -188,12 +189,11 @@ export function HrSupportFeedback({
   }
 
   return (
-    <section className="hr-support" aria-label="Phản hồi bằng chứng">
+    <section className="hr-support" aria-label={text.supportAria}>
       <div className="hr-support__intro">
-        <h4>Phản hồi bằng chứng từng yêu cầu</h4>
+        <h4>{text.supportHeading}</h4>
         <p>
-          Ghi nhận mức độ CV thể hiện từng yêu cầu (không phải quyết định tuyển
-          dụng). Hãy lưu phiếu câu hỏi trước khi gửi phản hồi.
+          {text.supportGuide}
         </p>
       </div>
 
@@ -209,8 +209,8 @@ export function HrSupportFeedback({
         disabled={disabled || !!reason.trim()}
       >
         <legend className="hr-support__step-legend">
-          <span className="hr-support__step-badge">Bước 1</span>
-          <span>Gửi phản hồi theo từng tiêu chí JD</span>
+          <span className="hr-support__step-badge">{text.supportStepOne}</span>
+          <span>{text.submitFeedbackByRequirement}</span>
         </legend>
 
         <div className="hr-support__req-list">
@@ -224,12 +224,12 @@ export function HrSupportFeedback({
             const value = draft ?? stored
             const statusText = stored
               ? stored.workflow.state === 'HOLD'
-                ? 'Tạm giữ'
+                ? text.feedbackOnHold
                 : stored.workflow.state === 'REVIEWED' &&
                   stored.workflow.review?.reviewedRevision === revision
-                  ? 'Đã được HR khác duyệt'
-                  : 'Chờ HR khác xem lại'
-              : 'Chưa gửi phản hồi'
+                  ? text.approvedByOther
+                  : text.waitingForReview
+              : text.feedbackNotSubmitted
 
             return (
               <details
@@ -250,34 +250,33 @@ export function HrSupportFeedback({
                   {stored && (
                     <div className="hr-support__saved">
                       <p>
-                        <strong>Đã lưu:</strong> {supportLabels[stored.label]}
-                        {stored.uncertain ? ' · Còn băn khoăn' : ''}
+                        <strong>{text.supportSaved}</strong> {supportLabels[stored.label]}
+                        {stored.uncertain ? ' · ' + text.supportUnsure : ''}
                       </p>
                       <p>
-                        <strong>Lý do:</strong> {stored.rationale}
+                        <strong>{text.supportReason}</strong> {stored.rationale}
                       </p>
                       <p className="hr-support__meta">
-                        Người gửi:{' '}
+                        {text.submittedBy}{' '}
                         {stored.submission.submittedBy === userId
-                          ? 'Bạn'
-                          : 'HR khác'}{' '}
-                        · Phiên bản {stored.submission.submittedRevision} ·{' '}
+                          ? text.you
+                          : text.otherRecruiter}{' '}
+                        {text.supportRevision}{' '}{stored.submission.submittedRevision} ·{' '}
                         {new Date(
                           stored.submission.submittedAt,
-                        ).toLocaleString('vi-VN')}
+                        ).toLocaleString(text.localeTag)}
                       </p>
                       {stored.workflow.approvalResetReason && (
                         <p className="hr-support__meta">
-                          Ghi chú đã thay đổi; cần HR khác xem lại ở phiên bản
-                          mới.
+                          {text.notesChanged}
                         </p>
                       )}
                       {stored.workflow.review && (
                         <p className="hr-support__meta">
-                          HR xem lại:{' '}
+                          {text.reviewedBy}{' '}
                           {stored.workflow.review.reviewedBy === userId
-                            ? 'Bạn'
-                            : 'HR khác'}{' '}
+                            ? text.you
+                            : text.otherRecruiter}{' '}
                           · {stored.workflow.review.reason}
                         </p>
                       )}
@@ -285,9 +284,9 @@ export function HrSupportFeedback({
                   )}
 
                   <label className="hr-support__field">
-                    <span>Mức hỗ trợ: {source.text}</span>
+                    <span>{text.supportLevel}{' '}{source.text}</span>
                     <select
-                      aria-label={`Mức hỗ trợ: ${source.text}`}
+                      aria-label={text.supportLevel + ' ' + source.text}
                       onChange={(e) =>
                         edit(source.requirementId, {
                           label: e.target.value as SupportDraft['label'],
@@ -296,7 +295,7 @@ export function HrSupportFeedback({
                       value={value?.label ?? ''}
                     >
                       <option disabled value="">
-                        Chọn mức hỗ trợ
+                        {text.selectSupport}
                       </option>
                       {Object.entries(supportLabels).map(([key, label]) => (
                         <option key={key} value={key}>
@@ -308,7 +307,7 @@ export function HrSupportFeedback({
 
                   <div className="hr-support__evidence">
                     <p className="hr-support__field-title">
-                      Chọn đoạn làm căn cứ (tối đa 3):
+                      {text.selectEvidence}
                     </p>
                     {source.evidence
                       .filter(
@@ -352,23 +351,22 @@ export function HrSupportFeedback({
                       ))}
                     {!source.evidence.length && (
                       <p className="hr-support__empty-hint">
-                        Chưa có đoạn bằng chứng cho yêu cầu này. Bạn có thể ghi
-                        nhận chưa đủ ngữ cảnh.
+                        {text.noEvidencePassages}
                       </p>
                     )}
                   </div>
 
                   <label className="hr-support__field">
-                    <span>Lý do phản hồi: {source.text}</span>
+                    <span>{text.feedbackReason}{' '}{source.text}</span>
                     <textarea
-                      aria-label={`Lý do phản hồi: ${source.text}`}
+                      aria-label={text.feedbackReason + ' ' + source.text}
                       maxLength={2000}
                       onChange={(e) =>
                         edit(source.requirementId, {
                           rationale: e.target.value,
                         })
                       }
-                      placeholder="Giải thích ngắn gọn căn cứ đánh giá…"
+                      placeholder={text.supportReasonPlaceholder}
                       rows={2}
                       value={value?.rationale ?? ''}
                     />
@@ -384,13 +382,13 @@ export function HrSupportFeedback({
                       }
                       type="checkbox"
                     />
-                    <span>Tôi còn băn khoăn về phản hồi này</span>
+                    <span>{text.feedbackUnsure}</span>
                   </label>
 
                   {(value?.uncertain ||
                     value?.label === 'INSUFFICIENT_CONTEXT') && (
                       <p className="hr-support__hint">
-                        Phản hồi này sẽ được tạm giữ để làm rõ thêm.
+                        {text.feedbackHeld}
                       </p>
                     )}
                 </div>
@@ -406,7 +404,7 @@ export function HrSupportFeedback({
             onClick={submitDrafts}
             type="button"
           >
-            Gửi phản hồi bằng chứng
+            {text.submitEvidenceFeedback}
           </button>
           <button
             className="hr-support__btn hr-support__btn--ghost"
@@ -418,7 +416,7 @@ export function HrSupportFeedback({
             }}
             type="button"
           >
-            Bỏ thay đổi phản hồi
+            {text.discardEvidenceFeedback}
           </button>
         </div>
       </fieldset>
@@ -426,17 +424,16 @@ export function HrSupportFeedback({
       {/* Bước 2 */}
       <fieldset className="hr-support__step-card" disabled={reviewBlocked}>
         <legend className="hr-support__step-legend">
-          <span className="hr-support__step-badge">Bước 2</span>
-          <span>HR khác xem lại (Duyệt chéo)</span>
+          <span className="hr-support__step-badge">{text.supportStepTwo}</span>
+          <span>{text.crossReview}</span>
         </legend>
 
         <p className="hr-support__step-desc">
-          Xem lại toàn bộ phản hồi đã gửi ở phiên bản {revision}. Người duyệt
-          phải khác người gửi phản hồi.
+          {text.crossReviewIntro.replace('{revision}', String(revision))}
         </p>
 
         <label className="hr-support__field">
-          <span>Lý do xem lại</span>
+          <span>{text.reviewReason}</span>
           <textarea
             maxLength={2000}
             onChange={(e) => {
@@ -444,7 +441,7 @@ export function HrSupportFeedback({
               onDirty(!!e.target.value.trim())
               setError('')
             }}
-            placeholder="Nhập nhận xét duyệt chéo…"
+            placeholder={text.crossReviewPlaceholder}
             rows={2}
             value={reason}
           />
@@ -463,7 +460,7 @@ export function HrSupportFeedback({
             }
             type="button"
           >
-            Duyệt phản hồi
+            {text.approveFeedback}
           </button>
           <button
             className="hr-support__btn hr-support__btn--secondary"
@@ -477,7 +474,7 @@ export function HrSupportFeedback({
             }
             type="button"
           >
-            Tạm giữ phản hồi
+            {text.holdFeedback}
           </button>
           <button
             className="hr-support__btn hr-support__btn--ghost"
@@ -488,15 +485,14 @@ export function HrSupportFeedback({
             }}
             type="button"
           >
-            Bỏ lý do xem lại
+            {text.discardReviewReason}
           </button>
         </div>
       </fieldset>
 
       {selfReview && (
         <p className="hr-support__hint">
-          Bạn đã gửi ít nhất một phản hồi trong phiếu này. Một HR khác cần xem
-          lại.
+          {text.selfReviewNotice}
         </p>
       )}
       {!selfReview &&
@@ -504,8 +500,7 @@ export function HrSupportFeedback({
           (row) => row.supportJudgment!.workflow.state === 'HOLD',
         ) && (
           <p className="hr-support__hint">
-            Phản hồi đang tạm giữ cần được gửi lại sau khi làm rõ trước khi
-            duyệt.
+            {text.resubmitHeldFeedback}
           </p>
         )}
 
@@ -517,8 +512,8 @@ export function HrSupportFeedback({
         }
       >
         <legend className="hr-support__step-legend">
-          <span className="hr-support__step-badge">Bước 3</span>
-          <span>Kiểm tra điều kiện sử dụng phản hồi</span>
+          <span className="hr-support__step-badge">{text.supportStepThree}</span>
+          <span>{text.checkFeedbackEligibility}</span>
         </legend>
 
         <label className="hr-support__check">
@@ -527,7 +522,7 @@ export function HrSupportFeedback({
             onChange={(e) => setOptIn(e.target.checked)}
             type="checkbox"
           />
-          <span>Tôi đồng ý yêu cầu kiểm tra điều kiện sử dụng phản hồi.</span>
+          <span>{text.agreeEligibilityCheck}</span>
         </label>
 
         <div className="hr-support__btn-row">
@@ -537,7 +532,7 @@ export function HrSupportFeedback({
             onClick={() => void onSubmit({ route: 'support-export-readiness' })}
             type="button"
           >
-            Kiểm tra điều kiện
+            {text.checkEligibility}
           </button>
         </div>
       </fieldset>
@@ -545,21 +540,16 @@ export function HrSupportFeedback({
       {readiness && (
         <div className="hr-support__readiness-box" role="status">
           <p>
-            Chưa được phép xuất hoặc dùng làm dữ liệu huấn luyện. Không có dòng
-            dữ liệu nào được xuất.
+            {text.exportUnavailable}
           </p>
           <p>
-            Đã xem lại: {readiness.counts.reviewed}/{readiness.counts.judgments}{' '}
-            phản hồi. Quyền sử dụng nguồn, thời hạn lưu và tình trạng CV chưa
-            được xác minh đầy đủ.
+            {text.reviewedCount.replace('{count}', readiness.counts.reviewed + '/' + readiness.counts.judgments)}
           </p>
           {(readiness.stale || readiness.freshnessUnavailable) && (
-            <p>Nguồn đã thay đổi hoặc chưa xác minh được; cần tải lại.</p>
+            <p>{text.sourceChanged}</p>
           )}
           <p>
-            Kết quả kiểm tra tại thời điểm{' '}
-            {new Date(readiness.checkedAt).toLocaleString('vi-VN')}; chưa kiểm tra
-            lại JD hiện tại.
+            {text.eligibilityCheckedAt.replace('{time}', new Date(readiness.checkedAt).toLocaleString(text.localeTag))}
           </p>
         </div>
       )}

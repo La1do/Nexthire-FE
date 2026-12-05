@@ -1,3 +1,4 @@
+import { useApplicationDetailCopy } from './applicationDetailCopy'
 import { useContext, useEffect, useRef, useState, type FormEvent } from 'react'
 import type { AxiosRequestConfig } from 'axios'
 import { AuthContext } from '../../../context/authContextValue'
@@ -118,28 +119,13 @@ const envelopeSchema = z.object({
 type Row = z.infer<typeof rowSchema>
 type Question = z.infer<typeof questionSchema>
 
-const templates = [
-  [
-    'Vai trò & dự án',
-    'Hãy mô tả một dự án gần đây, vai trò trực tiếp của bạn và kết quả đạt được.',
-  ],
-  [
-    'Tình huống thực tế',
-    'Một vấn đề khó bạn từng xử lý là gì? Bạn đã tìm nguyên nhân và giải quyết như thế nào?',
-  ],
-  [
-    'Cách làm việc',
-    'Bạn phối hợp với đồng đội và xử lý bất đồng trong công việc như thế nào?',
-  ],
-] as const
-
 export function HrReviewNotebook({
   applicationId,
   review,
   onLocate,
   reviewAvailable = true,
-  candidateName = 'Chưa có tên ứng viên',
-  jobTitle = 'Chưa có tên vị trí',
+  candidateName,
+  jobTitle,
 }: {
   applicationId: string
   review: HrReview
@@ -148,6 +134,21 @@ export function HrReviewNotebook({
   candidateName?: string
   jobTitle?: string
 }) {
+  const text = useApplicationDetailCopy()
+  const templates = [
+    [
+      text.roleAndProjects,
+      text.rolePrompt,
+    ],
+    [
+      text.practicalSituation,
+      text.practicalPrompt,
+    ],
+    [
+      text.workingStyle,
+      text.workingPrompt,
+    ],
+  ] as const
   const auth = useContext(AuthContext)
   const userId = auth?.isHydratingUser ? undefined : auth?.user?.id
   const identity = `${userId ?? ''}:${auth?.user?.companyId ?? ''}:${auth?.user?.role ?? ''}:${applicationId}`
@@ -226,7 +227,7 @@ export function HrReviewNotebook({
       setLoading(false)
       setStale(true)
       setError(
-        'Kết quả đối chiếu đã thay đổi. Bản nháp được giữ nguyên; bạn có thể in hoặc sao chép trước khi tạo phiếu mới.',
+        text.interviewResultChanged,
       )
       return () => {
         generation.current++
@@ -267,7 +268,7 @@ export function HrReviewNotebook({
       .catch(() => {
         if (generation.current === run && liveScope.current === scope)
           setError(
-            'Không tải được phiếu phỏng vấn. Thử lại; không ghi đè dữ liệu đã lưu.',
+            text.interviewLoadFailed,
           )
       })
       .finally(() => {
@@ -290,11 +291,11 @@ export function HrReviewNotebook({
 
   usePlanNavigationGuard(
     dirty || supportDirty || saving,
-    'Phiếu có nội dung chưa lưu. Rời đi và bỏ thay đổi?',
+    text.interviewLeave,
     (proceed) => {
       window.dispatchEvent(new Event('hr-workspace-reveal'))
       confirmAction(
-        'Phiếu có nội dung chưa lưu. Rời đi và bỏ thay đổi?',
+        text.interviewLeave,
         proceed,
       )
     },
@@ -303,7 +304,7 @@ export function HrReviewNotebook({
   function printSheet() {
     const popup = window.open('', '_blank', 'width=900,height=700')
     if (!popup) {
-      setError('Trình duyệt chặn cửa sổ in. Cho phép popup để in phiếu.')
+      setError(text.printBlocked)
       return
     }
     popup.opener = null
@@ -321,28 +322,28 @@ export function HrReviewNotebook({
       )
     const sources = oldSources
     popup.document.write(
-      `<html lang="vi"><head><meta charset="utf-8"><title>Phiếu phỏng vấn — ${escape(candidateName)}</title><style>
+      `<html lang="${text.langCode}"><head><meta charset="utf-8"><title>${escape(text.interviewSheet)} — ${escape(candidateName ?? text.missingCandidate)}</title><style>
       @page{size:A4;margin:18mm 17mm}*{box-sizing:border-box}body{font:11pt/1.6 Arial,sans-serif;color:#182230;margin:0;min-height:250mm;display:flex;flex-direction:column}header,article,footer{flex-shrink:0}h1{text-align:center;font-size:20pt;letter-spacing:1px;margin:0 0 8mm}.identity{padding:5mm;border:1px solid #cbd5e1;border-radius:2mm;margin-bottom:7mm}.identity p{margin:1mm 0}article{margin:0 0 6mm;break-inside:avoid}h2{font-size:12pt;margin:0 0 3mm}p{white-space:pre-wrap;overflow-wrap:anywhere}.context{font-size:10pt;color:#475569}.field{margin:2mm 0}.field strong{font-size:10pt}.writing-space{height:22mm;border-bottom:1px solid #cbd5e1;background:repeating-linear-gradient(transparent,transparent 7mm,#e2e8f0 7.2mm)}footer{margin-top:auto;border-top:1px solid #cbd5e1;padding-top:3mm;text-align:right;font-size:9pt;color:#64748b}footer p{margin:0}header,footer{break-inside:avoid}
-      </style></head><body><header><h1>PHIẾU PHỎNG VẤN</h1><div class="identity"><p><strong>Ứng viên:</strong> ${escape(candidateName)}</p><p><strong>Vị trí / JD:</strong> ${escape(jobTitle)}</p><p><strong>Ngày phỏng vấn:</strong> …… / …… / ………… &nbsp; <strong>Người phỏng vấn:</strong> …………………………</p></div></header>${questions
+      </style></head><body><header><h1>${escape(text.interviewSheet.toLocaleUpperCase(text.localeTag))}</h1><div class="identity"><p><strong>${escape(text.printCandidate)}</strong> ${escape(candidateName ?? text.missingCandidate)}</p><p><strong>${escape(text.printJob)}</strong> ${escape(jobTitle ?? text.missingJob)}</p><p><strong>${escape(text.printDate)}</strong> …… / …… / ………… &nbsp; <strong>${escape(text.printInterviewer)}</strong> …………………………</p></div></header>${questions
         .map(
           (q, i) =>
             `<article><h2>${i + 1}. ${escape(q.question)}</h2>${q.requirementId
-              ? `<p class="context">Yêu cầu liên quan: ${escape(sources.find((s) => s.requirementId === q.requirementId)?.text ?? '')}</p>`
+              ? `<p class="context">${escape(text.printRequirement)} ${escape(sources.find((s) => s.requirementId === q.requirementId)?.text ?? '')}</p>`
               : ''
-            }<div class="field"><strong>Câu trả lời / ghi nhận</strong>${q.answer.trim()
+            }<div class="field"><strong>${escape(text.printAnswer)}</strong>${q.answer.trim()
               ? `<p>${escape(q.answer)}</p>`
               : '<div class="writing-space"></div>'
-            }</div><div class="field"><strong>Nhận xét</strong>${q.note.trim()
+            }</div><div class="field"><strong>${escape(text.printNotes)}</strong>${q.note.trim()
               ? `<p>${escape(q.note)}</p>`
               : '<div class="writing-space"></div>'
             }</div></article>`,
         )
         .join('')}<footer><p>${dirty || !savedAt
-        ? 'BẢN NHÁP CHƯA LƯU'
+        ? escape(text.printUnsaved)
         : status === 'DRAFT'
-          ? 'BẢN NHÁP'
-          : 'ĐÃ HOÀN TẤT'
-      }${stale ? ' · Theo kết quả đối chiếu cũ' : ''}</p><p>Phiên bản ${revision} · ${escape(new Date().toLocaleDateString('vi-VN'))}</p></footer></body></html>`,
+          ? escape(text.printDraft)
+          : escape(text.printCompleted)
+      }${stale ? ' · ' + escape(text.printOldResult) : ''}</p><p>${escape(text.printRevision)} ${revision} · ${escape(new Date().toLocaleDateString(text.localeTag))}</p></footer></body></html>`,
     )
 
     popup.document.close()
@@ -358,14 +359,55 @@ export function HrReviewNotebook({
         const proceed = (event as CustomEvent<{ proceed?: () => void }>).detail
           ?.proceed
         confirmAction(
-          'Phiếu có nội dung chưa lưu. Rời đi và bỏ thay đổi?',
+          text.interviewLeave,
           () => proceed?.(),
         )
       }
     }
     window.addEventListener('hr-workspace-before-leave', guard)
     return () => window.removeEventListener('hr-workspace-before-leave', guard)
-  }, [dirty, supportDirty, saving])
+  }, [dirty, supportDirty, saving, text.interviewLeave])
+
+  useEffect(() => {
+    let questionCount = questions.length
+    const knownQuestions = new Set(questions.map(({ question }) => question.trim().toLowerCase()))
+    function addSuggestedQuestion(event: Event) {
+      const detail = (event as CustomEvent<{
+        question?: string
+        requirementId?: string | null
+        focus?: string
+        reveal?: boolean
+      }>).detail
+      const question = detail?.question?.trim()
+      if (!question || loading || !loaded || loadedIdentity !== identity || !userId ||
+          supportDirty || stale || freshnessUnavailable || !reviewAvailable || writeConflict ||
+          saving || mutationLock.current || questionCount >= 30) {
+        event.preventDefault()
+        return
+      }
+      const normalized = question.toLowerCase()
+      if (!knownQuestions.has(normalized)) {
+        knownQuestions.add(normalized)
+        questionCount++
+        const id = typeof crypto.randomUUID === 'function'
+          ? crypto.randomUUID()
+          : 'ai-question-' + Date.now() + '-' + questionCount
+        const requirementId = detail.requirementId ?? null
+        const focus = detail.focus
+        setQuestions((current) => [...current, {
+          id, requirementId, question, answer: '',
+          note: focus ? text.focusNote.replace('{focus}', () => focus) : '',
+        }])
+        editVersion.current++
+        setDirty(true)
+        setError('')
+      }
+      if (detail.reveal) window.dispatchEvent(new Event('hr-workspace-reveal'))
+    }
+    window.addEventListener('hr-workspace-add-question', addSuggestedQuestion)
+    return () => window.removeEventListener('hr-workspace-add-question', addSuggestedQuestion)
+  }, [questions, loading, loaded, loadedIdentity, identity, userId, supportDirty, stale,
+    freshnessUnavailable, reviewAvailable, writeConflict, saving, text.focusNote])
 
   function changed() {
     editVersion.current++
@@ -396,7 +438,7 @@ export function HrReviewNotebook({
       return
     if (questions.some((q) => !q.question.trim())) {
       setError(
-        'Hãy nhập nội dung cho các câu hỏi còn trống hoặc xóa câu không sử dụng.',
+        text.emptyQuestionValidation,
       )
       return
     }
@@ -405,7 +447,7 @@ export function HrReviewNotebook({
       (!questions.length || questions.some((q) => !q.answer.trim()))
     ) {
       setError(
-        'Để hoàn tất phiếu, hãy ghi câu trả lời cho từng câu hỏi. Bạn vẫn có thể lưu bản nháp.',
+        text.completeValidation,
       )
       return
     }
@@ -461,8 +503,8 @@ export function HrReviewNotebook({
       setWriteConflict(true)
       setError(
         code === 409
-          ? 'Dữ liệu đã thay đổi hoặc người khác vừa lưu. Nội dung của bạn vẫn ở đây; sao chép trước khi tải lại.'
-          : 'Chưa xác nhận được kết quả lưu. Nội dung vẫn ở đây; tải lại trước khi tiếp tục.',
+          ? text.interviewConflict
+          : text.interviewSaveUnknown,
       )
     } finally {
       if (generation.current === run && liveScope.current === scope) {
@@ -563,10 +605,10 @@ export function HrReviewNotebook({
       setWriteConflict(true)
       setError(
         code === 409
-          ? 'Dữ liệu đã thay đổi hoặc người khác vừa lưu. Bản nháp vẫn ở đây; sao chép trước khi tải lại.'
+          ? text.feedbackConflict
           : code === 403
-            ? 'Bạn chưa có quyền thực hiện hoặc cần một HR khác xem lại. Tải lại trước khi tiếp tục.'
-            : 'Không xác nhận được kết quả lưu hoặc kiểm tra. Bản nháp vẫn ở đây; tải lại trước khi tiếp tục.',
+            ? text.feedbackForbidden
+            : text.feedbackSaveUnknown,
       )
     } finally {
       if (generation.current === run && liveScope.current === scope) {
@@ -626,7 +668,7 @@ export function HrReviewNotebook({
     const count = activeSelectedIds.length
     const targetSet = new Set(activeSelectedIds)
     confirmAction(
-      `Xóa ${count} câu hỏi đã chọn? Nội dung câu hỏi, câu trả lời và nhận xét tương ứng sẽ bị xóa khỏi phiếu khi bạn lưu.`,
+      text.bulkDeleteConfirm.replace('{count}', String(count)),
       () => {
         setQuestions((current) => current.filter((q) => !targetSet.has(q.id)))
         setSelectedIds([])
@@ -638,7 +680,7 @@ export function HrReviewNotebook({
   function handleDeleteAll() {
     if (questions.length === 0) return
     confirmAction(
-      `Xóa toàn bộ ${questions.length} câu hỏi trong phiếu? Hành động này sẽ xóa hết câu hỏi khi bạn lưu phiếu.`,
+      text.deleteAllConfirm.replace('{count}', String(questions.length)),
       () => {
         setQuestions([])
         setSelectedIds([])
@@ -650,7 +692,7 @@ export function HrReviewNotebook({
   if (loading || loadedIdentity !== identity || !userId) {
     return (
       <p className="hr-notebook__loading" role="status">
-        Đang tải phiếu phỏng vấn…
+        {text.interviewLoading}
       </p>
     )
   }
@@ -671,26 +713,25 @@ export function HrReviewNotebook({
   )
 
   return (
-    <section className="hr-notebook" aria-label="Phiếu phỏng vấn">
+    <section className="hr-notebook" aria-label={text.interviewSheet}>
       {/* 1. Header & Thanh công cụ thống nhất */}
       <header className="hr-notebook__header">
         <div className="hr-notebook__heading">
           <div className="hr-notebook__title-row">
-            <h3>Chuẩn bị câu hỏi phỏng vấn</h3>
+            <h3>{text.prepareInterviewQuestions}</h3>
             <span className="hr-notebook__count-pill">
-              {questions.length}/30 câu
+              {text.interviewQuestionCount.replace('{count}', String(questions.length))}
             </span>
           </div>
           <p>
-            Soạn nhanh câu hỏi từ CV và yêu cầu JD để dùng trực tiếp trong buổi
-            phỏng vấn.
+            {text.interviewQuestionIntro}
           </p>
         </div>
 
         <div className="hr-notebook__savebar">
           <div className="hr-notebook__status-group">
             <select
-              aria-label="Trạng thái phiếu"
+              aria-label={text.sheetStatus}
               className="hr-notebook__status-select"
               disabled={blocked || saving || supportDirty}
               onChange={(e) => {
@@ -699,8 +740,8 @@ export function HrReviewNotebook({
               }}
               value={status}
             >
-              <option value="DRAFT">Đang chuẩn bị / bản nháp</option>
-              <option value="COMPLETED">Hoàn tất ghi nhận</option>
+              <option value="DRAFT">{text.draftStatus}</option>
+              <option value="COMPLETED">{text.completedStatus}</option>
             </select>
 
             <span
@@ -713,15 +754,12 @@ export function HrReviewNotebook({
               role="status"
             >
               {saving
-                ? 'Đang lưu…'
+                ? text.savingSheet
                 : dirty || supportDirty
-                  ? 'Chưa lưu thay đổi'
+                  ? text.interviewUnsaved
                   : savedAt
-                    ? `Đã lưu · ${new Date(savedAt).toLocaleTimeString('vi-VN', {
-                      hour: '2-digit',
-                      minute: '2-digit',
-                    })}`
-                    : 'Chưa có bản lưu'}
+                    ? text.interviewSavedTime.replace('{time}', new Date(savedAt).toLocaleTimeString(text.localeTag, { hour: '2-digit', minute: '2-digit' }))
+                    : text.noSavedSheet}
             </span>
           </div>
 
@@ -732,7 +770,7 @@ export function HrReviewNotebook({
               onClick={printSheet}
               type="button"
             >
-              In / lưu PDF
+              {text.printPdf}
             </button>
             <button
               className="hr-notebook__btn hr-notebook__btn--primary"
@@ -740,7 +778,7 @@ export function HrReviewNotebook({
               onClick={() => void save()}
               type="button"
             >
-              Lưu phiếu
+              {text.saveSheet}
             </button>
           </div>
         </div>
@@ -749,8 +787,7 @@ export function HrReviewNotebook({
       {/* Cảnh báo & Xác nhận */}
       {(freshnessUnavailable || !reviewAvailable) && (
         <div className="hr-notebook__alert is-warning" role="alert">
-          Chưa xác minh được độ mới của kết quả đối chiếu. Nội dung được giữ để
-          đọc/in; tạm khóa chỉnh sửa và lưu.
+          {text.interviewFreshnessUnknown}
         </div>
       )}
 
@@ -763,13 +800,13 @@ export function HrReviewNotebook({
               if (!dirty && !supportDirty) setAttempt((v) => v + 1)
               else
                 confirmAction(
-                  'Tải lại sẽ bỏ nội dung chưa lưu. Tiếp tục?',
+                  text.discardOnReload,
                   () => setAttempt((v) => v + 1),
                 )
             }}
             type="button"
           >
-            Tải lại bản đã lưu
+            {text.reloadSavedSheet}
           </button>
         </div>
       )}
@@ -777,14 +814,13 @@ export function HrReviewNotebook({
       {stale && (
         <div className="hr-notebook__alert is-warning" role="alert">
           <span>
-            Phiếu thuộc kết quả đối chiếu cũ. Nội dung vẫn được giữ để tham
-            khảo.
+            {text.olderInterviewSheet}
           </span>
           <button
             className="hr-notebook__alert-btn"
             onClick={() => {
               confirmAction(
-                'Tạo phiếu cho kết quả mới? Bản cũ vẫn được giữ trong lịch sử.',
+                text.newSheetConfirmation,
                 () => {
                   setRows([])
                   setQuestions([])
@@ -802,7 +838,7 @@ export function HrReviewNotebook({
             }}
             type="button"
           >
-            Tạo phiếu cho kết quả mới
+            {text.newSheet}
           </button>
         </div>
       )}
@@ -824,7 +860,7 @@ export function HrReviewNotebook({
         className="hr-notebook__fields"
         disabled={blocked || saving || supportDirty}
       >
-        <legend className="sr-only">Soạn câu hỏi phỏng vấn</legend>
+        <legend className="sr-only">{text.editQuestions}</legend>
 
         <div className="hr-notebook__composer">
           <form
@@ -832,11 +868,11 @@ export function HrReviewNotebook({
             onSubmit={handleQuickAddSubmit}
           >
             <input
-              aria-label="Nhập câu hỏi phỏng vấn mới"
+              aria-label={text.newInterviewQuestion}
               className="hr-notebook__quick-input"
               maxLength={1000}
               onChange={(e) => setDraftQuestion(e.target.value)}
-              placeholder="Nhập câu hỏi phỏng vấn riêng của bạn rồi nhấn Enter…"
+              placeholder={text.newQuestionPlaceholder}
               type="text"
               value={draftQuestion}
             />
@@ -845,13 +881,13 @@ export function HrReviewNotebook({
               disabled={!draftQuestion.trim() || questions.length >= 30}
               type="submit"
             >
-              + Thêm câu hỏi
+              {text.addInterviewQuestion}
             </button>
           </form>
 
           <div className="hr-notebook__templates">
             <span className="hr-notebook__templates-label">
-              Gợi ý nhanh từ mẫu:
+              {text.quickSuggestions}
             </span>
             <div className="hr-notebook__template-chips">
               {templates.map(([label, text]) => (
@@ -872,7 +908,7 @@ export function HrReviewNotebook({
                 onClick={() => setPickerOpen((value) => !value)}
                 type="button"
               >
-                + Hỏi theo yêu cầu JD {pickerOpen ? '▴' : '▾'}
+                {text.askRequirementButton}{' '}{pickerOpen ? '▴' : '▾'}
               </button>
             </div>
 
@@ -880,16 +916,16 @@ export function HrReviewNotebook({
               <div className="hr-notebook__requirement-picker">
                 <div className="hr-notebook__picker-header">
                   <input
-                    aria-label="Tìm yêu cầu JD"
+                    aria-label={text.findRequirement}
                     className="hr-notebook__picker-search"
                     onChange={(e) => setRequirementSearch(e.target.value)}
-                    placeholder="Lọc yêu cầu JD (ví dụ: React, Node.js, Design System…)"
+                    placeholder={text.filterRequirements}
                     type="search"
                     value={requirementSearch}
                   />
                 </div>
                 <div
-                  aria-label="Yêu cầu để thêm câu hỏi"
+                  aria-label={text.requirementsForQuestion}
                   className="hr-notebook__requirement-results"
                   role="region"
                   tabIndex={0}
@@ -908,31 +944,31 @@ export function HrReviewNotebook({
                               }`}
                           >
                             {hasEvidence
-                              ? `Có ${req.evidence.length} bằng chứng trong CV`
-                              : 'Chưa thấy rõ trong CV · Nên hỏi'}
+                              ? text.cvEvidenceCount.replace('{count}', String(req.evidence.length))
+                              : text.clarifyEvidence}
                           </span>
                         </div>
                         <button
-                          aria-label={`Thêm câu hỏi: ${req.text}`}
+                          aria-label={text.addRequirementQuestion.replace('{requirement}', () => req.text)}
                           className="hr-notebook__req-add-btn"
                           disabled={questions.length >= 30}
                           onClick={() => {
                             addQuestion(
                               req.requirementId,
-                              `Bạn có thể mô tả kinh nghiệm thực tế với “${req.text.slice(0, 400)}”, vai trò và kết quả của bạn?`,
+                              text.requirementPrompt.replace('{requirement}', () => req.text.slice(0, 400)),
                             )
                             setPickerOpen(false)
                           }}
                           type="button"
                         >
-                          + Tạo câu hỏi
+                          {text.createQuestion}
                         </button>
                       </div>
                     )
                   })}
                   {filteredRequirements.length === 0 && (
                     <p className="hr-notebook__picker-empty">
-                      Không tìm thấy yêu cầu phù hợp với từ khóa.
+                      {text.noRequirementsMatch}
                     </p>
                   )}
                 </div>
@@ -944,10 +980,9 @@ export function HrReviewNotebook({
         {/* 3. Danh sách câu hỏi đã soạn */}
         {questions.length === 0 ? (
           <div className="hr-notebook__empty">
-            <strong>Chưa có câu hỏi nào trong phiếu</strong>
+            <strong>{text.emptySheetTitle}</strong>
             <p>
-              Nhập câu hỏi ở ô phía trên hoặc chọn nhanh một mẫu gợi ý / yêu cầu
-              từ JD để bắt đầu.
+              {text.emptySheetBody}
             </p>
             <button
               className="hr-notebook__btn hr-notebook__btn--secondary"
@@ -955,7 +990,7 @@ export function HrReviewNotebook({
               onClick={() => addQuestion()}
               type="button"
             >
-              + Thêm khung câu hỏi trống
+              {text.addBlankQuestion}
             </button>
           </div>
         ) : (
@@ -969,8 +1004,8 @@ export function HrReviewNotebook({
                 />
                 <span>
                   {activeSelectedIds.length > 0
-                    ? `Đã chọn ${activeSelectedIds.length}/${questions.length} câu`
-                    : `Chọn tất cả (${questions.length} câu)`}
+                    ? text.selectedQuestions.replace('{count}', `${activeSelectedIds.length}/${questions.length}`)
+                    : text.selectAllQuestions.replace('{count}', String(questions.length))}
                 </span>
               </label>
 
@@ -982,14 +1017,14 @@ export function HrReviewNotebook({
                       onClick={() => setSelectedIds([])}
                       type="button"
                     >
-                      Bỏ chọn
+                      {text.clearQuestions}
                     </button>
                     <button
                       className="hr-notebook__bulk-delete-btn"
                       onClick={handleBulkDelete}
                       type="button"
                     >
-                      Xóa đã chọn ({activeSelectedIds.length})
+                      {text.deleteSelected.replace('{count}', String(activeSelectedIds.length))}
                     </button>
                   </>
                 ) : (
@@ -999,7 +1034,7 @@ export function HrReviewNotebook({
                       onClick={handleDeleteAll}
                       type="button"
                     >
-                      Xóa tất cả
+                      {text.deleteAllQuestions}
                     </button>
                   )
                 )}
@@ -1026,25 +1061,25 @@ export function HrReviewNotebook({
                   <div className="hr-notebook__question-heading">
                     <div className="hr-notebook__question-badge-group">
                       <input
-                        aria-label={`Chọn câu ${index + 1}`}
+                        aria-label={text.selectQuestion.replace('{n}', String(index + 1))}
                         checked={isSelected}
                         className="hr-notebook__q-checkbox"
                         onChange={() => toggleSelectQuestion(q.id)}
                         type="checkbox"
                       />
                       <span className="hr-notebook__q-number">
-                        Câu {index + 1}
+                        {text.questionNumber.replace('{n}', String(index + 1))}
                       </span>
                       {linkedReq && (
                         <span className="hr-notebook__q-source-badge">
-                          Theo yêu cầu JD
+                          {text.jobRequirementTag}
                         </span>
                       )}
                     </div>
 
                     <div className="hr-notebook__question-controls">
                       <button
-                        aria-label={`Đưa câu ${index + 1} lên`}
+                        aria-label={text.moveQuestionUp.replace('{n}', String(index + 1))}
                         className="hr-notebook__icon-btn"
                         disabled={index === 0}
                         onClick={() => {
@@ -1058,13 +1093,13 @@ export function HrReviewNotebook({
                           })
                           changed()
                         }}
-                        title="Di chuyển lên"
+                        title={text.moveUp}
                         type="button"
                       >
                         ↑
                       </button>
                       <button
-                        aria-label={`Đưa câu ${index + 1} xuống`}
+                        aria-label={text.moveQuestionDown.replace('{n}', String(index + 1))}
                         className="hr-notebook__icon-btn"
                         disabled={index === questions.length - 1}
                         onClick={() => {
@@ -1078,7 +1113,7 @@ export function HrReviewNotebook({
                           })
                           changed()
                         }}
-                        title="Di chuyển xuống"
+                        title={text.moveDown}
                         type="button"
                       >
                         ↓
@@ -1104,13 +1139,13 @@ export function HrReviewNotebook({
                             return
                           }
                           confirmAction(
-                            `Xóa câu ${index + 1}? Câu hỏi, câu trả lời và nhận xét của câu này sẽ bị xóa khỏi phiếu khi bạn lưu.`,
+                            text.removeQuestionConfirmation.replace('{n}', String(index + 1)),
                             removeCurrent,
                           )
                         }}
                         type="button"
                       >
-                        Xóa
+                        {text.deleteQuestionAction}
                       </button>
                     </div>
                   </div>
@@ -1139,7 +1174,7 @@ export function HrReviewNotebook({
                                 }
                                 type="button"
                               >
-                                Soi đoạn {hitIndex + 1} trên PDF
+                                {text.locatePassage.replace('{n}', String(hitIndex + 1))}
                               </button>
                             ))}
                           </div>
@@ -1149,16 +1184,16 @@ export function HrReviewNotebook({
 
                   <label className="hr-notebook__field">
                     <span className="hr-notebook__field-label">
-                      Nội dung câu hỏi
+                      {text.questionContent}
                     </span>
                     <textarea
-                      aria-label="Câu hỏi"
+                      aria-label={text.question}
                       className="hr-notebook__textarea"
                       maxLength={1000}
                       onChange={(e) =>
                         updateQuestion(q.id, { question: e.target.value })
                       }
-                      placeholder="Nhập nội dung câu hỏi…"
+                      placeholder={text.questionPlaceholder}
                       rows={2}
                       value={q.question}
                     />
@@ -1176,23 +1211,23 @@ export function HrReviewNotebook({
                         }
                         type="button"
                       >
-                        + Ghi nhận câu trả lời & nhận xét trong buổi phỏng vấn
+                        {text.expandAnswerAndNotes}
                       </button>
                     </div>
                   ) : (
                     <div className="hr-notebook__notes-panel">
                       <label className="hr-notebook__field">
                         <span className="hr-notebook__field-label">
-                          Câu trả lời / ghi nhận phỏng vấn
+                          {text.answer}
                         </span>
                         <textarea
-                          aria-label="Câu trả lời / ghi nhận phỏng vấn"
+                          aria-label={text.answer}
                           className="hr-notebook__textarea"
                           maxLength={4000}
                           onChange={(e) =>
                             updateQuestion(q.id, { answer: e.target.value })
                           }
-                          placeholder="Ghi nhanh ý chính ứng viên trả lời…"
+                          placeholder={text.captureAnswer}
                           rows={2}
                           value={q.answer}
                         />
@@ -1200,16 +1235,16 @@ export function HrReviewNotebook({
 
                       <label className="hr-notebook__field">
                         <span className="hr-notebook__field-label">
-                          Nhận xét người phỏng vấn (tùy chọn)
+                          {text.optionalInterviewerNote}
                         </span>
                         <textarea
-                          aria-label="Nhận xét người phỏng vấn"
+                          aria-label={text.interviewerNotes}
                           className="hr-notebook__textarea"
                           maxLength={2000}
                           onChange={(e) =>
                             updateQuestion(q.id, { note: e.target.value })
                           }
-                          placeholder="Đánh giá mức độ nắm vững, điểm cộng hoặc điểm cần lưu ý…"
+                          placeholder={text.interviewerNotePlaceholder}
                           rows={2}
                           value={q.note}
                         />
@@ -1232,17 +1267,16 @@ export function HrReviewNotebook({
         <summary className="hr-notebook__support-summary">
           <div>
             <strong>
-              Đánh giá độ chính xác của gợi ý AI (Tùy chọn · Dành cho nội bộ HR)
+              {text.reviewAiSuggestions}
             </strong>
             <span>
-              Không bắt buộc để chuẩn bị phỏng vấn. Chỉ mở khi cần góp ý bằng
-              chứng AI hoặc duyệt chéo.
+              {text.reviewAiSuggestionsHelp}
             </span>
           </div>
           <span className="hr-notebook__support-pill">
             {submittedFeedbackCount > 0
-              ? `Đã góp ý ${submittedFeedbackCount}/${oldSources.length}`
-              : 'Mở rộng'}
+              ? text.reviewedSuggestionsCount.replace('{count}', `${submittedFeedbackCount}/${oldSources.length}`)
+              : text.expandSection}
           </span>
         </summary>
 
@@ -1263,7 +1297,7 @@ export function HrReviewNotebook({
 
       {stale && questions.length > 0 && (
         <div className="hr-notebook__stale-preview">
-          <h4>Bản lưu từ kết quả đối chiếu trước đó</h4>
+          <h4>{text.oldSavedSheet}</h4>
           {questions.map((q) => (
             <article key={q.id}>
               <h5>{q.question}</h5>

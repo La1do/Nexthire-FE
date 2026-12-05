@@ -1,3 +1,4 @@
+import { useApplicationDetailCopy } from './applicationDetailCopy'
 import { useEffect, useId, useRef } from 'react'
 import { createPortal } from 'react-dom'
 import type { RecruiterApplicationsTranslations } from '../../../i18n/types'
@@ -44,6 +45,7 @@ export function ApplicationDecisionConfirmModal({
   status,
   translations,
 }: ApplicationDecisionConfirmModalProps) {
+  const text = useApplicationDetailCopy()
   const modalRef = useRef<HTMLDivElement | null>(null)
   const previousActiveElementRef = useRef<HTMLElement | null>(null)
   const isSubmittingRef = useRef(isSubmitting)
@@ -160,7 +162,7 @@ export function ApplicationDecisionConfirmModal({
           <p id={descriptionId}>{description}</p>
         </div>
 
-        {onFeedbackChange ? <label className="recruiter-application-decision__field"><span>{translations.feedbackLabel}{!isOffer && ' *'}</span><textarea autoFocus rows={4} maxLength={2000} disabled={isSubmitting} value={feedback} onChange={e => onFeedbackChange(e.target.value)} aria-invalid={!!feedbackError} placeholder={isOffer ? 'Ghi bước tiếp theo hoặc phản hồi cho ứng viên (không bắt buộc)…' : 'Nhập lý do từ chối, ít nhất 10 ký tự…'} /><span role={feedbackError ? 'alert' : undefined} className="recruiter-application-decision__error">{feedbackError}</span><small>{feedback.length}/2000</small></label> : feedback ? (
+        {onFeedbackChange ? <label className="recruiter-application-decision__field"><span>{translations.feedbackLabel}{!isOffer && ' *'}</span><textarea autoFocus rows={4} maxLength={2000} disabled={isSubmitting} value={feedback} onChange={e => onFeedbackChange(e.target.value)} aria-invalid={!!feedbackError} placeholder={isOffer ? text.offerPlaceholder : text.rejectPlaceholder} /><span role={feedbackError ? 'alert' : undefined} className="recruiter-application-decision__error">{feedbackError}</span><small>{feedback.length}/2000</small></label> : feedback ? (
           <div className="recruiter-application-confirm-modal__feedback">
             <span>{translations.feedbackLabel}</span>
             <p>{feedback}</p>

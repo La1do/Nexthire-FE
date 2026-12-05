@@ -73,7 +73,7 @@ export type AdminAiUsageSummary = {
 
 export type AdminAiUsageLog = {
   id: string
-  parseRequestId: string
+  parseRequestId: string | null
   candidateId: string
   candidateCvId: string | null
   context: string

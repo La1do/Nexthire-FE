@@ -2,6 +2,8 @@ import { createRoot } from 'react-dom/client'
 import { BrowserRouter, Link } from 'react-router-dom'
 import { apiClient } from '../../src/lib/api'
 import { AuthContext, type AuthContextValue } from '../../src/context/authContextValue'
+import { useLocale } from '../../src/i18n'
+import { LocaleProvider } from '../../src/i18n/LocaleProvider'
 import { HrReviewNotebook } from '../../src/pages/RecruiterApplicationsPage/components/HrReviewNotebook'
 import '../../src/styles/index.css'
 import '../../src/pages/RecruiterApplicationsPage/components/hr-review-notebook.css'
@@ -18,9 +20,14 @@ apiClient.defaults.adapter = async config => {
 }
 const root = createRoot(document.getElementById('root')!)
 let reviewAvailable = true
+function LocaleControls() {
+  const { setLocale } = useLocale()
+  return <div>{(['vi', 'en', 'ja'] as const).map(locale => <button key={locale} type="button" onClick={() => setLocale(locale)}>{locale}</button>)}</div>
+}
+
 function renderHarness() {
   const auth = { user: { id: userId, companyId, role: 'RECRUITER' }, isHydratingUser: false, isAuthenticated: true } as AuthContextValue
-  root.render(<AuthContext.Provider value={auth}><BrowserRouter><main><Link to="/leave">Leave workspace</Link><HrReviewNotebook applicationId={applicationId} candidateName="Ứng viên kiểm thử" jobTitle="Backend Developer" review={review} reviewAvailable={reviewAvailable} onLocate={target => { Object.assign(window, { locatedEvidence: target }); document.title = 'PDF located' }} /></main></BrowserRouter></AuthContext.Provider>)
+  root.render(<LocaleProvider><AuthContext.Provider value={auth}><BrowserRouter><main><LocaleControls /><Link to="/leave">Leave workspace</Link><HrReviewNotebook applicationId={applicationId} candidateName="Ứng viên kiểm thử" jobTitle="Backend Developer" review={review} reviewAvailable={reviewAvailable} onLocate={target => { Object.assign(window, { locatedEvidence: target }); document.title = 'PDF located' }} /></main></BrowserRouter></AuthContext.Provider></LocaleProvider>)
 }
 Object.assign(window, {
   reviewUnavailable: () => { reviewAvailable = false; renderHarness() },
