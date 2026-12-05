@@ -1,7 +1,7 @@
 import { useMemo } from 'react'
 import { useTranslations } from '../../i18n'
 import { useSavedJobsHydrate } from '../../hooks/useSavedJobsHydrate'
-import { ApplicationTrackerBand } from './components/ApplicationTrackerBand'
+import { AiShowcaseBand } from './components/AiShowcaseBand'
 import { ArticleGrid } from './components/ArticleGrid'
 import { CvBuilderBanner } from './components/CvBuilderBanner'
 import { CvTemplatesShowcase } from './components/CvTemplatesShowcase'
@@ -65,7 +65,7 @@ export function HomePage() {
       />
       <CvBuilderBanner content={home.cvBanner} />
       <PlatformFeaturesSection content={home.features} />
-      <ApplicationTrackerBand content={home.applicationTracker} />
+      <AiShowcaseBand content={home.aiShowcase} />
       <CvTemplatesShowcase content={home.cvTemplatesShowcase} />
       <ArticleGrid content={home.articles} />
       <HomeFaqSection faq={home.faq} newsletter={home.newsletter} />
