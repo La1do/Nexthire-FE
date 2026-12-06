@@ -513,14 +513,16 @@
 }
 
 .search-result-fact {
-  align-items: baseline;
+  align-items: center;
   background: var(--color-surface-muted);
   border-radius: 8px;
   color: var(--color-text-primary);
   display: flex;
   flex-wrap: wrap;
   font-size: 0.82rem;
+  font-weight: 400;
   gap: 0.2rem 0.4rem;
+  line-height: 1.4;
   max-width: 100%;
   padding: 0.35rem 0.5rem;
 }
@@ -533,7 +535,6 @@
 }
 
 .search-result-fact dd {
-  font-weight: 750;
   margin: 0;
 }
 
