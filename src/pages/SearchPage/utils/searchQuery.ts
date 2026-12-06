@@ -15,7 +15,17 @@ const EXPERIENCE_MAP: Record<string, JobExperienceLevel[]> = {
   UNDER_1_YEAR: ['FRESHER'],
   '1_3_YEARS': ['JUNIOR'],
   '3_5_YEARS': ['MIDDLE'],
+  SENIOR: ['SENIOR'],
   OVER_5_YEARS: ['SENIOR', 'LEAD'],
+}
+
+// Match the conversion used by the job search API when evaluating a union of salary ranges.
+const SALARY_TO_VND_RATES: Record<string, number> = {
+  USD: 25_000,
+  EUR: 27_000,
+  GBP: 32_000,
+  JPY: 170,
+  SGD: 18_500,
 }
 
 const SALARY_BOUNDS: Record<string, { min?: number; max?: number }> = {
@@ -24,7 +34,10 @@ const SALARY_BOUNDS: Record<string, { min?: number; max?: number }> = {
   '20M_30M': { min: 20_000_000, max: 30_000_000 },
   '30M_50M': { min: 30_000_000, max: 50_000_000 },
   OVER_50M: { min: 50_000_000 },
+  FROM_25M: { min: 25_000_000 },
 }
+
+export const SEARCH_PAGE_SIZE = 12
 
 const SORTS = new Set<NonNullable<JobListQuery['sort']>>([
   'relevance',
@@ -35,13 +48,12 @@ const SORTS = new Set<NonNullable<JobListQuery['sort']>>([
 ])
 
 export function toJobListQuery(params: SearchFilterValues): JobListQuery {
-  const query: JobListQuery = {}
+  const query: JobListQuery = { page: params.page, limit: SEARCH_PAGE_SIZE }
 
   const keyword = params.keyword.trim()
   if (keyword) query.q = keyword
   if (params.location) query.location = params.location
   if (params.category) query.categoryId = params.category
-  if (params.page > 1) query.page = params.page
 
   // Backend accepts single values for workingType, employmentType, experienceLevel.
   if (params.workingTypes.length === 1 && WORKING_TYPES.has(params.workingTypes[0] as JobWorkingType)) {
@@ -63,6 +75,7 @@ export function toJobListQuery(params: SearchFilterValues): JobListQuery {
   // so negotiable jobs are not excluded before client-side union matching.
   const numericRanges = params.salaryRanges.filter((r) => r !== 'NEGOTIABLE' && SALARY_BOUNDS[r])
   if (numericRanges.length > 0 && !params.salaryRanges.includes('NEGOTIABLE')) {
+    query.salaryCurrency = 'VND'
     const mins = numericRanges.map((r) => SALARY_BOUNDS[r].min).filter((v): v is number => typeof v === 'number')
     const maxes = numericRanges.map((r) => SALARY_BOUNDS[r].max)
     if (mins.length === numericRanges.length) {
@@ -86,11 +99,9 @@ function jobMatchesSalaryRange(job: PublicJobListItem, rangeKey: string): boolea
   }
   const bounds = SALARY_BOUNDS[rangeKey]
   if (!bounds || !job.isSalaryVisible) return false
-  const min = job.salaryMin ?? job.salaryMax
-  const max = job.salaryMax ?? job.salaryMin
-  if (min === null || max === null) return false
-  if (typeof bounds.min === 'number' && max < bounds.min) return false
-  if (typeof bounds.max === 'number' && min > bounds.max) return false
+  const rate = SALARY_TO_VND_RATES[job.salaryCurrency.toUpperCase()] ?? 1
+  if (bounds.min !== undefined && (job.salaryMax === null || job.salaryMax * rate < bounds.min)) return false
+  if (bounds.max !== undefined && (job.salaryMin === null || job.salaryMin * rate > bounds.max)) return false
   return true
 }
 
@@ -113,7 +124,10 @@ export function matchesClientFilters(
     return false
   }
 
-  if (params.salaryRanges.length > 0 && !params.salaryRanges.some((r) => jobMatchesSalaryRange(job, r))) {
+  if (
+    (params.salaryRanges.length > 1 || params.salaryRanges.includes('NEGOTIABLE')) &&
+    !params.salaryRanges.some((r) => jobMatchesSalaryRange(job, r))
+  ) {
     return false
   }
 

@@ -41,6 +41,7 @@ export function AdvancedFilterPanel({
     { value: '1_3_YEARS', label: content.experienceOptions['1_3_YEARS'] },
     { value: '3_5_YEARS', label: content.experienceOptions['3_5_YEARS'] },
     { value: 'OVER_5_YEARS', label: content.experienceOptions.OVER_5_YEARS },
+    { value: 'SENIOR', label: content.experienceOptions.SENIOR },
   ]
 
   const salaryOptions: OptionItem[] = [
@@ -49,6 +50,7 @@ export function AdvancedFilterPanel({
     { value: '20M_30M', label: content.salaryRangeOptions['20M_30M'] },
     { value: '30M_50M', label: content.salaryRangeOptions['30M_50M'] },
     { value: 'OVER_50M', label: content.salaryRangeOptions.OVER_50M },
+    { value: 'FROM_25M', label: content.salaryRangeOptions.FROM_25M },
     { value: 'NEGOTIABLE', label: content.salaryRangeOptions.NEGOTIABLE },
   ]
 

@@ -1,6 +1,8 @@
-import { useState } from 'react'
+import { useState, type FormEvent } from 'react'
+import { useNavigate } from 'react-router-dom'
 import type { HomeTranslations } from '../../../i18n/types'
 import { SelectField } from '../../_components'
+import { emptySearchParams, serializeSearchParams } from '../../SearchPage/utils/searchParams'
 
 type JobSearchBarProps = {
   content: HomeTranslations['hero']
@@ -27,48 +29,10 @@ function LocationIcon() {
 
 type QuickFilterKey = 'remote' | 'hybrid' | 'senior' | 'salary25'
 
-function detectQuickFilterKey(filter: string): QuickFilterKey | null {
-  const lower = filter.toLowerCase()
-  if (lower.includes('remote') || filter.includes('リモート')) return 'remote'
-  if (lower.includes('hybrid') || filter.includes('ハイブリッド')) return 'hybrid'
-  if (lower.includes('senior')) return 'senior'
-  if (lower.includes('25')) return 'salary25'
-  return null
-}
-
-function buildSearchParams(
-  keyword: string,
-  location: string,
-  activeFilters: ReadonlySet<QuickFilterKey>,
-) {
-  const params = new URLSearchParams()
-
-  if (keyword.trim()) {
-    params.set('keyword', keyword.trim())
-  }
-
-  if (location.trim()) {
-    params.set('location', location)
-  }
-
-  if (activeFilters.has('remote')) {
-    params.set('workMode', 'Remote')
-  } else if (activeFilters.has('hybrid')) {
-    params.set('workMode', 'Hybrid')
-  }
-
-  if (activeFilters.has('senior')) {
-    params.set('level', 'Senior')
-  }
-
-  if (activeFilters.has('salary25')) {
-    params.set('salary', '25')
-  }
-
-  return params
-}
+const QUICK_FILTER_KEYS = ['remote', 'hybrid', 'senior', 'salary25'] as const
 
 export function JobSearchBar({ content, locationOptions }: JobSearchBarProps) {
+  const navigate = useNavigate()
   const [keyword, setKeyword] = useState('')
   const [location, setLocation] = useState('')
   const [activeFilters, setActiveFilters] = useState<ReadonlySet<QuickFilterKey>>(() => new Set())
@@ -81,6 +45,8 @@ export function JobSearchBar({ content, locationOptions }: JobSearchBarProps) {
       if (next.has(key)) {
         next.delete(key)
       } else {
+        if (key === 'remote') next.delete('hybrid')
+        if (key === 'hybrid') next.delete('remote')
         next.add(key)
       }
 
@@ -88,12 +54,22 @@ export function JobSearchBar({ content, locationOptions }: JobSearchBarProps) {
     })
   }
 
-  const params = buildSearchParams(keyword, location, activeFilters)
-  const action = params.toString() ? `/search?${params.toString()}` : '/search'
+  function submitSearch(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    const query = serializeSearchParams({
+      ...emptySearchParams,
+      keyword,
+      location,
+      workingTypes: activeFilters.has('remote') ? ['REMOTE'] : activeFilters.has('hybrid') ? ['HYBRID'] : [],
+      experienceLevels: activeFilters.has('senior') ? ['SENIOR'] : [],
+      salaryRanges: activeFilters.has('salary25') ? ['FROM_25M'] : [],
+    })
+    navigate(query ? '/search?' + query : '/search')
+  }
 
   return (
     <div className="job-search-shell">
-      <form action={action} className="job-search-bar" method="get">
+      <form className="job-search-bar" onSubmit={submitSearch}>
         <div className="job-search-fields">
           <label className="job-search-field job-search-field-main">
             <span>{content.keywordLabel}</span>
@@ -136,13 +112,7 @@ export function JobSearchBar({ content, locationOptions }: JobSearchBarProps) {
         </div>
 
         <div className="job-search-chips" aria-label={content.filterLabel}>
-          {content.quickFilters.map((filter) => {
-            const key = detectQuickFilterKey(filter)
-
-            if (!key) {
-              return null
-            }
-
+          {QUICK_FILTER_KEYS.map((key) => {
             const isActive = activeFilters.has(key)
 
             return (
@@ -153,7 +123,7 @@ export function JobSearchBar({ content, locationOptions }: JobSearchBarProps) {
                 onClick={() => toggleFilter(key)}
                 type="button"
               >
-                {filter}
+                {content.quickFilters[key]}
               </button>
             )
           })}

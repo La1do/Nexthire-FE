@@ -6,10 +6,11 @@ import { applicationService } from '../../../services/application.service'
 import { categoryService } from '../../../services/category.service'
 import { jobService } from '../../../services/job.service'
 import { savedJobService } from '../../../services/savedJob.service'
+import type { ListEnvelope } from '../../../types/job.types'
 import type { JobCardView } from '../../HomePage/types'
 import { mapJobToCard, type JobLabels } from '../../HomePage/utils/homeMappers'
 import type { SearchFilterValues } from '../utils/searchParams'
-import { matchesClientFilters, toJobListQuery } from '../utils/searchQuery'
+import { matchesClientFilters, SEARCH_PAGE_SIZE, toJobListQuery } from '../utils/searchQuery'
 
 export type SearchFieldOption = {
   label: string
@@ -19,10 +20,21 @@ export type SearchFieldOption = {
 export type SearchJobsData = {
   jobs: ReadonlyArray<JobCardView>
   total: number
+  totalPages: number
   loading: boolean
   error: unknown
   fieldOptions: ReadonlyArray<SearchFieldOption>
   isCandidateAuthenticated: boolean
+}
+
+async function fetchAllPages<T>(fetchPage: (page: number, limit: number) => Promise<ListEnvelope<T>>) {
+  const limit = 100
+  const first = await fetchPage(1, limit)
+  const items = [...first.data]
+  for (let page = 2; page <= first.meta.totalPages; page++) {
+    items.push(...(await fetchPage(page, limit)).data)
+  }
+  return items
 }
 
 export function useSearchJobs(params: SearchFilterValues): SearchJobsData {
@@ -44,37 +56,54 @@ export function useSearchJobs(params: SearchFilterValues): SearchJobsData {
     [jobText],
   )
 
-  const query = useMemo(() => toJobListQuery(params), [params])
-  const queryKey = JSON.stringify(query)
-
-  // oxlint-disable-next-line react/react-hooks/exhaustive-deps
-  const jobsState = useAsync(() => jobService.getJobs(query), [queryKey])
-  const categoriesState = useAsync(() => categoryService.getCategories(), [])
-
   const needSaved = isCandidateAuthenticated && params.myJobs === 'SAVED'
   const needApplied = isCandidateAuthenticated && params.myJobs === 'APPLIED'
+  const hasClientFilter =
+    params.experienceLevels.length > 1 ||
+    params.experienceLevels.includes('OVER_5_YEARS') ||
+    params.employmentTypes.length > 1 ||
+    params.workingTypes.length > 1 ||
+    params.salaryRanges.length > 1 ||
+    params.salaryRanges.includes('NEGOTIABLE') ||
+    needSaved ||
+    needApplied
+
+  const query = toJobListQuery(params)
+  const queryKey = JSON.stringify({ ...query, page: hasClientFilter ? 1 : query.page, hasClientFilter })
+  // oxlint-disable-next-line react/react-hooks/exhaustive-deps
+  const jobsState = useAsync(async () => {
+    if (hasClientFilter) {
+      const items = await fetchAllPages((page, limit) => jobService.getJobs({ ...query, page, limit }))
+      return { queryKey, items, total: items.length, totalPages: 0 }
+    }
+    const { data, meta } = await jobService.getJobs(query)
+    return { queryKey, items: data, total: meta.total, totalPages: meta.totalPages }
+  }, [queryKey])
+  const categoriesState = useAsync(() => categoryService.getCategories(), [])
 
   const savedState = useAsync(
-    () => (needSaved ? savedJobService.list({ page: 1, limit: 100 }) : Promise.resolve(null)),
+    () => (needSaved ? fetchAllPages((page, limit) => savedJobService.list({ page, limit })) : Promise.resolve(null)),
     [needSaved],
   )
   const appliedState = useAsync(
-    () => (needApplied ? applicationService.getMyApplications({ page: 1, limit: 100 }) : Promise.resolve(null)),
+    () => (needApplied ? fetchAllPages((page, limit) => applicationService.getMyApplications({ page, limit })) : Promise.resolve(null)),
     [needApplied],
   )
 
   const savedJobIds = useMemo(() => {
-    const items = savedState.data?.data ?? []
+    const items = savedState.data ?? []
     return new Set(items.map((item) => item.jobId))
   }, [savedState.data])
 
   const appliedJobIds = useMemo(() => {
-    const items = appliedState.data?.data ?? []
+    const items = appliedState.data ?? []
     return new Set(items.map((item) => item.jobId))
   }, [appliedState.data])
 
+  const response = jobsState.data?.queryKey === queryKey ? jobsState.data : undefined
   const filteredRawJobs = useMemo(() => {
-    const raw = jobsState.data?.data ?? []
+    const raw = response?.items ?? []
+    if (!hasClientFilter) return raw
     return raw.filter((job) =>
       matchesClientFilters(
         job,
@@ -83,34 +112,28 @@ export function useSearchJobs(params: SearchFilterValues): SearchJobsData {
         needApplied ? appliedJobIds : undefined,
       ),
     )
-  }, [jobsState.data, params, needSaved, savedJobIds, needApplied, appliedJobIds])
+  }, [response, params, hasClientFilter, needSaved, savedJobIds, needApplied, appliedJobIds])
 
-  const jobs = useMemo<ReadonlyArray<JobCardView>>(
-    () => filteredRawJobs.map((job) => mapJobToCard(job, locale, labels)),
-    [filteredRawJobs, locale, labels],
-  )
+  const jobs = useMemo<ReadonlyArray<JobCardView>>(() => {
+    const offset = (params.page - 1) * SEARCH_PAGE_SIZE
+    const visible = hasClientFilter ? filteredRawJobs.slice(offset, offset + SEARCH_PAGE_SIZE) : filteredRawJobs
+    return visible.map((job) => mapJobToCard(job, locale, labels))
+  }, [filteredRawJobs, hasClientFilter, params.page, locale, labels])
 
   const fieldOptions = useMemo<ReadonlyArray<SearchFieldOption>>(
     () => (categoriesState.data ?? []).map((category) => ({ label: category.name, value: category.id })),
     [categoriesState.data],
   )
 
-  const hasClientFilter =
-    params.experienceLevels.length > 1 ||
-    params.experienceLevels.includes('OVER_5_YEARS') ||
-    params.employmentTypes.length > 1 ||
-    params.workingTypes.length > 1 ||
-    params.salaryRanges.length > 1 ||
-    params.salaryRanges.includes('NEGOTIABLE') ||
-    Boolean(params.myJobs)
-
-  const total = hasClientFilter ? jobs.length : (jobsState.data?.meta.total ?? jobs.length)
+  const total = hasClientFilter ? filteredRawJobs.length : response?.total ?? 0
+  const totalPages = hasClientFilter ? Math.ceil(total / SEARCH_PAGE_SIZE) : response?.totalPages ?? 0
 
   return {
     jobs,
     total,
-    loading: jobsState.loading || (needSaved && savedState.loading) || (needApplied && appliedState.loading),
-    error: jobsState.error,
+    totalPages,
+    loading: (!response && !jobsState.error) || jobsState.loading || (needSaved && savedState.loading) || (needApplied && appliedState.loading),
+    error: jobsState.error ?? (needSaved ? savedState.error : needApplied ? appliedState.error : undefined),
     fieldOptions,
     isCandidateAuthenticated,
   }

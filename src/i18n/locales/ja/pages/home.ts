@@ -19,7 +19,7 @@ export const home: HomeTranslations = {
     locationOptions: ['ハノイ', 'ホーチミン', 'ダナン', 'リモート'],
     filterLabel: 'フィルターを開く',
     submit: '検索',
-    quickFilters: ['リモート', 'ハイブリッド', 'Senior', '25M+給与'],
+    quickFilters: { remote: 'リモート', hybrid: 'ハイブリッド', senior: 'シニア', salary25: '2500万VND以上' },
     stats: {
       openRoles: '募集中の求人',
       companies: '認証済み企業',

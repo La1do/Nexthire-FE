@@ -19,7 +19,7 @@ export const home: HomeTranslations = {
     locationOptions: ['Hà Nội', 'TP. HCM', 'Đà Nẵng', 'Remote'],
     filterLabel: 'Mở bộ lọc',
     submit: 'Tìm kiếm',
-    quickFilters: ['Remote', 'Hybrid', 'Senior', 'Lương 25M+'],
+    quickFilters: { remote: 'Remote', hybrid: 'Hybrid', senior: 'Senior', salary25: 'Lương 25M+' },
     stats: {
       openRoles: 'việc làm mở',
       companies: 'công ty xác thực',

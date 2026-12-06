@@ -2318,7 +2318,6 @@ textarea {
 .search-toolbar-form>button,
 .search-filter-actions button,
 .search-sort-form>button,
-.search-detail-link,
 .search-empty-state a {
   align-items: center;
   border: 0;
@@ -2344,7 +2343,6 @@ textarea {
 .search-toolbar-form>button:hover,
 .search-filter-actions button:hover,
 .search-sort-form>button:hover,
-.search-detail-link:hover,
 .search-empty-state a:hover {
   filter: brightness(1.04);
   transform: translateY(-1px);
@@ -2357,7 +2355,6 @@ textarea {
 
 .search-filter-panel,
 .search-results,
-.search-result-card,
 .search-empty-state {
   background: var(--color-surface-card);
   border: 1px solid var(--color-border-default);
@@ -2424,167 +2421,6 @@ textarea {
   display: block;
   font-size: 0.9rem;
   margin-top: 0.25rem;
-}
-
-.search-result-list {
-  display: grid;
-  gap: 0.9rem;
-}
-
-.search-result-card {
-  animation: search-card-enter 460ms var(--motion-ease-out) both;
-  display: grid;
-  gap: 1rem;
-  padding: 1rem;
-  position: relative;
-}
-
-.search-result-list> :nth-child(2) {
-  animation-delay: 70ms;
-}
-
-.search-result-list> :nth-child(3) {
-  animation-delay: 120ms;
-}
-
-.search-result-list> :nth-child(4) {
-  animation-delay: 170ms;
-}
-
-.search-result-logo-row,
-.search-result-company,
-.search-result-meta,
-.search-result-tags {
-  align-items: center;
-  display: flex;
-  flex-wrap: wrap;
-}
-
-.search-result-logo {
-  aspect-ratio: 4 / 1.35;
-  border-radius: 16px;
-  height: auto;
-  min-height: 4.75rem;
-  width: 100%;
-}
-
-.search-company-logo-link {
-  border-radius: 16px;
-  display: block;
-}
-
-.search-company-logo-link:focus-visible,
-.search-result-company a:focus-visible {
-  outline: 2px solid var(--color-brand-solid);
-  outline-offset: 3px;
-}
-
-.search-save-button {
-  align-items: center;
-  background: rgba(255, 255, 255, 0.92);
-  border: 0;
-  border-radius: 999px;
-  color: var(--color-text-muted);
-  cursor: pointer;
-  display: inline-flex;
-  height: 2.4rem;
-  justify-content: center;
-  position: absolute;
-  right: 0.75rem;
-  top: 0.75rem;
-  width: 2.4rem;
-  z-index: 2;
-  transition:
-    background-color 180ms var(--motion-ease-standard),
-    color 180ms var(--motion-ease-standard),
-    transform 180ms var(--motion-ease-standard);
-}
-
-.search-save-button svg {
-  height: 1.1rem;
-  width: 1.1rem;
-}
-
-.search-save-button:hover {
-  background: var(--color-brand-soft);
-  color: var(--color-brand-solid);
-  transform: translateY(-1px);
-}
-
-.search-result-main {
-  display: grid;
-  gap: 0.65rem;
-}
-
-.search-result-company {
-  gap: 0.5rem;
-}
-
-.search-result-company a {
-  color: var(--color-text-muted);
-  font-size: 0.88rem;
-  font-weight: 700;
-  transition: color 160ms var(--motion-ease-standard);
-}
-
-.search-result-company a:hover {
-  color: var(--color-brand-solid);
-}
-
-.search-result-company small {
-  background: var(--color-home-accent-soft);
-  border-radius: 999px;
-  color: var(--color-home-accent);
-  font-size: 0.72rem;
-  font-weight: 900;
-  padding: 0.2rem 0.5rem;
-}
-
-.search-result-card h3 {
-  color: var(--color-text-primary);
-  font-size: clamp(1.1rem, 3vw, 1.35rem);
-  font-weight: 800;
-  line-height: 1.25;
-}
-
-.search-result-card p {
-  color: var(--color-text-muted);
-  line-height: 1.6;
-}
-
-.search-result-meta {
-  gap: 0.45rem 0.65rem;
-}
-
-.search-result-meta span {
-  color: var(--color-text-secondary);
-  font-size: 0.82rem;
-  font-weight: 700;
-}
-
-.search-result-meta span+span::before {
-  color: var(--color-border-default);
-  content: "/";
-  margin-right: 0.65rem;
-}
-
-.search-result-tags {
-  gap: 0.45rem;
-}
-
-.search-result-tags span {
-  background: var(--color-surface-muted);
-  border-radius: 999px;
-  color: var(--color-text-secondary);
-  font-size: 0.75rem;
-  font-weight: 700;
-  padding: 0.3rem 0.65rem;
-}
-
-.search-detail-link {
-  background: var(--color-surface-muted);
-  color: var(--color-brand-solid);
-  justify-self: start;
 }
 
 .search-empty-state {
@@ -4412,18 +4248,6 @@ textarea {
   }
 }
 
-@keyframes search-card-enter {
-  from {
-    opacity: 0;
-    transform: translate3d(0, 12px, 0);
-  }
-
-  to {
-    opacity: 1;
-    transform: translate3d(0, 0, 0);
-  }
-}
-
 @keyframes job-detail-enter {
   from {
     opacity: 0;
@@ -4538,51 +4362,8 @@ textarea {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
-  .search-results-header,
-  .search-result-card {
+  .search-results-header {
     grid-template-columns: minmax(0, 1fr) auto;
-  }
-
-  .search-result-card {
-    align-items: start;
-    grid-template-columns: minmax(8rem, 0.28fr) minmax(0, 1fr);
-  }
-
-  .search-company-logo-link {
-    aspect-ratio: 1;
-    grid-column: 1;
-    grid-row: 1 / span 2;
-    min-height: 0;
-  }
-
-  .search-save-button {
-    position: absolute;
-    right: 0.75rem;
-    top: 0.75rem;
-  }
-
-  .search-detail-link {
-    align-self: end;
-    grid-column: 2;
-    grid-row: 2;
-    justify-self: end;
-  }
-
-  .search-result-logo {
-    aspect-ratio: 1 / 1;
-    min-height: 7rem;
-    width: 100%;
-  }
-
-  .search-result-main {
-    grid-column: 2;
-    grid-row: 1 / span 2;
-  }
-
-  .search-detail-link {
-    align-self: end;
-    grid-column: 2;
-    grid-row: 2;
   }
 
   .home-category-grid {
@@ -4671,12 +4452,6 @@ textarea {
     gap: clamp(1.25rem, 2vw, 2rem);
     grid-template-columns: clamp(20rem, 20vw, 24rem) minmax(0, 1fr);
   }
-
-  .search-result-card {
-    grid-template-columns: clamp(8rem, 10vw, 11rem) minmax(0, 1fr);
-    padding: clamp(1rem, 1.4vw, 1.35rem);
-  }
-
 }
 
 @media (max-width: 860px) {
@@ -4996,11 +4771,6 @@ textarea {
   .job-detail-tags span {
     width: 100%;
   }
-
-  .search-result-meta span+span::before {
-    content: "";
-    margin: 0;
-  }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -5074,9 +4844,7 @@ textarea {
   .profile-add-button:hover,
   .profile-skill-entry>button:hover,
   .profile-sticky-actions button:hover,
-  .search-detail-link:hover,
   .search-filter-actions button:hover,
-  .search-save-button:hover,
   .search-sort-form>button:hover,
   .search-toolbar-form>button:hover,
   .select-field__button:hover,

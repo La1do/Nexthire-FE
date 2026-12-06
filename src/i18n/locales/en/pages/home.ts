@@ -19,7 +19,7 @@ export const home: HomeTranslations = {
     locationOptions: ['Ha Noi', 'Ho Chi Minh City', 'Da Nang', 'Remote'],
     filterLabel: 'Open filters',
     submit: 'Search',
-    quickFilters: ['Remote', 'Hybrid', 'Senior', '25M+ salary'],
+    quickFilters: { remote: 'Remote', hybrid: 'Hybrid', senior: 'Senior', salary25: '25M+ salary' },
     stats: {
       openRoles: 'open roles',
       companies: 'verified companies',

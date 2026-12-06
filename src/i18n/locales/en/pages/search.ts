@@ -33,6 +33,7 @@ export const search: SearchTranslations = {
       '1_3_YEARS': '1 - 3 years',
       '3_5_YEARS': '3 - 5 years',
       OVER_5_YEARS: 'Over 5 years',
+      SENIOR: 'Senior',
     },
     salaryTitle: 'Salary',
     allSalary: 'All salaries',
@@ -43,6 +44,7 @@ export const search: SearchTranslations = {
       '30M_50M': '30 - 50M',
       OVER_50M: 'Over 50M',
       NEGOTIABLE: 'Negotiable',
+      FROM_25M: 'From 25M VND',
     },
     employmentTypeTitle: 'Job type',
     allEmploymentType: 'All types',
@@ -95,6 +97,7 @@ export const search: SearchTranslations = {
     errorTitle: 'Could not load results',
     errorDescription: 'Something went wrong while loading jobs. Please try again.',
   },
+  pagination: { previous: 'Previous', next: 'Next', pageOf: 'Page {{current}} of {{total}}' },
   empty: {
     title: 'No matching roles yet',
     description: 'Try a shorter keyword or remove a few filters to widen the result set.',
