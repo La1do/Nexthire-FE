@@ -56,6 +56,8 @@ const { profile: viProfile } = loadTs('src/i18n/locales/vi/pages/profile.ts')
 const { candidateCvs: viCandidateCvs } = loadTs('src/i18n/locales/vi/pages/candidateCvs.ts')
 const { candidateSettings: viCandidateSettings } = loadTs('src/i18n/locales/vi/pages/candidateSettings.ts')
 const { recruiterHome: viRecruiterHome } = loadTs('src/i18n/locales/vi/pages/recruiterHome.ts')
+const { adminJobs: viAdminJobs } = loadTs('src/i18n/locales/vi/pages/adminJobs.ts')
+const { recruiterJobs: viRecruiterJobs } = loadTs('src/i18n/locales/vi/pages/recruiterJobs.ts', { './adminJobs': { adminJobs: viAdminJobs } })
 const { recruiterApplications: viRecruiterApps } = loadTs('src/i18n/locales/vi/pages/recruiterApplications.ts')
 const { comingSoon: viComingSoon } = loadTs('src/i18n/locales/vi/pages/comingSoon.ts')
 
@@ -75,6 +77,7 @@ function makeTranslations(locale = 'vi') {
         candidateCvs: viCandidateCvs,
         candidateSettings: viCandidateSettings,
         recruiterHome: viRecruiterHome,
+        recruiterJobs: viRecruiterJobs,
         recruiterApplications: viRecruiterApps,
         comingSoon: viComingSoon,
       },
@@ -327,6 +330,25 @@ test('route table registers /ai-management standalone, redirects /admin/ai-manag
   assert.equal(legacyAiRoute.element.type, env.rrd.Navigate)
   assert.equal(legacyAiRoute.element.props.to, '/ai-management')
   assert.equal(legacyAiRoute.element.props.replace, true)
+})
+
+test('a recruiter can preview public job content in the recruiter layout', () => {
+  const user = { id: 'recruiter-1', role: 'RECRUITER' }
+  const env = createSharedMocks({ user, accessToken: 'fixture-token' })
+  const routes = env.getRoutes(env.t)
+  const route = routes.find(({ path }) => path === '/recruiter/jobs/:id/preview')
+  assert.equal(route.layout, env.RecruiterLayout)
+  assert.equal(route.element.props.recruiterPreview, true)
+  assert.equal(route.businessGate.kind, 'recruiter-company-required')
+  const output = renderToStaticMarkup(
+    React.createElement(MemoryRouter, { initialEntries: ['/recruiter/jobs/job-1/preview'] },
+      React.createElement(env.RouteGuard, { access: route.access }, route.element)),
+  )
+  assert.match(output, /JobDetailPage/)
+  assert.equal(env.logoutCalls.length, 0)
+  const publicRoute = routes.find(({ path }) => path === '/jobs/:id')
+  assert.deepEqual(Array.from(publicRoute.access.roles), ['CANDIDATE'])
+  assert.equal(publicRoute.element.props.recruiterPreview, undefined)
 })
 
 test('removed routes fall back to root catch-all and are absent from matchRoutes', () => {

@@ -30,7 +30,7 @@ export type JobDetailData = {
   notFound: boolean
 }
 
-export function useJobDetail(id: string): JobDetailData {
+export function useJobDetail(id: string, recruiterPreview = false): JobDetailData {
   const { locale, translations } = useLocale()
   const jobText = translations.common.job
   const content = translations.pages.jobDetail
@@ -83,10 +83,10 @@ export function useJobDetail(id: string): JobDetailData {
   const categoryId = raw?.categoryId ?? null
   const relatedState = useAsync(
     () =>
-      categoryId
+      categoryId && !recruiterPreview
         ? jobService.getJobs({ categoryId, limit: RELATED_FETCH_LIMIT, sort: 'latest' })
         : Promise.resolve(null),
-    [categoryId],
+    [categoryId, recruiterPreview],
   )
 
   const related = useMemo<ReadonlyArray<RelatedJobView>>(() => {

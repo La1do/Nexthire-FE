@@ -15,6 +15,7 @@ import { createCompanyDetailHrefById } from '../../_utils/jobRoutes'
 type JobDetailSidebarProps = {
   content: JobDetailTranslations['sidebar']
   job: JobDetailView
+  readOnly?: boolean
 }
 
 function ItoLogoGraphic() {
@@ -30,7 +31,7 @@ function ItoLogoGraphic() {
   )
 }
 
-export function JobDetailSidebar({ job }: JobDetailSidebarProps) {
+export function JobDetailSidebar({ job, readOnly = false }: JobDetailSidebarProps) {
   const companyHref = createCompanyDetailHrefById(job.companyId)
 
   const company = job.companyInfo || {
@@ -116,7 +117,7 @@ export function JobDetailSidebar({ job }: JobDetailSidebarProps) {
             </div>
           </div>
           <h3 className="job-detail-company-card__name">
-            <Link to={companyHref}>{company.name}</Link>
+            {readOnly ? company.name : <Link to={companyHref}>{company.name}</Link>}
           </h3>
         </div>
 
@@ -146,10 +147,12 @@ export function JobDetailSidebar({ job }: JobDetailSidebarProps) {
           )}
         </div>
 
-        <Link to={companyHref} className="job-detail-company-card__btn-view">
-          <span>Xem trang công ty</span>
-          <ExternalLink size={14} />
-        </Link>
+        {!readOnly && (
+          <Link to={companyHref} className="job-detail-company-card__btn-view">
+            <span>Xem trang công ty</span>
+            <ExternalLink size={14} />
+          </Link>
+        )}
       </div>
 
       {/* 2. General Information Card */}
@@ -175,45 +178,47 @@ export function JobDetailSidebar({ job }: JobDetailSidebarProps) {
       </div>
 
       {/* 3. Related Tags & Categories Card */}
-      <div className="job-detail-card job-detail-tags-card">
-        {relatedCategories.length > 0 && (
+      {!readOnly && (
+        <div className="job-detail-card job-detail-tags-card">
+          {relatedCategories.length > 0 && (
+            <div className="job-detail-tags-card__section">
+              <h4 className="job-detail-tags-card__heading">DANH MỤC NGHỀ LIÊN QUAN</h4>
+              <div className="job-detail-tags-card__pills">
+                {relatedCategories.map((cat, idx) => (
+                  <Link
+                    key={idx}
+                    to={`/search?keyword=${encodeURIComponent(cat)}`}
+                    className="job-detail-tag-pill"
+                  >
+                    {cat}
+                  </Link>
+                ))}
+              </div>
+            </div>
+          )}
+
           <div className="job-detail-tags-card__section">
-            <h4 className="job-detail-tags-card__heading">DANH MỤC NGHỀ LIÊN QUAN</h4>
+            <h4 className="job-detail-tags-card__heading">TÌM VIỆC THEO ĐỊA ĐIỂM</h4>
             <div className="job-detail-tags-card__pills">
-              {relatedCategories.map((cat, idx) => (
+              {relatedLocations.map((loc, idx) => (
                 <Link
                   key={idx}
-                  to={`/search?keyword=${encodeURIComponent(cat)}`}
+                  to={`/search?location=${encodeURIComponent(locationBase)}`}
                   className="job-detail-tag-pill"
                 >
-                  {cat}
+                  {loc}
                 </Link>
               ))}
             </div>
+            <Link
+              to={`/search?location=${encodeURIComponent(locationBase)}`}
+              className="job-detail-tags-card__more-btn"
+            >
+              Xem thêm việc làm tại {locationBase}
+            </Link>
           </div>
-        )}
-
-        <div className="job-detail-tags-card__section">
-          <h4 className="job-detail-tags-card__heading">TÌM VIỆC THEO ĐỊA ĐIỂM</h4>
-          <div className="job-detail-tags-card__pills">
-            {relatedLocations.map((loc, idx) => (
-              <Link
-                key={idx}
-                to={`/search?location=${encodeURIComponent(locationBase)}`}
-                className="job-detail-tag-pill"
-              >
-                {loc}
-              </Link>
-            ))}
-          </div>
-          <Link
-            to={`/search?location=${encodeURIComponent(locationBase)}`}
-            className="job-detail-tags-card__more-btn"
-          >
-            Xem thêm việc làm tại {locationBase}
-          </Link>
         </div>
-      </div>
+      )}
     </aside>
   )
 }

@@ -7,6 +7,7 @@ import {
   XAxis,
   YAxis,
 } from 'recharts'
+import { ChevronRight } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import type { RecruiterHomeTranslations } from '../../../i18n/types'
 import type {
@@ -54,45 +55,6 @@ export function RecruiterStatGrid({ stats, title }: RecruiterStatGridProps) {
   )
 }
 
-type RecruiterQuickActionsProps = {
-  isVerified: boolean
-  translations: RecruiterHomeTranslations['quickActions']
-}
-
-export function RecruiterQuickActions({ isVerified, translations }: RecruiterQuickActionsProps) {
-  return (
-    <section className="recruiter-panel">
-      <div className="recruiter-panel__header">
-        <h2>{translations.title}</h2>
-      </div>
-      <div className="recruiter-action-grid">
-        {translations.items.map((action) => {
-          const isLocked = action.disabledWhenUnverified && !isVerified
-
-          return (
-            <a
-              aria-disabled={isLocked}
-              className={`recruiter-action-card${isLocked ? ' is-disabled' : ''}`}
-              href={action.href}
-              key={action.id}
-              onClick={(event) => {
-                if (isLocked) {
-                  event.preventDefault()
-                }
-              }}
-            >
-              <span aria-hidden="true" />
-              <strong>{action.label}</strong>
-              <small>{action.description}</small>
-              {isLocked ? <em>{translations.lockedHint}</em> : null}
-            </a>
-          )
-        })}
-      </div>
-    </section>
-  )
-}
-
 type RecruiterPipelineProps = {
   items: ReadonlyArray<RecruiterPipelineItem>
   translations: RecruiterHomeTranslations['pipeline']
@@ -128,10 +90,11 @@ export function RecruiterPipeline({ items, translations }: RecruiterPipelineProp
 
 type RecruiterApplicationsProps = {
   applications: ReadonlyArray<RecruiterApplication>
+  unnamedCandidate: string
   translations: RecruiterHomeTranslations['applications']
 }
 
-export function RecruiterApplications({ applications, translations }: RecruiterApplicationsProps) {
+export function RecruiterApplications({ applications, translations, unnamedCandidate }: RecruiterApplicationsProps) {
   return (
     <section className="recruiter-panel recruiter-applications-panel">
       <div className="recruiter-panel__header">
@@ -139,21 +102,25 @@ export function RecruiterApplications({ applications, translations }: RecruiterA
           <h2>{translations.title}</h2>
           <p>{translations.description}</p>
         </div>
-        <a href="/recruiter/applications">{translations.viewAll}</a>
+        <Link to="/recruiter/applications">{translations.viewAll}</Link>
       </div>
       {applications.length ? (
         <div className="recruiter-application-list">
-          {applications.map((application) => (
-            <article className="recruiter-application-card" key={application.id}>
-              <span aria-hidden="true">{application.candidateName.slice(0, 2).toUpperCase()}</span>
-              <div>
-                <strong>{application.candidateName}</strong>
-                <small>{application.role}</small>
-              </div>
-              <p>{application.stage}</p>
-              <time>{application.submittedAt}</time>
-            </article>
-          ))}
+          {applications.map((application) => {
+            const params = new URLSearchParams({ jobId: application.jobId, applicationId: application.id })
+            return (
+              <Link className="recruiter-application-card recruiter-dashboard-application" key={application.id} to={`/recruiter/applications?${params}`}>
+                <span aria-hidden="true">{application.candidateName.slice(0, 2).toUpperCase() || '?'}</span>
+                <div>
+                  <strong>{application.candidateName || unnamedCandidate}</strong>
+                  <small>{application.role}</small>
+                </div>
+                <p className={`recruiter-dashboard-application__status is-${application.status.toLowerCase()}`}>{application.stage}</p>
+                <time>{application.submittedAt}</time>
+                <ChevronRight aria-hidden="true" className="recruiter-dashboard-application__arrow" size={16} />
+              </Link>
+            )
+          })}
         </div>
       ) : (
         <p className="recruiter-panel-empty">{translations.empty}</p>
@@ -168,6 +135,7 @@ type RecruiterPerformanceProps = {
 }
 
 export function RecruiterPerformance({ points, translations }: RecruiterPerformanceProps) {
+  const total = points.reduce((sum, point) => sum + point.count, 0)
   return (
     <section className="recruiter-panel">
       <div className="recruiter-panel__header">
@@ -176,20 +144,22 @@ export function RecruiterPerformance({ points, translations }: RecruiterPerforma
           <p>{translations.description}</p>
         </div>
       </div>
+      <p className="recruiter-dashboard-chart-total"><strong>{total}</strong> {translations.applicationsLabel}</p>
       <div className="recruiter-performance-chart">
         <ResponsiveContainer height="100%" width="100%">
-          <BarChart accessibilityLayer data={points} margin={{ bottom: 0, left: -28, right: 0, top: 8 }}>
+          <BarChart accessibilityLayer data={points} margin={{ bottom: 0, left: -12, right: 5, top: 8 }}>
             <defs>
               <linearGradient id="recruiter-performance-gradient" x1="0" x2="0" y1="0" y2="1">
-                <stop offset="0%" stopColor="var(--color-brand-start)" />
-                <stop offset="100%" stopColor="var(--color-brand-end)" />
+                <stop offset="0%" stopColor="#3b82f6" />
+                <stop offset="100%" stopColor="#2563eb" />
               </linearGradient>
             </defs>
             <CartesianGrid stroke="var(--color-border-subtle)" vertical={false} />
             <XAxis
+              interval={0}
               axisLine={false}
               dataKey="label"
-              tick={{ fill: 'var(--color-text-muted)', fontSize: 12, fontWeight: 700 }}
+              tick={{ fill: 'var(--color-text-muted)', fontSize: 11 }}
               tickLine={false}
             />
             <YAxis allowDecimals={false} axisLine={false} tickLine={false} width={28} />
@@ -231,7 +201,7 @@ type RecruiterTasksProps = {
 
 export function RecruiterTasks({ tasks, translations }: RecruiterTasksProps) {
   return (
-    <section className="recruiter-panel">
+    <section className="recruiter-panel recruiter-dashboard-tasks">
       <div className="recruiter-panel__header">
         <div>
           <h2>{translations.title}</h2>
@@ -241,13 +211,14 @@ export function RecruiterTasks({ tasks, translations }: RecruiterTasksProps) {
       {tasks.length ? (
         <div className="recruiter-task-list">
           {tasks.map((task) => (
-            <article className={`recruiter-task-card recruiter-task-card--${task.tone}`} key={task.id}>
+            <Link className={`recruiter-task-card recruiter-task-card--${task.tone}`} key={task.id} to={task.href}>
               <span aria-hidden="true" />
               <div>
                 <strong>{task.label}</strong>
                 <small>{task.description}</small>
               </div>
-            </article>
+              <ChevronRight aria-hidden="true" size={16} />
+            </Link>
           ))}
         </div>
       ) : (

@@ -7,19 +7,24 @@ import { SaveJobButton } from './SaveJobButton'
 type JobDetailHeroProps = {
   content: JobDetailTranslations['sidebar']
   job: JobDetailView
+  readOnly?: boolean
 }
 
-export function JobDetailHero({ content, job }: JobDetailHeroProps) {
+export function JobDetailHero({ content, job, readOnly = false }: JobDetailHeroProps) {
   return (
     <section className="job-detail-hero-card">
       <h1 className="job-detail-hero-card__title">{job.title}</h1>
 
       <div className="job-detail-hero-card__salary-row">
         <span className="job-detail-hero-card__salary">{job.salary}</span>
-        <span className="job-detail-hero-card__divider">|</span>
-        <a href="#salary-market" className="job-detail-hero-card__salary-link">
-          Tra cứu lương thị trường việc làm <ChevronRight size={14} />
-        </a>
+        {!readOnly && (
+          <>
+            <span className="job-detail-hero-card__divider">|</span>
+            <a href="#salary-market" className="job-detail-hero-card__salary-link">
+              Tra cứu lương thị trường việc làm <ChevronRight size={14} />
+            </a>
+          </>
+        )}
       </div>
 
       <div className="job-detail-hero-card__stats">
@@ -56,14 +61,16 @@ export function JobDetailHero({ content, job }: JobDetailHeroProps) {
         </div>
       </div>
 
-      <div className="job-detail-hero-card__actions">
-        <div className="job-detail-hero-card__action-primary">
-          <ApplyJobButton content={content} job={job} />
+      {!readOnly && (
+        <div className="job-detail-hero-card__actions">
+          <div className="job-detail-hero-card__action-primary">
+            <ApplyJobButton content={content} job={job} />
+          </div>
+          <div className="job-detail-hero-card__action-secondary">
+            <SaveJobButton content={content} jobId={job.id} />
+          </div>
         </div>
-        <div className="job-detail-hero-card__action-secondary">
-          <SaveJobButton content={content} jobId={job.id} />
-        </div>
-      </div>
+      )}
     </section>
   )
 }

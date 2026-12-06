@@ -2042,15 +2042,18 @@ export type RecruiterJobCreateTranslations = {
   routeLabel: string
   pageTitle: string
   pageSubtitle: string
+  editPageSubtitle: string
   hero: {
     eyebrow: string
     title: string
     editTitle: string
     description: string
     editDescription: string
+    publishedEditDescription: string
     backAction: string
     backToDetail: string
   }
+  leave: { title: string; description: string; cancel: string; confirm: string }
   states: {
     loading: string
     errorTitle: string
@@ -2296,6 +2299,7 @@ export type RecruiterJobsTranslations = {
     clear: string
   }
   table: {
+    count: string
     job: string
     status: string
     applications: string
@@ -2359,7 +2363,6 @@ export type RecruiterJobsTranslations = {
     matchedRules: string
     ruleLabels: Record<string, string>
     noModeration: string
-    publicLinkUnavailable: string
     applicationsDescription: string
     noApplications: string
     reviewMessage: string
@@ -2432,6 +2435,7 @@ export type RecruiterApplicationsTranslations = {
     actionView: string
     actionEmail: string
     actionDownload: string
+    unnamedCandidate: string
   }
   meta: {
     cvFile: string
@@ -2770,6 +2774,13 @@ export type RecruiterVerificationTranslations = {
     emptyDescription: string
     removeQueued: string
     deleteAttached: string
+    openAttached: string
+    openOriginal: string
+    previewLoading: string
+    previewError: string
+    previewUnsupported: string
+    previewRetry: string
+    previewClose: string
     deleting: string
     invalidType: string
     tooLarge: string

@@ -6,24 +6,14 @@ import { getApiErrorCode } from '../../../lib/api/apiError'
 import { applicationService } from '../../../services/application.service'
 import { companyService } from '../../../services/company.service'
 import { jobService } from '../../../services/job.service'
-import type { ApplicationStatus } from '../../../types/application.types'
+import type { ApplicationResponse, ApplicationStatus } from '../../../types/application.types'
 import type { CompanyResponse } from '../../../types/company.types'
-import type { JobStatus } from '../../../types/job.types'
 import type { RecruiterDashboardData } from '../types'
 import {
+  getDashboardWindowStart,
   mapRecruiterDashboardData,
-  type JobStatusCounts,
   type RecruiterApplicationCounts,
 } from '../utils/recruiterDashboardMappers'
-
-const JOB_COUNT_STATUSES: readonly JobStatus[] = [
-  'DRAFT',
-  'PENDING_REVIEW',
-  'NEEDS_REVIEW',
-  'SHOULD_REJECT',
-  'PUBLISHED',
-  'UNPUBLISHED',
-]
 
 const APPLICATION_COUNT_STATUSES: readonly ApplicationStatus[] = ['SUBMITTED', 'OFFERED', 'REJECTED']
 
@@ -39,15 +29,26 @@ async function getMyCompanyOrNull(): Promise<CompanyResponse | null> {
   }
 }
 
-async function getJobStatusCounts(): Promise<JobStatusCounts> {
-  const entries = await Promise.all(
-    JOB_COUNT_STATUSES.map(async (status) => {
-      const response = await jobService.getRecruiterJobs({ limit: 1, status })
-      return [status, response.meta.total] as const
-    }),
-  )
+async function getApplicationWindow(windowStart: Date, signal: AbortSignal) {
+  const query = { limit: 100, sortBy: 'submittedAt', sortOrder: 'desc' } as const
+  let response = await applicationService.getRecruiterApplications({ ...query, page: 1 }, signal)
+  const { total, totalPages } = response.meta
+  const recent = response.data.slice(0, 3)
+  const withinWindow = new Map<string, ApplicationResponse>()
 
-  return Object.fromEntries(entries) as JobStatusCounts
+  for (let page = 1; page <= totalPages; page++) {
+    for (const application of response.data) {
+      if (Date.parse(application.submittedAt) >= windowStart.getTime()) {
+        withinWindow.set(application.id, application)
+      }
+    }
+
+    const last = response.data.at(-1)
+    if (page === totalPages || !last || Date.parse(last.submittedAt) < windowStart.getTime()) break
+    response = await applicationService.getRecruiterApplications({ ...query, page: page + 1 }, signal)
+  }
+
+  return { total, recent, chart: [...withinWindow.values()] }
 }
 
 async function getApplicationCounts(total: number): Promise<RecruiterApplicationCounts> {
@@ -72,13 +73,16 @@ async function getApplicationCounts(total: number): Promise<RecruiterApplication
 async function getRecruiterDashboardData(
   content: RecruiterHomeTranslations,
   locale: string,
+  signal: AbortSignal,
 ): Promise<RecruiterDashboardData> {
+  const windowStart = getDashboardWindowStart()
   const company = await getMyCompanyOrNull()
 
   if (!company) {
     return mapRecruiterDashboardData({
       applicationCounts: { candidateProfiles: 0, offered: 0, rejected: 0, submitted: 0, total: 0 },
       chartApplications: [],
+      windowStart,
       company,
       content,
       jobStatusCounts: {},
@@ -87,21 +91,21 @@ async function getRecruiterDashboardData(
     })
   }
 
-  const [jobStatusCounts, recentApplications, chartApplications] = await Promise.all([
-    getJobStatusCounts(),
-    applicationService.getRecruiterApplications({ limit: 3 }),
-    applicationService.getRecruiterApplications({ limit: 100 }),
+  const [jobStatusCounts, applicationWindow] = await Promise.all([
+    jobService.getRecruiterJobStatusCounts(),
+    getApplicationWindow(windowStart, signal),
   ])
-  const applicationCounts = await getApplicationCounts(chartApplications.meta.total)
+  const applicationCounts = await getApplicationCounts(applicationWindow.total)
 
   return mapRecruiterDashboardData({
     applicationCounts,
-    chartApplications: chartApplications.data,
+    chartApplications: applicationWindow.chart,
+    windowStart,
     company,
     content,
     jobStatusCounts,
     locale,
-    recentApplications: recentApplications.data,
+    recentApplications: applicationWindow.recent,
   })
 }
 
@@ -110,7 +114,7 @@ export function useRecruiterDashboardData() {
   const { locale, translations } = useLocale()
   const content = translations.pages.recruiterHome
   const query = useQuery({
-    queryFn: () => getRecruiterDashboardData(content, locale),
+    queryFn: ({ signal }) => getRecruiterDashboardData(content, locale, signal),
     queryKey: ['recruiter-dashboard', user?.id ?? 'anonymous', locale],
   })
 

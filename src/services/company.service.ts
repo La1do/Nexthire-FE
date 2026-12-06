@@ -2,6 +2,7 @@ import { apiClient } from '../lib/api'
 import type {
   CompanyResponse,
   CompanyVerificationDocument,
+  CompanyVerificationDocumentDownload,
   CompanyVerificationDocumentType,
   CreateCompanyPayload,
   PublicCompanyProfile,
@@ -42,6 +43,13 @@ export const companyService = {
   async listVerificationDocuments(id: string) {
     const response = await apiClient.get<Envelope<CompanyVerificationDocument[]>>(
       `/companies/${id}/verification-documents`,
+    )
+    return response.data.data
+  },
+  async getVerificationDocumentDownload(companyId: string, documentId: string, signal?: AbortSignal) {
+    const response = await apiClient.get<Envelope<CompanyVerificationDocumentDownload>>(
+      `/companies/${encodeURIComponent(companyId)}/verification-documents/${encodeURIComponent(documentId)}/download-url`,
+      { signal },
     )
     return response.data.data
   },

@@ -1,3 +1,4 @@
+import { ArrowLeft, ListChecks } from 'lucide-react'
 import { planCopy } from '../RecruiterJobsPage/components/requirement-plan/planCopy'
 import { useCallback, useEffect, useState } from 'react'
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
@@ -10,7 +11,8 @@ import { companyService } from '../../services/company.service'
 import { jobService } from '../../services/job.service'
 import type { CompanyResponse, CompanyStatus } from '../../types/company.types'
 import type { PublicCategory, RecruiterJobResponse } from '../../types/job.types'
-import { Button } from '../_components'
+import { Button, ConfirmModal } from '../_components'
+import { useEditorNavigationGuard } from '../AdminCvTemplateEditorPage/useEditorNavigationGuard'
 import { JobPostCompanyGate } from './components/JobPostCompanyGate'
 import { JobPostForm } from './components/JobPostForm'
 import './recruiter-job-create-page.css'
@@ -27,7 +29,7 @@ import {
   createPublishedJobUpdatePayload,
 } from './utils/jobPostPayload'
 import { validateJobPostForm } from './utils/jobPostValidation'
-import { formatApiDateToDisplay } from './utils/jobPostInput'
+import { formatApiDateToDisplay, parseDisplayDate } from './utils/jobPostInput'
 
 type CompanyGateStatus = CompanyStatus | 'NO_COMPANY'
 
@@ -109,6 +111,7 @@ export function RecruiterJobCreatePage() {
   const [draftJob, setDraftJob] = useState<RecruiterJobResponse | undefined>(undefined)
   const [draftPayloadKey, setDraftPayloadKey] = useState<string | undefined>(undefined)
   const [isReviewDialogOpen, setReviewDialogOpen] = useState(false)
+  const [isSigningOut, setSigningOut] = useState(false)
 
   const loadPageData = useCallback(async () => {
     setLoading(true)
@@ -166,10 +169,35 @@ export function RecruiterJobCreatePage() {
   }, [loadPageData])
 
   const isPublishedEdit = draftJob?.status === 'PUBLISHED'
+  const currentJobId = editJobId ?? draftJob?.id
+  const formDescription = isPublishedEdit
+    ? content.hero.publishedEditDescription
+    : isEditMode ? content.hero.editDescription : content.hero.description
   const companyStatus: CompanyGateStatus = company?.status ?? 'NO_COMPANY'
   const companyName = company?.name ?? content.preview.labels.company
   const currentPayloadKey = createPayloadKey(values)
   const hasUnsavedChanges = currentPayloadKey !== (draftPayloadKey ?? INITIAL_JOB_POST_PAYLOAD_KEY)
+  const hasUnfinishedInput = Boolean(values.skillInput.trim() || (values.deadline && !parseDisplayDate(values.deadline)))
+  const protectForm = !isLoading && !isSigningOut && (hasUnsavedChanges || hasUnfinishedInput)
+  const { isPromptOpen, confirmLeave, cancelLeave, requestGuardedAction, runWithoutGuard } =
+    useEditorNavigationGuard(protectForm)
+
+  useEffect(() => {
+    if (!protectForm) return
+
+    function confirmSignOut(event: Event) {
+      const proceed = (event as CustomEvent<() => void>).detail
+      event.preventDefault()
+      requestGuardedAction(() => {
+        setSigningOut(true)
+        proceed()
+      })
+    }
+
+    window.addEventListener('recruiter-before-logout', confirmSignOut)
+    return () => window.removeEventListener('recruiter-before-logout', confirmSignOut)
+  }, [protectForm, requestGuardedAction])
+
   const previewSaveStateLabel = submittingAction === 'draft'
     ? content.form.actions.savingDraft
     : !draftJob
@@ -308,15 +336,17 @@ export function RecruiterJobCreatePage() {
           setReviewDialogOpen(false)
 
           const fromPath = (location.state as { from?: string } | null)?.from
-          if (fromPath) {
-            navigate(fromPath)
-          } else if (window.history.length > 1 && window.history.state?.idx > 0) {
-            navigate(-1)
-          } else if (isEditMode && editJobId) {
-            navigate(`/recruiter/jobs/${editJobId}`)
-          } else {
-            navigate('/recruiter/jobs')
-          }
+          runWithoutGuard(() => {
+            if (fromPath) {
+              navigate(fromPath)
+            } else if (window.history.length > 1 && window.history.state?.idx > 0) {
+              navigate(-1)
+            } else if (isEditMode && editJobId) {
+              navigate(`/recruiter/jobs/${editJobId}`)
+            } else {
+              navigate('/recruiter/jobs')
+            }
+          })
 
           return true
         }
@@ -328,7 +358,7 @@ export function RecruiterJobCreatePage() {
         toast.success(isPublishedEdit ? content.form.actions.saved : content.form.successDraft)
 
         if (!isEditMode && job?.id) {
-          navigate(`/recruiter/jobs/${job.id}/edit`, { replace: true })
+          runWithoutGuard(() => navigate(`/recruiter/jobs/${job.id}/edit`, { replace: true }))
         }
 
         return true
@@ -356,6 +386,7 @@ export function RecruiterJobCreatePage() {
       location.state,
       navigate,
       queryClient,
+      runWithoutGuard,
       toast,
       values,
     ],
@@ -406,13 +437,23 @@ export function RecruiterJobCreatePage() {
   return (
     <div className="recruiter-job-create-page">
       <div className="job-post-page-actions">
-        <p className="recruiter-page-subtitle">{isEditMode ? content.hero.editDescription : content.hero.description}</p>
-        <Link className="job-post-link-button" to={isEditMode && editJobId ? `/recruiter/jobs/${editJobId}` : '/recruiter/jobs'}>
-          {isEditMode ? content.hero.backToDetail : content.hero.backAction}
-        </Link>
+        <p className="recruiter-page-subtitle">{formDescription}</p>
+        <div className="job-post-page-actions__links">
+          <Link
+            className="job-post-page-actions__link"
+            to={editJobId ? `/recruiter/jobs/${editJobId}` : '/recruiter/jobs'}
+          >
+            <ArrowLeft aria-hidden="true" size={16} />
+            {isEditMode ? content.hero.backToDetail : content.hero.backAction}
+          </Link>
+          {currentJobId && (
+            <Link className="job-post-page-actions__link" to={`/recruiter/jobs/${currentJobId}#requirement-plan`}>
+              <ListChecks aria-hidden="true" size={16} />
+              {planCopy[locale].title}
+            </Link>
+          )}
+        </div>
       </div>
-
-      {(editJobId || draftJob?.id) && <Link className="job-post-link-button" to={'/recruiter/jobs/' + (editJobId || draftJob?.id) + '#requirement-plan'}>{planCopy[locale].title}</Link>}
 
       <JobPostCompanyGate isLoading={isLoading} status={companyStatus} translations={content.gate}>
         <div className="job-post-workspace">
@@ -426,7 +467,7 @@ export function RecruiterJobCreatePage() {
             onChange={handleFieldChange}
             onRemoveSkill={handleRemoveSkill}
             onRequestReview={handleRequestReview}
-            onReset={handleReset}
+            onReset={isEditMode ? undefined : handleReset}
             onSubmit={(action) => void handleSubmit(action)}
             submitError={submitError}
             submittingAction={submittingAction}
@@ -464,6 +505,16 @@ export function RecruiterJobCreatePage() {
           values={values}
         />
       </JobPostCompanyGate>
+
+      <ConfirmModal
+        cancelLabel={content.leave.cancel}
+        confirmLabel={content.leave.confirm}
+        description={content.leave.description}
+        isOpen={isPromptOpen}
+        onCancel={cancelLeave}
+        onConfirm={confirmLeave}
+        title={content.leave.title}
+      />
     </div>
   )
 }

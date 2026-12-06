@@ -2,7 +2,9 @@ import type { Locale } from '../../../i18n'
 import type { RecruiterJobCreateTranslations } from '../../../i18n/types'
 import type { PublicCategory } from '../../../types/job.types'
 import type { JobPostChecklist, JobPostFormValues } from '../types'
+import { formatJobPostDeadline } from '../utils/jobPostInput'
 import { getJobPostChecklist } from '../utils/jobPostValidation'
+import './job-post-preview.css'
 
 type JobPostPreviewProps = {
   categories: ReadonlyArray<PublicCategory>
@@ -32,14 +34,6 @@ function parseOptionalNumber(value: string) {
 
 function formatNumber(value: number, locale: Locale) {
   return new Intl.NumberFormat(locale, { maximumFractionDigits: 0 }).format(value)
-}
-
-function formatDate(value: string, locale: Locale) {
-  if (!value) {
-    return null
-  }
-
-  return new Date(`${value}T00:00:00`).toLocaleDateString(locale)
 }
 
 function createSalaryLabel(
@@ -136,7 +130,7 @@ export function JobPostPreview({
   const progress = getChecklistProgress(checklist)
   const title = values.title.trim() || translations.emptyTitle
   const selectedCategory = categories.find((category) => category.id === values.categoryId)
-  const deadline = formatDate(values.deadline, locale)
+  const deadline = formatJobPostDeadline(values.deadline, locale)
   const openings = parseOptionalNumber(values.numberOfOpenings)
   const hasContent = values.description.trim() || values.requirements.trim() || values.benefits.trim()
   const saveStateClass = submittingAction
@@ -189,18 +183,18 @@ export function JobPostPreview({
 
         <dl className="job-post-preview-meta">
           {values.location.trim() ? (
-            <div>
+            <div className="job-post-preview-meta__wide">
               <dt>{translations.labels.location}</dt>
               <dd>{values.location.trim()}</dd>
             </div>
           ) : null}
+          <div className="job-post-preview-meta__wide">
+            <dt>{translations.labels.salary}</dt>
+            <dd>{createSalaryLabel(values, translations, locale)}</dd>
+          </div>
           <div>
             <dt>{translations.labels.category}</dt>
             <dd>{selectedCategory?.name ?? noCategoryLabel}</dd>
-          </div>
-          <div>
-            <dt>{translations.labels.salary}</dt>
-            <dd>{createSalaryLabel(values, translations, locale)}</dd>
           </div>
           <div>
             <dt>{translations.labels.deadline}</dt>

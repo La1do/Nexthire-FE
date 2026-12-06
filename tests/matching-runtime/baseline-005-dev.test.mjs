@@ -123,6 +123,36 @@ for (const locale of ['vi', 'en', 'ja']) {
     assert.ok(output.includes(labels.match.cvParseStatus.PARSED))
     assert.ok(!output.includes('0%'))
   })
+  test(locale + ': missing candidate names have a localized display fallback', () => {
+    const item = mapper.createRecruiterApplicationFromApi(
+      { ...synthetic, candidateFullName: null },
+      { formatDate: value => value, meta: labels.meta },
+    )
+    assert.equal(item.candidateName, '')
+    assert.equal(item.candidateEmail, synthetic.candidateEmail)
+    assert.equal(item.cvParseStatus, 'PARSED')
+
+    const listProps = {
+      applications: [item],
+      actions: labels.results,
+      columns: labels.results.columns,
+      statusLabels: labels.statusLabels,
+      matchLabels: labels.match,
+    }
+    for (const List of [ApplicationTable, ApplicationMobileList]) {
+      const output = html(List, listProps)
+      assert.ok(output.includes(labels.results.unnamedCandidate))
+      assert.ok(output.includes(synthetic.candidateEmail))
+    }
+
+    const output = renderToStaticMarkup(React.createElement(detailLocaleContext.Provider, { value: { locale } },
+      React.createElement(drawer.ApplicationDetailDrawer, {
+        application: item, isMatching: false, matchLabels: labels.match,
+        meta: labels.meta, statusLabels: labels.statusLabels, translations: labels.drawer,
+      })))
+    assert.match(output, /<h2>[^<]+<\/h2>/)
+    assert.ok(output.includes('AI1 evidence retained'))
+  })
   test(`${locale}: directory card/history hide numeric best-match and all fit labels`, () => {
     const candidate = { fullName: 'Synthetic Candidate', email: 'synthetic@example.test', skills: [], bestMatchScore: 99, bestMatchLevel: 'EXCELLENT', latestJobTitle: 'Synthetic JD', latestStatus: 'SUBMITTED', lastAppliedAt: synthetic.submittedAt, applications: [synthetic] }
     const props = { candidate, locale, translations: candidateLabels, statusLabels: labels.statusLabels }

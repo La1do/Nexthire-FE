@@ -36,8 +36,8 @@ export function RecruiterLayout({ children }: PropsWithChildren) {
   const toggleButtonRef = useRef<HTMLButtonElement | null>(null)
   const location = useLocation()
   const currentPath = location.pathname
-  const isJobFormPath = currentPath.startsWith('/recruiter/jobs/new') ||
-    (currentPath.startsWith('/recruiter/jobs/') && currentPath.endsWith('/edit'))
+  const isJobEditPath = currentPath.startsWith('/recruiter/jobs/') && currentPath.endsWith('/edit')
+  const isJobFormPath = currentPath.startsWith('/recruiter/jobs/new') || isJobEditPath
   const isApplicationsPath = currentPath.startsWith('/recruiter/applications')
   const isCandidatesPath = currentPath.startsWith('/recruiter/candidates')
   const isCompanyPath = currentPath.startsWith('/recruiter/company')
@@ -98,10 +98,16 @@ export function RecruiterLayout({ children }: PropsWithChildren) {
   }, [isSidebarOpen])
 
   const handleLogout = () => {
-    void logout().then(() => {
-      toast.success(common.authFeedback.logoutSuccess)
-      navigate('/recruiter/login', { replace: true })
-    })
+    const proceed = () => {
+      void logout().then(() => {
+        toast.success(common.authFeedback.logoutSuccess)
+        navigate('/recruiter/login', { replace: true })
+      })
+    }
+
+    if (window.dispatchEvent(new CustomEvent('recruiter-before-logout', { cancelable: true, detail: proceed }))) {
+      proceed()
+    }
   }
 
   return (
@@ -176,8 +182,8 @@ export function RecruiterLayout({ children }: PropsWithChildren) {
           </button>
 
           <div className="recruiter-topbar__heading">
-            <h1>{topbarContent.pageTitle}</h1>
-            <p>{topbarContent.pageSubtitle}</p>
+            <h1>{isJobEditPath ? pages.recruiterJobCreate.hero.editTitle : topbarContent.pageTitle}</h1>
+            <p>{isJobEditPath ? pages.recruiterJobCreate.editPageSubtitle : topbarContent.pageSubtitle}</p>
           </div>
 
           <label className="recruiter-topbar__search">

@@ -122,6 +122,7 @@ export function ApplicationDetailDrawer({
   translations,
 }: ApplicationDetailDrawerProps) {
   const text = useApplicationDetailCopy()
+  const candidateDisplayName = application.candidateName || text.missingCandidate
   const canLeaveReview = useCallback((proceed: () => void) => {
     if (window.dispatchEvent(new CustomEvent('hr-workspace-before-leave', { cancelable: true, detail: { proceed } }))) proceed()
     else { setReviewTab('interview'); setMobileActiveTab('evaluation') }
@@ -324,7 +325,7 @@ export function ApplicationDetailDrawer({
   return (
     <div className="recruiter-application-detail-backdrop" onMouseDown={onClose} role="presentation">
       <aside
-        aria-label={`${translations.title}: ${application.candidateName}`}
+        aria-label={`${translations.title}: ${candidateDisplayName}`}
         aria-modal="true"
         className={`recruiter-application-detail-drawer recruiter-application-detail-drawer--hr-review ${
           isExpanded ? 'is-expanded recruiter-application-detail-drawer--split' : ''
@@ -336,7 +337,7 @@ export function ApplicationDetailDrawer({
         <header className="recruiter-application-detail-drawer__header">
           <div>
             <p className="recruiter-eyebrow">{translations.title}</p>
-            <h2>{application.candidateName}</h2>
+            <h2>{candidateDisplayName}</h2>
             <p>{application.candidateHeadline}</p>
           </div>
           <div className="recruiter-application-detail-drawer__header-actions">
@@ -493,7 +494,7 @@ export function ApplicationDetailDrawer({
             </div>
             <div className="recruiter-review-tab-content" hidden={reviewTab !== 'interview'}>
               {hrReview?.assessmentStatus === 'PENDING_REVIEW' ? (
-                <HrReviewNotebook key={application.id} applicationId={application.id} candidateName={application.candidateName} jobTitle={application.jobTitle} review={hrReview} reviewAvailable={reviewAvailable && !isMatching} onLocate={handleJumpToPdf} />
+                <HrReviewNotebook key={application.id} applicationId={application.id} candidateName={application.candidateName || undefined} jobTitle={application.jobTitle} review={hrReview} reviewAvailable={reviewAvailable && !isMatching} onLocate={handleJumpToPdf} />
               ) : <p className="ai1-evidence__notice">{text.sheetPending}</p>}
             </div>
             <div className="recruiter-review-tab-content" hidden={reviewTab !== 'profile'}>
@@ -516,7 +517,7 @@ export function ApplicationDetailDrawer({
                 </span>
                 <div>
                   <h3>{translations.candidateTitle}</h3>
-                  <p>{application.candidateName}</p>
+                  <p>{candidateDisplayName}</p>
                 </div>
               </div>
               <div className="recruiter-application-detail-actions">

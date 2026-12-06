@@ -19,6 +19,7 @@ export type RecruiterCompany = {
   id: string | null
   address: string
   completion: number
+  canPostJobs: boolean
   description: string
   logo: string
   name: string
@@ -49,6 +50,7 @@ export type RecruiterPipelineItem = {
 
 export type RecruiterApplication = {
   id: string
+  jobId: string
   candidateName: string
   role: string
   score: string
@@ -66,6 +68,7 @@ export type RecruiterPerformancePoint = {
 
 export type RecruiterTask = {
   id: string
+  href: string
   description: string
   label: string
   tone: RecruiterStatTone

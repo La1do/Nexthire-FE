@@ -1,8 +1,54 @@
 .job-post-page-actions {
-  display: flex;
   align-items: center;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.7rem 1.25rem;
   justify-content: space-between;
-  gap: 1rem;
+}
+
+.job-post-page-actions .recruiter-page-subtitle {
+  flex: 1 1 24rem;
+  line-height: 1.55;
+  margin: 0;
+  max-width: 52rem;
+  min-width: 0;
+}
+
+.job-post-page-actions__links {
+  align-items: center;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.job-post-page-actions__link {
+  align-items: center;
+  background: var(--color-surface-card);
+  border: 1px solid var(--color-border-default);
+  border-radius: 9px;
+  color: var(--color-text-secondary);
+  display: inline-flex;
+  font-size: 0.875rem;
+  font-weight: 400;
+  gap: 0.4rem;
+  line-height: 1.35;
+  min-height: 2.5rem;
+  padding: 0.4rem 0.7rem;
+  text-decoration: none;
+}
+
+.job-post-page-actions__link svg {
+  flex-shrink: 0;
+}
+
+.job-post-page-actions__link:hover {
+  background: var(--color-surface-muted);
+  color: var(--color-text-primary);
+}
+
+.job-post-page-actions__link:focus-visible {
+  outline: 2px solid var(--color-brand-solid);
+  outline-offset: 2px;
 }
 
 .job-post-select-field .select-field__button {
@@ -116,6 +162,11 @@
   right: 0;
   top: 100%;
   width: 1px;
+}
+
+.job-post-form--published-edit .job-post-skill-list button:disabled {
+  cursor: not-allowed;
+  opacity: 0.65;
 }
 
 .job-post-form--published-edit .job-post-readonly-field,

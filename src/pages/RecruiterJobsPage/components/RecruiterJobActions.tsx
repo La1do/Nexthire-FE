@@ -1,3 +1,4 @@
+import type { MouseEvent } from 'react'
 import { useLocale } from '../../../i18n'
 import { planCopy } from './requirement-plan/planCopy'
 import { Button } from '../../_components'
@@ -10,8 +11,10 @@ import { getAvailableJobActions } from '../utils/recruiterJobsData'
 type RecruiterJobActionsProps = {
   actionState: RecruiterJobActionState
   editHref?: string
+  includePublicLink?: boolean
   job: RecruiterJobResponse
   onAction: (job: RecruiterJobResponse, action: RecruiterJobAction) => void
+  onSelect?: () => void
   translations: RecruiterJobsTranslations
 }
 
@@ -34,8 +37,10 @@ const ACTION_LABELS: Record<RecruiterJobAction, keyof RecruiterJobsTranslations[
 export function RecruiterJobActions({
   actionState,
   editHref,
+  includePublicLink,
   job,
   onAction,
+  onSelect,
   translations,
 }: RecruiterJobActionsProps) {
   const { locale } = useLocale()
@@ -44,15 +49,23 @@ export function RecruiterJobActions({
 
   const canEdit = Boolean(editHref) && (job.status === 'DRAFT' || job.status === 'PUBLISHED')
 
-
+  function handleLinkClick(event: MouseEvent<HTMLAnchorElement>) {
+    event.stopPropagation()
+    onSelect?.()
+  }
 
   return (
     <div className="recruiter-job-actions">
-      <Link className="recruiter-job-edit-link recruiter-job-action" onClick={event => event.stopPropagation()} to={'/recruiter/jobs/' + job.id + '#requirement-plan'}>{planCopy[locale].title}</Link>
+      {includePublicLink && job.status === 'PUBLISHED' && (
+        <Link className="recruiter-job-edit-link recruiter-job-action" onClick={handleLinkClick} to={`/recruiter/jobs/${job.id}/preview`}>
+          {translations.actions.viewPublic}
+        </Link>
+      )}
+      <Link className="recruiter-job-edit-link recruiter-job-action" onClick={handleLinkClick} to={'/recruiter/jobs/' + job.id + '#requirement-plan'}>{planCopy[locale].title}</Link>
       {canEdit && editHref ? (
         <Link
           className="recruiter-job-edit-link recruiter-job-action"
-          onClick={(event) => event.stopPropagation()}
+          onClick={handleLinkClick}
           state={{ from: location.pathname }}
           to={editHref}
         >
@@ -72,6 +85,7 @@ export function RecruiterJobActions({
             key={action}
             onClick={(event) => {
               event.stopPropagation()
+              onSelect?.()
               onAction(job, action)
             }}
             type="button"

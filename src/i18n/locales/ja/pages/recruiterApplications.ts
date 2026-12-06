@@ -54,6 +54,7 @@ export const recruiterApplications: RecruiterApplicationsTranslations = {
     actionView: '詳細を見る',
     actionEmail: 'メール',
     actionDownload: 'CVを開く',
+    unnamedCandidate: '応募者名未登録',
   },
   meta: {
     cvFile: 'CVファイル',

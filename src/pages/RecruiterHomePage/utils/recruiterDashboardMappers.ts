@@ -25,6 +25,7 @@ export type RecruiterApplicationCounts = {
 type RecruiterDashboardMapperInput = {
   applicationCounts: RecruiterApplicationCounts
   chartApplications: ReadonlyArray<ApplicationResponse>
+  windowStart: Date
   company: CompanyResponse | null
   content: RecruiterHomeTranslations
   jobStatusCounts: JobStatusCounts
@@ -71,6 +72,7 @@ function mapCompany(company: CompanyResponse | null, content: RecruiterHomeTrans
       id: null,
       address: '',
       completion: 0,
+      canPostJobs: false,
       description: '',
       logo: '',
       name: content.sidebar.currentRole,
@@ -85,6 +87,7 @@ function mapCompany(company: CompanyResponse | null, content: RecruiterHomeTrans
     id: company.id,
     address: clean(company.address),
     completion: company.completionPercent,
+    canPostJobs: company.canPostJobs,
     description: clean(company.description),
     logo: clean(company.logoUrl ?? company.logo),
     name: company.name,
@@ -127,7 +130,7 @@ function mapStats(
     {
       id: 'activeJobs',
       delta: content.stats.cards.activeJobs.delta,
-      href: '/recruiter/jobs',
+      href: '/recruiter/jobs?status=PUBLISHED',
       label: content.stats.cards.activeJobs.label,
       tone: 'amber',
       value: formatNumber(getCount(counts, 'PUBLISHED'), locale),
@@ -150,14 +153,10 @@ function mapStats(
   ]
 }
 
-function getPendingJobCount(counts: JobStatusCounts) {
-  return getCount(counts, 'PENDING_REVIEW') + getCount(counts, 'NEEDS_REVIEW') + getCount(counts, 'SHOULD_REJECT')
-}
-
 function mapPipeline(counts: JobStatusCounts, content: RecruiterHomeTranslations): ReadonlyArray<RecruiterPipelineItem> {
   return [
     { id: 'draft', count: getCount(counts, 'DRAFT'), label: content.pipeline.items.draft, tone: 'amber' },
-    { id: 'pending', count: getPendingJobCount(counts), label: content.pipeline.items.pending, tone: 'coral' },
+    { id: 'pending', count: getCount(counts, 'PENDING_REVIEW'), label: content.pipeline.items.pending, tone: 'coral' },
     { id: 'active', count: getCount(counts, 'PUBLISHED'), label: content.pipeline.items.active, tone: 'green' },
     { id: 'paused', count: getCount(counts, 'UNPUBLISHED'), label: content.pipeline.items.paused, tone: 'blue' },
   ]
@@ -174,7 +173,8 @@ function mapApplications(
 ): ReadonlyArray<RecruiterApplication> {
   return applications.map((application) => ({
     id: application.id,
-    candidateName: application.candidateFullName || application.candidateEmail,
+    jobId: application.jobId,
+    candidateName: clean(application.candidateFullName) || clean(application.candidateEmail),
     role: application.jobTitle,
     score: '',
     scoreTone: 'empty',
@@ -188,15 +188,23 @@ function getDayKey(date: Date) {
   return `${date.getFullYear()}-${date.getMonth() + 1}-${date.getDate()}`
 }
 
+const DASHBOARD_WINDOW_DAYS = 7
+
+export function getDashboardWindowStart(now = new Date()) {
+  const start = new Date(now)
+  start.setHours(0, 0, 0, 0)
+  start.setDate(start.getDate() - DASHBOARD_WINDOW_DAYS + 1)
+  return start
+}
+
 function mapPerformance(
   applications: ReadonlyArray<ApplicationResponse>,
   locale: string,
+  windowStart: Date,
 ): ReadonlyArray<RecruiterPerformancePoint> {
-  const today = new Date()
-  const days = Array.from({ length: 6 }, (_, index) => {
-    const date = new Date(today)
-    date.setHours(0, 0, 0, 0)
-    date.setDate(today.getDate() - (5 - index))
+  const days = Array.from({ length: DASHBOARD_WINDOW_DAYS }, (_, index) => {
+    const date = new Date(windowStart)
+    date.setDate(windowStart.getDate() + index)
     return date
   })
   const countsByDay = new Map(days.map((date) => [getDayKey(date), 0]))
@@ -210,7 +218,7 @@ function mapPerformance(
     }
   }
 
-  const dayFormatter = new Intl.DateTimeFormat(locale, { weekday: 'short' })
+  const dayFormatter = new Intl.DateTimeFormat(locale, { day: 'numeric', month: 'numeric' })
 
   return days.map((date) => {
     const count = countsByDay.get(getDayKey(date)) ?? 0
@@ -231,11 +239,12 @@ function mapTasks(
   locale: string,
 ): ReadonlyArray<RecruiterTask> {
   const tasks: RecruiterTask[] = []
-  const pendingJobs = getPendingJobCount(counts)
+  const pendingJobs = getCount(counts, 'PENDING_REVIEW')
 
   if (company.status !== 'APPROVED') {
     tasks.push({
       id: 'verify-company',
+      href: '/recruiter/verification',
       description: content.tasks.items.verifyCompany.description,
       label: content.tasks.items.verifyCompany.label,
       tone: 'coral',
@@ -245,6 +254,7 @@ function mapTasks(
   if (pendingJobs > 0) {
     tasks.push({
       id: 'pending-jobs',
+      href: '/recruiter/jobs?status=PENDING_REVIEW',
       description: replaceCount(content.tasks.items.pendingJobs.description, pendingJobs, locale),
       label: content.tasks.items.pendingJobs.label,
       tone: 'amber',
@@ -254,6 +264,7 @@ function mapTasks(
   if (applicationCounts.submitted > 0) {
     tasks.push({
       id: 'reply-candidates',
+      href: '/recruiter/applications?status=SUBMITTED',
       description: replaceCount(content.tasks.items.replyCandidates.description, applicationCounts.submitted, locale),
       label: content.tasks.items.replyCandidates.label,
       tone: 'green',
@@ -271,13 +282,14 @@ export function mapRecruiterDashboardData({
   jobStatusCounts,
   locale,
   recentApplications,
+  windowStart,
 }: RecruiterDashboardMapperInput): RecruiterDashboardData {
   const company = mapCompany(companyResponse, content, locale)
 
   return {
     applications: mapApplications(recentApplications, content, locale),
     company,
-    performance: mapPerformance(chartApplications, locale),
+    performance: mapPerformance(chartApplications, locale, windowStart),
     pipeline: mapPipeline(jobStatusCounts, content),
     stats: mapStats(jobStatusCounts, applicationCounts, content, locale),
     tasks: mapTasks(company, jobStatusCounts, applicationCounts, content, locale),

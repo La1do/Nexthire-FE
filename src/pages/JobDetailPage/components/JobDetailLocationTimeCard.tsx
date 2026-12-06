@@ -8,9 +8,10 @@ type JobDetailLocationTimeCardProps = {
   content: JobDetailTranslations['sidebar']
   job: JobDetailView
   data?: JobDetailLocationTime
+  readOnly?: boolean
 }
 
-export function JobDetailLocationTimeCard({ content, job, data }: JobDetailLocationTimeCardProps) {
+export function JobDetailLocationTimeCard({ content, job, data, readOnly = false }: JobDetailLocationTimeCardProps) {
   const location = data?.workLocation || job.location
   const hours =
     data?.workHours && data.workHours.length > 0
@@ -67,14 +68,16 @@ export function JobDetailLocationTimeCard({ content, job, data }: JobDetailLocat
           </ul>
         </div>
 
-        <div className="job-detail-location-time__actions-row">
-          <div className="job-detail-location-time__action-btn">
-            <ApplyJobButton content={content} job={job} />
+        {!readOnly && (
+          <div className="job-detail-location-time__actions-row">
+            <div className="job-detail-location-time__action-btn">
+              <ApplyJobButton content={content} job={job} />
+            </div>
+            <div className="job-detail-location-time__action-btn">
+              <SaveJobButton content={content} jobId={job.id} />
+            </div>
           </div>
-          <div className="job-detail-location-time__action-btn">
-            <SaveJobButton content={content} jobId={job.id} />
-          </div>
-        </div>
+        )}
 
         <div className="job-detail-location-time__deadline">
           Hạn ứng tuyển: <strong>{job.deadline || 'Chưa xác định'}</strong>

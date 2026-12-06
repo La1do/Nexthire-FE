@@ -1,16 +1,17 @@
-import type { KeyboardEvent, MouseEvent } from 'react'
 import { Link } from 'react-router-dom'
 import type { RecruiterJobCreateTranslations, RecruiterJobsTranslations } from '../../../i18n/types'
 import type { ApiMeta, RecruiterJobResponse } from '../../../types/job.types'
 import type { RecruiterJobAction, RecruiterJobActionState } from '../types'
 import {
   canJobHaveApplications,
+  formatCompactNumber,
+  formatJobCount,
   formatRecruiterJobDate,
   formatRecruiterJobSalary,
-  splitJobCount,
 } from '../utils/recruiterJobsData'
-import { RecruiterJobActions } from './RecruiterJobActions'
+import { RecruiterJobActionMenu } from './RecruiterJobActionMenu'
 import { RecruiterJobStatusBadge } from './RecruiterJobStatusBadge'
+import './recruiter-job-list.css'
 
 type RecruiterJobListProps = {
   actionState: RecruiterJobActionState
@@ -22,102 +23,26 @@ type RecruiterJobListProps = {
   onAction: (job: RecruiterJobResponse, action: RecruiterJobAction) => void
   onOpenJob: (jobId: string) => void
   onPageChange: (page: number) => void
+  pagination: { previous: string; next: string; pageOf: string }
   translations: RecruiterJobsTranslations
 }
 
 const DEADLINE_SOON_MS = 7 * 24 * 60 * 60 * 1000
 
-type DeadlineState = {
-  className: string
-  isOverdue: boolean
-  isSoon: boolean
+function getDeadlineClass(deadline: string | null) {
+  if (!deadline) return undefined
+  const remaining = Date.parse(deadline) - Date.now()
+  if (remaining < 0) return 'recruiter-job-list__deadline--overdue'
+  if (remaining <= DEADLINE_SOON_MS) return 'recruiter-job-list__deadline--soon'
+  return undefined
 }
 
-function getDeadlineState(deadline: string | null): DeadlineState | null {
-  if (!deadline) {
-    return null
-  }
-
-  const deadlineDate = new Date(deadline)
-  const now = new Date()
-  const diffMs = deadlineDate.getTime() - now.getTime()
-
-  if (Number.isNaN(diffMs)) {
-    return null
-  }
-
-  if (diffMs < 0) {
-    return { className: 'is-deadline-overdue', isOverdue: true, isSoon: true }
-  }
-
-  if (diffMs <= DEADLINE_SOON_MS) {
-    return { className: 'is-deadline-soon', isOverdue: false, isSoon: true }
-  }
-
-  return null
-}
-
-function createApplicationsHref(jobId: string) {
-  return `/recruiter/applications?jobId=${encodeURIComponent(jobId)}`
-}
-
-function isInteractiveEventTarget(event: KeyboardEvent<HTMLElement> | MouseEvent<HTMLElement>) {
-  const target = event.target
-
-  return target instanceof Element && Boolean(target.closest('a, button, input, select, textarea, [role="button"], [role="link"]'))
-}
-
-function handleOpenKeyDown(
-  event: KeyboardEvent<HTMLElement>,
-  jobId: string,
-  onOpenJob: (jobId: string) => void,
-) {
-  if (isInteractiveEventTarget(event)) {
-    return
-  }
-
-  if (event.key !== 'Enter' && event.key !== ' ') {
-    return
-  }
-
-  event.preventDefault()
-  onOpenJob(jobId)
-}
-
-function handleOpenClick(
-  event: MouseEvent<HTMLElement>,
-  jobId: string,
-  onOpenJob: (jobId: string) => void,
-) {
-  if (isInteractiveEventTarget(event)) {
-    return
-  }
-
-  onOpenJob(jobId)
-}
-
-function renderJobMeta(
-  job: RecruiterJobResponse,
-  createTranslations: RecruiterJobCreateTranslations,
-) {
+function renderJobMeta(job: RecruiterJobResponse, translations: RecruiterJobCreateTranslations) {
   return [
-    job.employmentType
-      ? createTranslations.form.options.employmentTypes[job.employmentType]
-      : null,
-    job.workingType
-      ? createTranslations.form.options.workingTypes[job.workingType]
-      : null,
-    job.experienceLevel
-      ? createTranslations.form.options.experienceLevels[job.experienceLevel]
-      : null,
-  ].filter((label): label is string => Boolean(label)).join(' · ')
-}
-
-function hasPriorityStatus(job: RecruiterJobResponse) {
-  return job.status === 'DRAFT' ||
-    job.status === 'NEEDS_REVIEW' ||
-    job.status === 'SHOULD_REJECT' ||
-    job.status === 'REJECTED'
+    job.employmentType && translations.form.options.employmentTypes[job.employmentType],
+    job.workingType && translations.form.options.workingTypes[job.workingType],
+    job.experienceLevel && translations.form.options.experienceLevels[job.experienceLevel],
+  ].filter(Boolean).join(' · ')
 }
 
 export function RecruiterJobList({
@@ -130,132 +55,95 @@ export function RecruiterJobList({
   onAction,
   onOpenJob,
   onPageChange,
+  pagination,
   translations,
 }: RecruiterJobListProps) {
+  const { table, detail, metrics } = translations
+  const count = formatCompactNumber(meta.total, locale)
+  const countLabel = table.count.replace('{{count}}', count)
+  const pageLabel = pagination.pageOf
+    .replace('{{current}}', String(meta.page))
+    .replace('{{total}}', String(meta.totalPages))
+
   return (
-    <section className="recruiter-jobs-panel" aria-label={translations.table.job}>
-      <div className="recruiter-jobs-list">
-        {jobs.map((job) => {
-          const deadlineState = getDeadlineState(job.deadline)
-          const baseClassName = `recruiter-job-row-card${hasPriorityStatus(job) ? ' is-priority' : ''}`
-          const cardClassName = deadlineState ? `${baseClassName} ${deadlineState.className}` : baseClassName
-          const deadlineClassName = deadlineState
-            ? `recruiter-job-row-card__deadline ${deadlineState.className}`
-            : 'recruiter-job-row-card__deadline'
-          const deadlineTitle = deadlineState && job.deadline
-            ? `${translations.table.deadline}: ${job.deadline}`
-            : undefined
-          const applicationCount = applicationCounts[job.id] ?? job.applicationCount
-          const canViewApplications = canJobHaveApplications(job.status, applicationCount)
-
-          return (
-            <article
-              className={cardClassName}
-              data-deadline-state={deadlineState?.className ?? 'normal'}
-              key={job.id}
-              onClick={(event) => handleOpenClick(event, job.id, onOpenJob)}
-              onKeyDown={(event) => handleOpenKeyDown(event, job.id, onOpenJob)}
-              tabIndex={0}
-            >
-              <div className="recruiter-job-row-card__main">
-                <RecruiterJobStatusBadge
-                  label={createTranslations.statusLabels[job.status]}
-                  status={job.status}
-                />
-                <div className="recruiter-job-title-cell">
-                  <Link
-                    onClick={(event) => event.stopPropagation()}
-                    onKeyDown={(event) => event.stopPropagation()}
-                    to={`/recruiter/jobs/${job.id}`}
-                  >
-                    {job.title}
-                  </Link>
-                  <span>{renderJobMeta(job, createTranslations)}</span>
-                  <small>{job.location}</small>
-                </div>
-              </div>
-
-              <dl className="recruiter-job-row-card__metrics">
-                <div>
-                  <dt>{translations.table.applications}</dt>
-                  <dd>
-                    {canViewApplications ? (
-                      <Link
-                        aria-label={`${translations.actions.viewApplications}: ${job.title}`}
-                        className="recruiter-job-row-card__applications"
-                        onClick={(event) => event.stopPropagation()}
-                        onKeyDown={(event) => event.stopPropagation()}
-                        to={createApplicationsHref(job.id)}
-                      >
-                        {(() => {
-                          const { number, suffix } = splitJobCount(
-                            applicationCount,
-                            locale,
-                            translations.metrics.applicationsSuffix,
-                          )
-                          return (
-                            <>
-                              <strong>{number}</strong>
-                              <span className="recruiter-job-row-card__applications-suffix">{suffix}</span>
-                            </>
-                          )
-                        })()}
-                      </Link>
-                    ) : (
-                      <span className="recruiter-job-row-card__applications-muted">
-                        {translations.metrics.noData}
-                      </span>
-                    )}
-                  </dd>
-                </div>
-                <div>
-                  <dt>{translations.table.deadline}</dt>
-                  <dd
-                    className={deadlineClassName}
-                    title={deadlineTitle}
-                  >
-                    {formatRecruiterJobDate(job.deadline, locale, translations.metrics.noDeadline)}
-                  </dd>
-                </div>
-                <div>
-                  <dt>{translations.table.updated}</dt>
-                  <dd>{formatRecruiterJobDate(job.updatedAt, locale, translations.metrics.noData)}</dd>
-                </div>
-              </dl>
-
-              <p className="recruiter-job-row-card__salary">
-                {formatRecruiterJobSalary(
-                  job,
-                  locale,
-                  translations.metrics.salaryHidden,
-                  translations.metrics.salaryNegotiable,
-                )}
-              </p>
-
-              <RecruiterJobActions
-                actionState={actionState}
-                editHref={`/recruiter/jobs/${job.id}/edit`}
-                job={job}
-                onAction={onAction}
-                translations={translations}
-              />
-            </article>
-          )
-        })}
-      </div>
+    <section className="recruiter-panel recruiter-job-list">
+      <table className="recruiter-job-list__table" role="table">
+        <caption>{countLabel}</caption>
+        <thead role="rowgroup">
+          <tr role="row">
+            {[table.job, table.status, table.applications, table.deadline, table.updated, detail.salary, table.actions].map((label) => (
+              <th key={label} role="columnheader" scope="col">{label}</th>
+            ))}
+          </tr>
+        </thead>
+        <tbody role="rowgroup">
+          {jobs.map((job) => {
+            const jobMeta = renderJobMeta(job, createTranslations)
+            const applicationCount = applicationCounts[job.id] ?? job.applicationCount
+            return (
+              <tr
+                key={job.id}
+                onClick={(event) => {
+                  if (event.target instanceof Element && !event.target.closest('a, button, .recruiter-job-action-menu')) {
+                    onOpenJob(job.id)
+                  }
+                }}
+                role="row"
+              >
+                <th className="recruiter-job-list__title" role="rowheader" scope="row">
+                  <Link to={`/recruiter/jobs/${job.id}`}>{job.title}</Link>
+                  {jobMeta && <span>{jobMeta}</span>}
+                  {job.location && <span>{job.location}</span>}
+                </th>
+                <td role="cell">
+                  <span aria-hidden="true" className="recruiter-job-list__mobile-label">{table.status}</span>
+                  <RecruiterJobStatusBadge label={createTranslations.statusLabels[job.status]} status={job.status} />
+                </td>
+                <td role="cell">
+                  <span aria-hidden="true" className="recruiter-job-list__mobile-label">{table.applications}</span>
+                  {canJobHaveApplications(job.status, applicationCount) ? (
+                    <Link
+                      aria-label={`${translations.actions.viewApplications}: ${job.title}`}
+                      className="recruiter-job-list__applications"
+                      to={`/recruiter/applications?jobId=${encodeURIComponent(job.id)}`}
+                    >
+                      {formatJobCount(applicationCount, locale, metrics.applicationsSuffix)}
+                    </Link>
+                  ) : metrics.noData}
+                </td>
+                <td role="cell">
+                  <span aria-hidden="true" className="recruiter-job-list__mobile-label">{table.deadline}</span>
+                  <span className={getDeadlineClass(job.deadline)}>
+                    {formatRecruiterJobDate(job.deadline, locale, metrics.noDeadline)}
+                  </span>
+                </td>
+                <td role="cell">
+                  <span aria-hidden="true" className="recruiter-job-list__mobile-label">{table.updated}</span>
+                  {formatRecruiterJobDate(job.updatedAt, locale, metrics.noData)}
+                </td>
+                <td role="cell">
+                  <span aria-hidden="true" className="recruiter-job-list__mobile-label">{detail.salary}</span>
+                  {formatRecruiterJobSalary(job, locale, metrics.salaryHidden, metrics.salaryNegotiable)}
+                </td>
+                <td className="recruiter-job-list__actions" role="cell">
+                  <RecruiterJobActionMenu actionState={actionState} job={job} onAction={onAction} translations={translations} />
+                </td>
+              </tr>
+            )
+          })}
+        </tbody>
+      </table>
 
       {meta.totalPages > 1 ? (
-        <div className="recruiter-jobs-pagination">
-          <button disabled={meta.page <= 1} onClick={() => onPageChange(meta.page - 1)} type="button">
+        <nav aria-label={pageLabel} className="recruiter-jobs-pagination">
+          <button aria-label={pagination.previous} disabled={meta.page <= 1} onClick={() => onPageChange(meta.page - 1)} type="button">
             ‹
           </button>
-          <span>
-            {meta.page}/{meta.totalPages}
-          </span>
-          <button disabled={meta.page >= meta.totalPages} onClick={() => onPageChange(meta.page + 1)} type="button">
+          <span>{pageLabel}</span>
+          <button aria-label={pagination.next} disabled={meta.page >= meta.totalPages} onClick={() => onPageChange(meta.page + 1)} type="button">
             ›
           </button>
-        </div>
+        </nav>
       ) : null}
     </section>
   )

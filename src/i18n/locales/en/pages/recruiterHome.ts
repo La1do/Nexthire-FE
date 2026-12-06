@@ -113,8 +113,8 @@ export const recruiterHome: RecruiterHomeTranslations = {
   },
   hero: {
     eyebrow: 'Workspace',
-    title: 'Run recruiting with clearer momentum',
-    description: 'Track job performance, respond to new candidates, and finish company verification to unlock the full recruiting workflow.',
+    title: 'Recruiting overview',
+    description: 'See what needs attention and keep track of recent applications.',
     primaryAction: 'Post a job',
     secondaryAction: 'Review applications',
   },
@@ -190,10 +190,10 @@ export const recruiterHome: RecruiterHomeTranslations = {
     },
   },
   applications: {
-    title: 'New applications',
-    description: 'Profiles that should be reviewed and answered soon.',
+    title: 'Recent applications',
+    description: 'Open an application to review its CV and respond.',
     viewAll: 'View all',
-    empty: 'No new candidates yet.',
+    empty: 'No applications yet.',
     notScored: 'Not scored',
     statusLabels: {
       SUBMITTED: 'New application',
@@ -203,13 +203,13 @@ export const recruiterHome: RecruiterHomeTranslations = {
     },
   },
   performance: {
-    title: 'This week performance',
-    description: 'Candidate volume by day over the latest 6 days.',
-    applicationsLabel: 'candidates',
+    title: 'Applications over 7 days',
+    description: 'Daily submissions, including today.',
+    applicationsLabel: 'applications',
   },
   tasks: {
-    title: 'To-dos',
-    description: 'Important items to keep job posts and candidates moving.',
+    title: 'Needs attention',
+    description: 'Open a task to go directly to the relevant page.',
     empty: 'No urgent items right now.',
     items: {
       verifyCompany: {

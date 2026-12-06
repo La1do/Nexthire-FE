@@ -3,23 +3,26 @@ import type { JobDetailOverviewData } from '../types'
 
 type JobDetailOverviewProps = {
   data?: JobDetailOverviewData
+  readOnly?: boolean
 }
 
-export function JobDetailOverview({ data }: JobDetailOverviewProps) {
+export function JobDetailOverview({ data, readOnly = false }: JobDetailOverviewProps) {
   if (!data) return null
 
   return (
     <section className="job-detail-card job-detail-overview">
       <header className="job-detail-card__header">
         <h2 className="job-detail-card__title">Tổng quan</h2>
-        <button
-          className="job-detail-overview__alert-btn"
-          onClick={() => alert('Đã bật thông báo việc làm tương tự!')}
-          type="button"
-        >
-          <Bell size={15} />
-          <span>Gửi tôi việc làm tương tự</span>
-        </button>
+        {!readOnly && (
+          <button
+            className="job-detail-overview__alert-btn"
+            onClick={() => alert('Đã bật thông báo việc làm tương tự!')}
+            type="button"
+          >
+            <Bell size={15} />
+            <span>Gửi tôi việc làm tương tự</span>
+          </button>
+        )}
       </header>
 
       <div className="job-detail-overview__body">

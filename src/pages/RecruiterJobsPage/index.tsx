@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { Link, useNavigate, useParams } from 'react-router-dom'
+import { ArrowLeft, ChevronRight, FileText } from 'lucide-react'
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { useLocale, useTranslations } from '../../i18n'
 import type { RecruiterJobsTranslations } from '../../i18n/types'
 import { getApiErrorEnvelope } from '../../lib/api/apiError'
@@ -8,7 +9,7 @@ import { jobService } from '../../services/job.service'
 import type { ApplicationResponse } from '../../types/application.types'
 import type { RecruiterJobResponse } from '../../types/job.types'
 import { Button, ConfirmModal, ReasonModal } from '../_components'
-import { RecruiterJobActions } from './components/RecruiterJobActions'
+import { RecruiterJobActionMenu } from './components/RecruiterJobActionMenu'
 import { RecruiterJobFilters } from './components/RecruiterJobFilters'
 import { RecruiterJobList } from './components/RecruiterJobList'
 import { RecruiterJobSummary } from './components/RecruiterJobSummary'
@@ -196,6 +197,7 @@ export function RecruiterJobsPage() {
   const content = pages.recruiterJobs
   const createContent = pages.recruiterJobCreate
   const navigate = useNavigate()
+  const [searchParams, setSearchParams] = useSearchParams()
   const {
     applySearch,
     clearFilters,
@@ -212,6 +214,20 @@ export function RecruiterJobsPage() {
     setSort,
     setStatus,
   } = useRecruiterJobs(content.states.errorDescription)
+  const requestedStatus = searchParams.get('status')
+
+  useEffect(() => {
+    if (requestedStatus === 'PUBLISHED' || requestedStatus === 'PENDING_REVIEW') {
+      setStatus(requestedStatus)
+    }
+  }, [requestedStatus, setStatus])
+
+  function clearStatusShortcut() {
+    if (!requestedStatus) return
+    const nextParams = new URLSearchParams(searchParams)
+    nextParams.delete('status')
+    setSearchParams(nextParams, { replace: true })
+  }
   const [actionState, setActionState] = useState<RecruiterJobActionState>(null)
   const [actionError, setActionError] = useState<string | undefined>(undefined)
   const [jobApplicationCounts, setJobApplicationCounts] = useState<Readonly<Record<string, number>>>({})
@@ -313,14 +329,20 @@ export function RecruiterJobsPage() {
         activeStatus={filters.status}
         counts={counts}
         jobLabels={createContent.statusLabels}
-        onChange={setStatus}
+        onChange={(status) => {
+          setStatus(status)
+          clearStatusShortcut()
+        }}
         translations={content}
       />
 
       <RecruiterJobFilters
         filters={filters}
         onApplySearch={applySearch}
-        onClear={clearFilters}
+        onClear={() => {
+          clearFilters()
+          clearStatusShortcut()
+        }}
         onSearchInputChange={setSearchInput}
         onSortChange={setSort}
         searchInput={searchInput}
@@ -352,6 +374,7 @@ export function RecruiterJobsPage() {
           onAction={handleAction}
           onOpenJob={(jobId) => navigate(`/recruiter/jobs/${jobId}`)}
           onPageChange={setPage}
+          pagination={pages.search.pagination}
           translations={content}
         />
       ) : (
@@ -384,6 +407,7 @@ function RecruiterJobDetailContent() {
   const { pages } = useTranslations()
   const content = pages.recruiterJobs
   const createContent = pages.recruiterJobCreate
+  const applicationContent = pages.recruiterApplications
   const navigate = useNavigate()
   const [job, setJob] = useState<RecruiterJobResponse | null>(null)
   const [isLoading, setLoading] = useState(true)
@@ -546,50 +570,44 @@ function RecruiterJobDetailContent() {
 
   return (
     <div className="recruiter-job-detail-page">
-      <section className="recruiter-jobs-page-header recruiter-job-detail-header">
-        <div>
+      <header className="recruiter-panel recruiter-job-detail-header">
+        <div className="recruiter-job-detail-header__summary">
           <Link className="recruiter-job-detail-back" to="/recruiter/jobs">
-            <span aria-hidden="true" className="recruiter-job-detail-back__icon">
-              ←
-            </span>
+            <ArrowLeft aria-hidden="true" size={16} />
             {content.actions.backToList}
           </Link>
           <h1>{job.title}</h1>
           <div className="recruiter-job-detail-heading-meta">
             <RecruiterJobStatusBadge label={statusLabel} status={job.status} />
-            <span>{content.detail.jobId}: {job.id}</span>
+            <span className="recruiter-job-detail-header__id">{content.detail.jobId}: {job.id}</span>
           </div>
-          <dl className="recruiter-job-detail-hero-metrics">
-            <JobDetailMetric
-              label={content.detail.applications}
-              value={canViewApplications ? applications : content.metrics.noData}
-            />
-            <JobDetailMetric label={content.detail.deadline} value={deadline} />
-            <JobDetailMetric label={content.detail.updatedAt} value={updatedAt} />
-          </dl>
         </div>
+
         <div className="recruiter-job-detail-header__actions">
-          {canViewApplications ? (
-            <Link className="job-post-link-button job-post-link-button--primary" to={createApplicationsHref(job.id)}>
+          {canViewApplications && (
+            <Link className="recruiter-job-detail-header__applications" to={createApplicationsHref(job.id)}>
+              <FileText aria-hidden="true" size={16} />
               {content.actions.viewApplications}
             </Link>
-          ) : null}
-          {job.status === 'PUBLISHED' ? (
-            <Link className="job-post-link-button" to={`/jobs/${job.id}`}>
-              {content.actions.viewPublic}
-            </Link>
-          ) : (
-            <span>{content.detail.publicLinkUnavailable}</span>
           )}
-          <RecruiterJobActions
+          <RecruiterJobActionMenu
             actionState={actionState}
-            editHref={`/recruiter/jobs/${job.id}/edit`}
+            includePublicLink
             job={job}
             onAction={handleAction}
             translations={content}
           />
         </div>
-      </section>
+
+        <dl className="recruiter-job-detail-hero-metrics">
+          <JobDetailMetric
+            label={content.detail.applications}
+            value={canViewApplications ? applications : content.metrics.noData}
+          />
+          <JobDetailMetric label={content.detail.deadline} value={deadline} />
+          <JobDetailMetric label={content.detail.updatedAt} value={updatedAt} />
+        </dl>
+      </header>
 
       {actionError ? (
         <p className="recruiter-jobs-error" role="alert">
@@ -679,14 +697,36 @@ function RecruiterJobDetailContent() {
             <p className="recruiter-job-detail-muted">{content.states.loading}</p>
           ) : jobApplications.length ? (
             <div className="recruiter-job-detail-applications">
-              {jobApplications.map((application) => (
-                <Link key={application.id} to={createApplicationsHref(job.id, application.id)}>
-                  <span className="recruiter-job-detail-applications__candidate">
-                    <strong>{application.candidateFullName}</strong>
-                    <small>{application.candidateEmail}</small>
-                  </span>
-                </Link>
-              ))}
+              {jobApplications.map((application) => {
+                const name = application.candidateFullName?.trim() || applicationContent.results.unnamedCandidate
+                const email = application.candidateEmail?.trim()
+                const cv = application.cvFileName?.trim() || application.cvTitle?.trim()
+                const submittedAt = formatRecruiterJobDate(application.submittedAt, locale, content.metrics.noData)
+
+                return (
+                  <Link key={application.id} to={createApplicationsHref(job.id, application.id)}>
+                    <span className="recruiter-job-detail-applications__candidate">
+                      <strong>{name}</strong>
+                      {email ? <small>{email}</small> : null}
+                      {cv ? (
+                        <span className="recruiter-job-detail-applications__cv">
+                          <FileText aria-hidden="true" size={15} />
+                          {cv}
+                        </span>
+                      ) : null}
+                    </span>
+                    <span className="recruiter-job-detail-applications__summary">
+                      <span className="recruiter-job-detail-applications__status">
+                        {applicationContent.statusLabels[application.status]}
+                      </span>
+                      <time dateTime={application.submittedAt}>
+                        {applicationContent.results.columns.submittedAt} {submittedAt}
+                      </time>
+                    </span>
+                    <ChevronRight aria-hidden="true" className="recruiter-job-detail-applications__chevron" size={18} />
+                  </Link>
+                )
+              })}
             </div>
           ) : (
             <p className="recruiter-job-detail-muted">{content.detail.noApplications}</p>

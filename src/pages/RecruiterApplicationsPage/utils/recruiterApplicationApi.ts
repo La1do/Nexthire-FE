@@ -46,7 +46,7 @@ export function createRecruiterApplicationFromApi(
     candidateEmail: application.candidateEmail,
     candidateHeadline: application.cvTitle || meta.notAvailable,
     candidateLocation: meta.notAvailable,
-    candidateName: application.candidateFullName,
+    candidateName: application.candidateFullName?.trim() ?? '',
     candidatePhone: application.candidatePhone ?? meta.notAvailable,
     coverLetter: application.coverLetter?.trim() || meta.noCoverLetter,
     decidedAt: application.decidedAt ? formatDate(application.decidedAt) : null,

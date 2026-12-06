@@ -1015,3 +1015,18 @@
     gap: 12px;
   }
 }
+
+.job-detail-recruiter-back {
+  align-items: center;
+  color: var(--color-brand-solid);
+  display: inline-flex;
+  font-size: 0.875rem;
+  font-weight: 650;
+  gap: 0.4rem;
+  justify-self: start;
+  margin-bottom: 0.85rem;
+}
+
+.job-detail-recruiter-back:hover {
+  text-decoration: underline;
+}

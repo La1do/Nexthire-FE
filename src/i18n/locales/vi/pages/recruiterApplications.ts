@@ -54,6 +54,7 @@ export const recruiterApplications: RecruiterApplicationsTranslations = {
     actionView: 'Xem chi tiết',
     actionEmail: 'Gửi email',
     actionDownload: 'Mở CV',
+    unnamedCandidate: 'Chưa có tên ứng viên',
   },
   meta: {
     cvFile: 'Tệp CV',

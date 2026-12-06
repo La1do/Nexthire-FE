@@ -49,7 +49,7 @@ export function ApplicationMobileList({
                     #{ai2Ranks[application.id]}
                   </span>
                 )}
-                {application.candidateName}
+                {application.candidateName || actions.unnamedCandidate}
               </p>
               <p className="recruiter-applications-candidate-cell__email">{application.candidateEmail}</p>
             </div>

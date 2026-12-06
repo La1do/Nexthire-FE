@@ -54,6 +54,7 @@ export const recruiterApplications: RecruiterApplicationsTranslations = {
     actionView: 'View details',
     actionEmail: 'Email',
     actionDownload: 'Open CV',
+    unnamedCandidate: 'Candidate name unavailable',
   },
   meta: {
     cvFile: 'CV file',

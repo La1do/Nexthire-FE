@@ -1,0 +1,68 @@
+.recruiter-job-action-menu {
+  display: inline-block;
+}
+
+.recruiter-job-action-menu__trigger {
+  align-items: center;
+  background: var(--color-surface-muted);
+  border: 1px solid var(--color-border-subtle);
+  border-radius: 9px;
+  color: var(--color-text-primary);
+  cursor: pointer;
+  display: inline-flex;
+  min-height: 2.5rem;
+  justify-content: center;
+  width: 2.5rem;
+}
+
+.recruiter-job-action-menu__trigger:hover,
+.recruiter-job-action-menu__trigger[aria-expanded="true"] {
+  background: var(--color-brand-soft);
+  color: var(--color-brand-solid);
+}
+
+.recruiter-job-action-menu :is(a, button):focus-visible {
+  outline: 2px solid var(--color-brand-solid);
+  outline-offset: 2px;
+}
+
+.recruiter-job-action-menu__panel {
+  background: var(--color-surface-card);
+  border: 1px solid var(--color-border-default);
+  border-radius: 12px;
+  box-shadow: var(--shadow-home-card);
+  inset: auto;
+  margin: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 0.35rem;
+  position: fixed;
+  text-align: start;
+  width: min(13rem, calc(100vw - 16px));
+}
+
+.recruiter-job-action-menu__panel .recruiter-job-actions {
+  display: grid;
+  gap: 0.12rem;
+}
+
+.recruiter-job-action-menu__panel .recruiter-job-action {
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+  height: auto;
+  justify-content: start;
+  padding: 0.5rem 0.65rem;
+  text-align: start;
+  white-space: normal;
+  width: 100%;
+}
+
+.recruiter-job-action-menu__panel .recruiter-job-edit-link {
+  color: var(--color-text-primary);
+}
+
+.recruiter-job-action-menu__panel .recruiter-job-action:hover:not(:disabled) {
+  background: var(--color-surface-muted);
+  text-decoration: none;
+}

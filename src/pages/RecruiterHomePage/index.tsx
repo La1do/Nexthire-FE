@@ -6,7 +6,6 @@ import {
   RecruiterApplications,
   RecruiterPerformance,
   RecruiterPipeline,
-  RecruiterQuickActions,
   RecruiterStatGrid,
   RecruiterTasks,
 } from './components/RecruiterDashboardPanels'
@@ -42,8 +41,6 @@ export function RecruiterHomePage() {
   }
 
   const { applications, company: recruiterCompany, performance, pipeline, stats, tasks } = data
-  const activeCompany = recruiterCompany
-  const isVerified = activeCompany.status === 'APPROVED'
 
   return (
     <div className="recruiter-home-page">
@@ -54,38 +51,34 @@ export function RecruiterHomePage() {
         </div>
         <div className="recruiter-hero__actions">
           <Button
-            disabled={!isVerified}
+            disabled={!recruiterCompany.canPostJobs}
             onClick={() => navigate('/recruiter/jobs/new', { state: { from: '/recruiter' } })}
           >
             {content.hero.primaryAction}
-          </Button>
-          <Button onClick={() => navigate('/recruiter/applications')} variant="secondary">
-            {content.hero.secondaryAction}
           </Button>
         </div>
       </section>
 
       <CompanyVerificationCard
-        company={activeCompany}
+        company={recruiterCompany}
         onOpenVerification={() => navigate('/recruiter/verification')}
         translations={content.verification}
       />
 
+      <div className="recruiter-dashboard-priority">
+        <RecruiterTasks tasks={tasks} translations={content.tasks} />
+        <RecruiterApplications
+          applications={applications}
+          unnamedCandidate={pages.recruiterApplications.results.unnamedCandidate}
+          translations={content.applications}
+        />
+      </div>
+
       <RecruiterStatGrid stats={stats} title={content.stats.title} />
 
-      <div className="recruiter-home-grid">
-        <div className="recruiter-home-grid__main">
-          <RecruiterQuickActions
-            isVerified={isVerified}
-            translations={content.quickActions}
-          />
-          <RecruiterApplications applications={applications} translations={content.applications} />
-        </div>
-        <aside className="recruiter-home-grid__side">
-          <RecruiterPipeline items={pipeline} translations={content.pipeline} />
-          <RecruiterPerformance points={performance} translations={content.performance} />
-          <RecruiterTasks tasks={tasks} translations={content.tasks} />
-        </aside>
+      <div className="recruiter-dashboard-insights">
+        <RecruiterPerformance points={performance} translations={content.performance} />
+        <RecruiterPipeline items={pipeline} translations={content.pipeline} />
       </div>
     </div>
   )

@@ -113,8 +113,8 @@ export const recruiterHome: RecruiterHomeTranslations = {
   },
   hero: {
     eyebrow: 'ワークスペース',
-    title: '採用の進捗をわかりやすく管理',
-    description: '求人の成果、候補者対応、企業認証をまとめて確認し、採用ワークフローを進められます。',
+    title: '採用状況',
+    description: '対応が必要な項目と最近の応募を確認できます。',
     primaryAction: '求人を掲載',
     secondaryAction: '応募を確認',
   },
@@ -190,10 +190,10 @@ export const recruiterHome: RecruiterHomeTranslations = {
     },
   },
   applications: {
-    title: '新着応募',
-    description: '早めに確認と返信が必要なプロフィールです。',
+    title: '最近の応募',
+    description: '応募を開いて履歴書を確認し、対応できます。',
     viewAll: 'すべて見る',
-    empty: '新しい候補者はまだいません。',
+    empty: '応募はまだありません。',
     notScored: '未採点',
     statusLabels: {
       SUBMITTED: '新規応募',
@@ -203,13 +203,13 @@ export const recruiterHome: RecruiterHomeTranslations = {
     },
   },
   performance: {
-    title: '今週の成果',
-    description: '直近6日間の日別候補者数です。',
-    applicationsLabel: '候補者',
+    title: '直近7日間の応募',
+    description: '今日を含む日ごとの応募数です。',
+    applicationsLabel: '件の応募',
   },
   tasks: {
-    title: 'やること',
-    description: '求人と候補者対応を止めないための重要項目です。',
+    title: '対応が必要な項目',
+    description: '項目を開くと対応するページに移動します。',
     empty: '今すぐ対応が必要な項目はありません。',
     items: {
       verifyCompany: {

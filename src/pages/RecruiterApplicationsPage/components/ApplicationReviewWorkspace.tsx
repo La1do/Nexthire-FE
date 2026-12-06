@@ -686,7 +686,7 @@ function ReviewWorkspaceContent({
                         onError={() => setHasIframeError(true)}
                         onLoad={() => setIsIframeLoaded(true)}
                         src={cvEmbedUrl}
-                        title={text.namedPreview.replace('{name}', () => application.candidateName)}
+                        title={text.namedPreview.replace('{name}', () => application.candidateName || text.missingCandidate)}
                       />
                     )}
                   </div>

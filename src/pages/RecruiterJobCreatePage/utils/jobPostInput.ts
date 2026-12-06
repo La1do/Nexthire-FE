@@ -56,6 +56,11 @@ export function parseDisplayDate(value: string): ParsedDisplayDate | null {
   return { day, month, year }
 }
 
+export function formatJobPostDeadline(value: string, locale: string) {
+  const parsed = parseDisplayDate(value)
+  return parsed ? new Date(parsed.year, parsed.month - 1, parsed.day).toLocaleDateString(locale) : null
+}
+
 /**
  * Converts an API date/ISO value to dd/mm/yyyy without shifting the calendar day.
  */

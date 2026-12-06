@@ -133,6 +133,7 @@ export function ApplicationTable({
         </thead>
         <tbody>
           {applications.map((application) => {
+            const candidateDisplayName = application.candidateName || actions.unnamedCandidate
             const rank = ai2Ranks?.[application.id]
             const featureSummary = ai2Features?.[application.id]
             const rankTierClass =
@@ -172,7 +173,7 @@ export function ApplicationTable({
                           {rank === 1 ? (!locale || locale === 'vi' ? ' Ưu tiên' : locale === 'ja' ? ' 最優先' : ' Top') : ''}
                         </span>
                       )}
-                      {application.candidateName}
+                      {candidateDisplayName}
                     </p>
                     <p className="recruiter-applications-candidate-cell__email">{application.candidateEmail}</p>
                     {rank !== undefined && featureSummary ? (
@@ -204,7 +205,7 @@ export function ApplicationTable({
               <td className="recruiter-applications-table__meta">{application.submittedAt}</td>
               <td className="recruiter-applications-table__actions">
                 <button
-                  aria-label={`${actions.actionView}: ${application.candidateName}`}
+                  aria-label={`${actions.actionView}: ${candidateDisplayName}`}
                   className="recruiter-applications-icon-button"
                   onClick={(event) => {
                     event.stopPropagation()
@@ -216,7 +217,7 @@ export function ApplicationTable({
                   <ViewIcon />
                 </button>
                 <button
-                  aria-label={`${actions.actionEmail}: ${application.candidateName}`}
+                  aria-label={`${actions.actionEmail}: ${candidateDisplayName}`}
                   className="recruiter-applications-icon-button"
                   onClick={(event) => {
                     event.stopPropagation()
@@ -228,7 +229,7 @@ export function ApplicationTable({
                   <MailIcon />
                 </button>
                 <button
-                  aria-label={`${actions.actionDownload}: ${application.candidateName}`}
+                  aria-label={`${actions.actionDownload}: ${candidateDisplayName}`}
                   className="recruiter-applications-icon-button"
                   onClick={(event) => {
                     event.stopPropagation()

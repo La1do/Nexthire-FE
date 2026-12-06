@@ -29,7 +29,7 @@ type JobPostFormProps = {
   ) => void
   onRemoveSkill: (skill: string) => void
   onRequestReview: () => void
-  onReset: () => void
+  onReset?: () => void
   onSubmit: (action: JobPostAction) => void
   submitError?: string
   submittingAction?: JobPostAction
@@ -452,15 +452,17 @@ export function JobPostForm({
             )}
           </Button>
           {!isPublishedEdit ? (
-            <Button disabled={isSubmitting} onClick={onRequestReview} type="button">
+            <Button className="job-post-submit-review-button" disabled={isSubmitting} onClick={onRequestReview} type="button">
               {submittingAction === 'submit'
                 ? translations.form.actions.submittingReview
                 : translations.form.actions.submitReview}
             </Button>
           ) : null}
-          <Button disabled={isSubmitting} onClick={onReset} type="button" variant="ghost">
-            {translations.form.actions.reset}
-          </Button>
+          {onReset && (
+            <Button disabled={isSubmitting} onClick={onReset} type="button" variant="ghost">
+              {translations.form.actions.reset}
+            </Button>
+          )}
         </div>
       </div>
     </form>

@@ -113,8 +113,8 @@ export const recruiterHome: RecruiterHomeTranslations = {
   },
   hero: {
     eyebrow: 'Bảng điều khiển',
-    title: 'Quản lý tuyển dụng gọn hơn, rõ trạng thái hơn',
-    description: 'Theo dõi hiệu suất tin đăng, xử lý ứng viên mới và hoàn tất xác thực công ty để mở khóa toàn bộ workflow tuyển dụng.',
+    title: 'Công việc tuyển dụng',
+    description: 'Xem các việc cần xử lý và theo dõi những đơn ứng tuyển gần đây.',
     primaryAction: 'Đăng tin tuyển dụng',
     secondaryAction: 'Xem đơn ứng tuyển',
   },
@@ -190,10 +190,10 @@ export const recruiterHome: RecruiterHomeTranslations = {
     },
   },
   applications: {
-    title: 'Hồ sơ mới',
-    description: 'Các hồ sơ cần được xem và phản hồi sớm.',
+    title: 'Đơn ứng tuyển gần đây',
+    description: 'Mở từng đơn để xem CV và xử lý hồ sơ.',
     viewAll: 'Xem tất cả',
-    empty: 'Chưa có ứng viên mới.',
+    empty: 'Chưa có đơn ứng tuyển.',
     notScored: 'Chưa chấm',
     statusLabels: {
       SUBMITTED: 'Mới ứng tuyển',
@@ -203,13 +203,13 @@ export const recruiterHome: RecruiterHomeTranslations = {
     },
   },
   performance: {
-    title: 'Hiệu suất tuần này',
-    description: 'Lượng ứng viên theo ngày trong 6 ngày gần nhất.',
-    applicationsLabel: 'ứng viên',
+    title: 'Đơn ứng tuyển trong 7 ngày',
+    description: 'Số đơn đã nộp theo ngày, tính cả hôm nay.',
+    applicationsLabel: 'đơn ứng tuyển',
   },
   tasks: {
     title: 'Việc cần làm',
-    description: 'Các điểm cần xử lý để không bỏ lỡ ứng viên và tin đăng.',
+    description: 'Mở từng mục để đi thẳng đến nơi xử lý.',
     empty: 'Không có việc gấp cần xử lý.',
     items: {
       verifyCompany: {

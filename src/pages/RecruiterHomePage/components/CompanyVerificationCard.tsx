@@ -1,3 +1,4 @@
+import { ShieldCheck } from 'lucide-react'
 import type { RecruiterHomeTranslations } from '../../../i18n/types'
 import { Button } from '../../_components'
 import type { RecruiterCompany } from '../types'
@@ -32,6 +33,21 @@ export function CompanyVerificationCard({
   const statusClass = company.status.toLowerCase().replace('_', '-')
   const companyName = company.name || translations.statusLabels[company.status]
   const emptyValue = '-'
+
+  if (company.status === 'APPROVED') {
+    return (
+      <section className="recruiter-dashboard-company">
+        <div className="recruiter-dashboard-company__identity">
+          <ShieldCheck aria-hidden="true" size={19} />
+          <span>{companyName}</span>
+          <span className="recruiter-status-pill recruiter-status-pill--approved">
+            {translations.statusLabels.APPROVED}
+          </span>
+        </div>
+        <button onClick={onOpenVerification} type="button">{translations.actions.manageProfile}</button>
+      </section>
+    )
+  }
 
   return (
     <section className={`recruiter-verification-card is-${statusClass}`}>

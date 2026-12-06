@@ -4,6 +4,7 @@ import type { Locale } from '../../../i18n'
 import type { RecruiterJobCreateTranslations } from '../../../i18n/types'
 import type { PublicCategory } from '../../../types/job.types'
 import type { JobPostAction, JobPostChecklist, JobPostFormValues } from '../types'
+import { formatJobPostDeadline } from '../utils/jobPostInput'
 import { getJobPostChecklist } from '../utils/jobPostValidation'
 
 type JobPostReviewDialogProps = {
@@ -31,11 +32,6 @@ function parseOptionalNumber(value: string) {
 
 function formatNumber(value: number, locale: Locale) {
   return new Intl.NumberFormat(locale, { maximumFractionDigits: 0 }).format(value)
-}
-
-function formatDate(value: string, locale: Locale) {
-  if (!value) return null
-  return new Date(`${value}T00:00:00`).toLocaleDateString(locale)
 }
 
 function createSalaryLabel(
@@ -95,7 +91,7 @@ export function JobPostReviewDialog({
   const progress = getChecklistProgress(checklist)
   const title = values.title.trim() || translations.preview.emptyTitle
   const selectedCategory = categories.find((category) => category.id === values.categoryId)
-  const deadline = formatDate(values.deadline, locale)
+  const deadline = formatJobPostDeadline(values.deadline, locale)
   const openings = parseOptionalNumber(values.numberOfOpenings)
 
   useEffect(() => {

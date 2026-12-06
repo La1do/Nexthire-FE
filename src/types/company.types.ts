@@ -97,6 +97,14 @@ export type CompanyVerificationDocument = {
   updatedAt: string
 }
 
+export type CompanyVerificationDocumentDownload = CompanyVerificationDocument & {
+  fileName: string
+  mimeType: string
+  size: number
+  url: string
+  expiresInSeconds: number
+}
+
 export type UploadedCompanyDocument = {
   id: string
   documentType: 'CERTIFICATE' | 'OTHER'

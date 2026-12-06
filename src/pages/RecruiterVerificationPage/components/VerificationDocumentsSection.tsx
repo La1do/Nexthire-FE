@@ -1,3 +1,4 @@
+import { Eye } from 'lucide-react'
 import { useState } from 'react'
 import type { DragEvent } from 'react'
 import type { RecruiterVerificationTranslations } from '../../../i18n/types'
@@ -6,6 +7,7 @@ import type {
   CompanyVerificationDocumentType,
 } from '../../../types/company.types'
 import type { QueuedVerificationDocument } from '../types'
+import { VerificationDocumentPreview } from './VerificationDocumentPreview'
 
 type VerificationDocumentsSectionProps = {
   deletingDocumentId: string | null
@@ -44,6 +46,7 @@ export function VerificationDocumentsSection({
   translations,
 }: VerificationDocumentsSectionProps) {
   const [isDragging, setDragging] = useState(false)
+  const [previewedDocument, setPreviewedDocument] = useState<CompanyVerificationDocument | null>(null)
 
   function handleDrop(event: DragEvent<HTMLLabelElement>) {
     event.preventDefault()
@@ -159,16 +162,28 @@ export function VerificationDocumentsSection({
                       {translations.types[document.type]}{fileSize}
                     </small>
                   </span>
-                  <button
-                    aria-label={`${translations.deleteAttached}: ${fileName}`}
-                    data-state={isDeleting ? 'loading' : 'default'}
-                    disabled={disabled || isDeleting}
-                    onClick={() => onDelete(document)}
-                    title={isDeleting ? translations.deleting : translations.deleteAttached}
-                    type="button"
-                  >
-                    <span aria-hidden="true">{isDeleting ? '…' : '×'}</span>
-                  </button>
+                  <div className="verification-document-row__actions">
+                    <button
+                      aria-label={`${translations.openAttached}: ${fileName}`}
+                      disabled={isDeleting}
+                      onClick={() => setPreviewedDocument(document)}
+                      title={translations.openAttached}
+                      type="button"
+                    >
+                      <Eye aria-hidden="true" size={18} />
+                      <span aria-hidden="true" className="verification-document-row__open-label">{translations.openAttached}</span>
+                    </button>
+                    <button
+                      aria-label={`${translations.deleteAttached}: ${fileName}`}
+                      data-state={isDeleting ? 'loading' : 'default'}
+                      disabled={disabled || isDeleting}
+                      onClick={() => onDelete(document)}
+                      title={isDeleting ? translations.deleting : translations.deleteAttached}
+                      type="button"
+                    >
+                      <span aria-hidden="true">{isDeleting ? '…' : '×'}</span>
+                    </button>
+                  </div>
                 </li>
               )
             })}
@@ -184,6 +199,13 @@ export function VerificationDocumentsSection({
           )}
         </div>
       ) : null}
+      {previewedDocument && (
+        <VerificationDocumentPreview
+          document={previewedDocument}
+          onClose={() => setPreviewedDocument(null)}
+          translations={translations}
+        />
+      )}
     </section>
   )
 }

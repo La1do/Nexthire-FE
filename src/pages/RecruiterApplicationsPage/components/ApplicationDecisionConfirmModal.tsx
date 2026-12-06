@@ -120,7 +120,7 @@ export function ApplicationDecisionConfirmModal({
       ? translations.offerToRejectDescription
       : translations.rejectDescription
   )
-    .replace('{{candidate}}', application.candidateName)
+    .replace('{{candidate}}', () => application.candidateName || text.missingCandidate)
     .replace('{{job}}', application.jobTitle)
 
   return createPortal(

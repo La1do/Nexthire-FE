@@ -296,6 +296,14 @@ export function getRoutes({ common, pages }: Translations): AppRoute[] {
       businessGate: recruiterCanPostJobs,
     },
     {
+      path: '/recruiter/jobs/:id/preview',
+      label: pages.recruiterJobs.actions.viewPublic,
+      element: <JobDetailPage recruiterPreview />,
+      layout: RecruiterLayout,
+      access: recruiterAccess,
+      businessGate: recruiterCompanyRequired,
+    },
+    {
       path: '/recruiter/jobs/:id',
       label: pages.recruiterJobs.detailRouteLabel,
       element: <RecruiterJobDetailPage />,

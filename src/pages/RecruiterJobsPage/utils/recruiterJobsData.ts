@@ -128,13 +128,6 @@ export function formatJobCount(value: number, locale: string, suffix: string) {
   return `${formatCompactNumber(value, locale)} ${suffix}`
 }
 
-export function splitJobCount(value: number, locale: string, suffix: string) {
-  return {
-    number: formatCompactNumber(value, locale),
-    suffix,
-  }
-}
-
 export function isJobApproved(status: JobStatus): boolean {
   return status === 'PUBLISHED' || status === 'UNPUBLISHED' || status === 'CLOSED' || status === 'EXPIRED'
 }
