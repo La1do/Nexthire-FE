@@ -112,6 +112,7 @@ export type JobListQuery = {
   categoryId?: string
   salaryMin?: number
   salaryMax?: number
+  salaryCurrency?: string
   sort?: 'relevance' | 'latest' | 'deadline_asc' | 'salary_desc' | 'salary_asc'
 }
 

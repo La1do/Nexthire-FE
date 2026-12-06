@@ -33,6 +33,7 @@ export const search: SearchTranslations = {
       '1_3_YEARS': '1 - 3 năm',
       '3_5_YEARS': '3 - 5 năm',
       OVER_5_YEARS: 'Trên 5 năm',
+      SENIOR: 'Senior',
     },
     salaryTitle: 'Mức lương',
     allSalary: 'Tất cả mức lương',
@@ -43,6 +44,7 @@ export const search: SearchTranslations = {
       '30M_50M': '30 - 50 triệu',
       OVER_50M: 'Trên 50 triệu',
       NEGOTIABLE: 'Thỏa thuận',
+      FROM_25M: 'Từ 25 triệu đồng',
     },
     employmentTypeTitle: 'Loại hình công việc',
     allEmploymentType: 'Tất cả loại',
@@ -95,6 +97,7 @@ export const search: SearchTranslations = {
     errorTitle: 'Không tải được kết quả',
     errorDescription: 'Đã có lỗi khi tải danh sách việc làm. Vui lòng thử lại.',
   },
+  pagination: { previous: 'Trang trước', next: 'Trang sau', pageOf: 'Trang {{current}} / {{total}}' },
   empty: {
     title: 'Chưa có việc làm phù hợp',
     description: 'Thử rút gọn từ khóa hoặc xóa bớt bộ lọc để mở rộng kết quả.',

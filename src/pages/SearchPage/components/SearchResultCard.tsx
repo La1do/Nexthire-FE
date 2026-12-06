@@ -1,3 +1,4 @@
+import { MapPin, Wallet } from 'lucide-react'
 import type { SearchTranslations } from '../../../i18n/types'
 import { CompanyLogoMark, SaveJobBookmarkButton } from '../../_components'
 import { createCompanyDetailHrefById, createJobDetailHrefById } from '../../_utils/jobRoutes'
@@ -6,9 +7,11 @@ import type { JobCardView } from '../../HomePage/types'
 type SearchResultCardProps = {
   job: JobCardView
   labels: SearchTranslations['results']
+  locationLabel: string
+  salaryLabel: string
 }
 
-export function SearchResultCard({ job, labels }: SearchResultCardProps) {
+export function SearchResultCard({ job, labels, locationLabel, salaryLabel }: SearchResultCardProps) {
   const companyHref = createCompanyDetailHrefById(job.companyId)
 
   return (
@@ -31,10 +34,18 @@ export function SearchResultCard({ job, labels }: SearchResultCardProps) {
 
         <h3>{job.title}</h3>
 
+        <dl className="search-result-facts">
+          <div className="search-result-fact">
+            <dt><MapPin aria-hidden="true" size={15} />{locationLabel}</dt>
+            <dd>{job.location}</dd>
+          </div>
+          <div className="search-result-fact search-result-fact--salary">
+            <dt><Wallet aria-hidden="true" size={15} />{salaryLabel}</dt>
+            <dd>{job.salary}</dd>
+          </div>
+        </dl>
         <div className="search-result-meta">
-          <span>{job.location}</span>
           <span>{job.workMode}</span>
-          <span>{job.salary}</span>
           <span>{job.postedAt}</span>
         </div>
 
@@ -45,19 +56,21 @@ export function SearchResultCard({ job, labels }: SearchResultCardProps) {
         </div>
       </div>
 
-      <SaveJobBookmarkButton
-        className="search-save-button"
-        jobId={job.id}
-        labels={{
-          loginAriaLabel: labels.saveLabel,
-          saveAriaLabel: labels.saveLabel,
-          savedAriaLabel: labels.unsaveLabel,
-        }}
-      />
+      <div className="search-result-actions">
+        <SaveJobBookmarkButton
+          className="search-save-button"
+          jobId={job.id}
+          labels={{
+            loginAriaLabel: labels.saveLabel,
+            saveAriaLabel: labels.saveLabel,
+            savedAriaLabel: labels.unsaveLabel,
+          }}
+        />
 
-      <a className="search-detail-link" href={createJobDetailHrefById(job.id)}>
-        {labels.detailLabel}
-      </a>
+        <a className="search-detail-link" href={createJobDetailHrefById(job.id)}>
+          {labels.detailLabel}
+        </a>
+      </div>
     </article>
   )
 }

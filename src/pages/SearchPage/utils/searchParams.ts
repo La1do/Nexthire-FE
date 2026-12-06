@@ -42,6 +42,7 @@ function parseListParam(params: URLSearchParams, key: string): string[] {
 function mapLegacySalary(rawSalary: string): string[] {
   const num = Number(rawSalary)
   if (!Number.isFinite(num) || num <= 0) return []
+  if (num === 25 || num === 25_000_000) return ['FROM_25M']
   if (num < 10_000_000) return ['UNDER_10M']
   if (num < 20_000_000) return ['10M_20M', '20M_30M', '30M_50M', 'OVER_50M']
   if (num < 30_000_000) return ['20M_30M', '30M_50M', 'OVER_50M']
@@ -54,24 +55,25 @@ export function getSearchParams(search: string): SearchFilterValues {
 
   const experienceLevels = parseListParam(params, 'experienceLevels')
   const salaryRanges = parseListParam(params, 'salaryRanges')
+  const legacyLevel = params.get('level')?.trim().toUpperCase()
   const legacySalary = params.get('salary') ?? ''
   const employmentTypes = parseListParam(params, 'employmentTypes')
   const workingTypes = parseListParam(params, 'workingTypes')
-  const legacyWorkMode = params.get('workMode') ?? ''
+  const legacyWorkMode = params.get('workMode')?.trim().toUpperCase() ?? ''
   const category = params.get('category') ?? params.get('field') ?? ''
   const pageRaw = Number(params.get('page'))
 
   return {
     keyword: params.get('keyword') ?? '',
     location: params.get('location') ?? '',
-    experienceLevels,
+    experienceLevels: experienceLevels.length > 0 ? experienceLevels : legacyLevel === 'SENIOR' ? ['SENIOR'] : [],
     salaryRanges: salaryRanges.length > 0 ? salaryRanges : mapLegacySalary(legacySalary),
     employmentTypes,
     workingTypes: workingTypes.length > 0 ? workingTypes : legacyWorkMode ? [legacyWorkMode] : [],
     category,
     myJobs: params.get('myJobs') ?? '',
     sort: params.get('sort') ?? '',
-    page: Number.isFinite(pageRaw) && pageRaw >= 1 ? Math.floor(pageRaw) : 1,
+    page: Number.isSafeInteger(pageRaw) && pageRaw >= 1 ? pageRaw : 1,
   }
 }
 
@@ -100,17 +102,4 @@ export function countActiveAdvancedFilters(filters: SearchFilterValues): number 
   if (filters.category) count += 1
   if (filters.myJobs) count += 1
   return count
-}
-
-export function getActiveSearchValues(params: SearchFilterValues): string[] {
-  return [
-    params.keyword,
-    params.location,
-    params.category,
-    params.myJobs,
-    ...params.experienceLevels,
-    ...params.salaryRanges,
-    ...params.employmentTypes,
-    ...params.workingTypes,
-  ].filter(Boolean)
 }

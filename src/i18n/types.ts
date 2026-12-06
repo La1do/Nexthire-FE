@@ -296,7 +296,7 @@ export type HomeTranslations = {
     locationOptions: ReadonlyArray<string>
     filterLabel: string
     submit: string
-    quickFilters: ReadonlyArray<string>
+    quickFilters: Record<'remote' | 'hybrid' | 'senior' | 'salary25', string>
     stats: {
       openRoles: string
       companies: string
@@ -543,6 +543,7 @@ export type SearchTranslations = {
       '1_3_YEARS': string
       '3_5_YEARS': string
       OVER_5_YEARS: string
+      SENIOR: string
     }
     salaryTitle: string
     allSalary: string
@@ -553,6 +554,7 @@ export type SearchTranslations = {
       '30M_50M': string
       OVER_50M: string
       NEGOTIABLE: string
+      FROM_25M: string
     }
     employmentTypeTitle: string
     allEmploymentType: string
@@ -601,6 +603,7 @@ export type SearchTranslations = {
     errorTitle: string
     errorDescription: string
   }
+  pagination: { previous: string; next: string; pageOf: string }
   empty: {
     title: string
     description: string

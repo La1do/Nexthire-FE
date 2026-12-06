@@ -33,6 +33,7 @@ export const search: SearchTranslations = {
       '1_3_YEARS': '1〜3年',
       '3_5_YEARS': '3〜5年',
       OVER_5_YEARS: '5年以上',
+      SENIOR: 'シニア',
     },
     salaryTitle: '給与',
     allSalary: 'すべての給与',
@@ -43,6 +44,7 @@ export const search: SearchTranslations = {
       '30M_50M': '30M〜50M',
       OVER_50M: '50M以上',
       NEGOTIABLE: '応相談',
+      FROM_25M: '2500万VND以上',
     },
     employmentTypeTitle: '雇用形態',
     allEmploymentType: 'すべての形態',
@@ -95,6 +97,7 @@ export const search: SearchTranslations = {
     errorTitle: '結果を読み込めませんでした',
     errorDescription: '求人の読み込み中にエラーが発生しました。もう一度お試しください。',
   },
+  pagination: { previous: '前へ', next: '次へ', pageOf: '{{total}}ページ中{{current}}ページ' },
   empty: {
     title: '一致する求人がありません',
     description: 'キーワードを短くするか、フィルターを減らして結果を広げてください。',
