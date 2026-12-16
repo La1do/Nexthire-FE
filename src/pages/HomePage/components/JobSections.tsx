@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react'
 import { MapPin } from 'lucide-react'
 import type { HomeTranslations } from '../../../i18n/types'
+import { DEFAULT_JOB_LOCATION } from '../../../services/job.service'
 import type { JobCardView } from '../types'
 import { HomeSectionState } from './HomeSectionState'
 import { JobCard } from './JobCard'
@@ -28,8 +29,8 @@ function extractLocationOptions(jobs: ReadonlyArray<JobCardView>): LocationOptio
   const seen = new Map<string, LocationOption>()
 
   for (const job of jobs) {
-    const raw = job.location.trim()
-    if (!raw) continue
+    const raw = job.location
+    if (!raw || raw === DEFAULT_JOB_LOCATION) continue
 
     const label = normalizeCityLabel(raw)
     const key = label.toLowerCase()

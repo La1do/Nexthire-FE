@@ -10,7 +10,7 @@ import {
 import { useAsync } from '../../hooks/useAsync'
 import { useLocale, useTranslations } from '../../i18n'
 import type { CompaniesSort } from '../../i18n/types'
-import { jobService } from '../../services/job.service'
+import { DEFAULT_JOB_LOCATION, jobService } from '../../services/job.service'
 import type {
   JobWorkingType,
   PublicFeaturedCompany,
@@ -116,8 +116,8 @@ function buildCompanyDirectory(
     entry.latestPublishedAt = latestDate(entry.latestPublishedAt, job.publishedAt)
     entry.workModes.add(job.workingType)
 
-    if (job.location.trim()) {
-      entry.locations.add(job.location.trim())
+    if (job.location && job.location !== DEFAULT_JOB_LOCATION) {
+      entry.locations.add(job.location)
     }
 
     for (const skill of job.skills) {

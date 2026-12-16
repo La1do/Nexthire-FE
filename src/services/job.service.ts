@@ -16,21 +16,29 @@ import type {
   UpdateRecruiterJobPayload,
 } from '../types/job.types'
 
+type PublicJobPayload<T> = Omit<T, 'location'> & { location?: string | null }
+
+export const DEFAULT_JOB_LOCATION = 'Chưa cập nhật'
+
+function normalizeJobLocation<T extends { location?: string | null }>(job: T) {
+  return { ...job, location: job.location?.trim() || DEFAULT_JOB_LOCATION }
+}
+
 export const jobService = {
-  async getJobs(params?: JobListQuery) {
-    const response = await apiClient.get<ListEnvelope<PublicJobListItem>>('/jobs', { params })
-    return response.data
+  async getJobs(params?: JobListQuery): Promise<ListEnvelope<PublicJobListItem>> {
+    const response = await apiClient.get<ListEnvelope<PublicJobPayload<PublicJobListItem>>>('/jobs', { params })
+    return { ...response.data, data: response.data.data.map(normalizeJobLocation) }
   },
-  async getJobById(id: string) {
-    const response = await apiClient.get<Envelope<PublicJobDetail>>(`/jobs/${id}`)
-    return response.data.data
+  async getJobById(id: string): Promise<PublicJobDetail> {
+    const response = await apiClient.get<Envelope<PublicJobPayload<PublicJobDetail>>>(`/jobs/${id}`)
+    return normalizeJobLocation(response.data.data)
   },
-  async getJobsByCompany(companyId: string, params?: JobListQuery) {
-    const response = await apiClient.get<ListEnvelope<PublicJobListItem>>(
+  async getJobsByCompany(companyId: string, params?: JobListQuery): Promise<ListEnvelope<PublicJobListItem>> {
+    const response = await apiClient.get<ListEnvelope<PublicJobPayload<PublicJobListItem>>>(
       `/jobs/companies/${companyId}`,
       { params },
     )
-    return response.data
+    return { ...response.data, data: response.data.data.map(normalizeJobLocation) }
   },
   async getFeaturedCompanies(limit = 6) {
     const response = await apiClient.get<Envelope<PublicFeaturedCompany[]>>('/jobs/featured-companies', {
