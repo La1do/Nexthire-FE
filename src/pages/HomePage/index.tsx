@@ -11,6 +11,7 @@ import { JobSections } from './components/JobSections'
 import { PlatformFeaturesSection } from './components/PlatformFeaturesSection'
 import { PromoBanner } from './components/PromoBanner'
 import { TopCompaniesSection } from './components/TopCompaniesSection'
+import vietnamProvinces from '../../data/vietnam-provinces.json'
 import { useHomeData } from './hooks/useHomeData'
 import { useHomeReveal } from './hooks/useHomeReveal'
 import './home.css'
@@ -32,22 +33,11 @@ export function HomePage() {
     [home.promoBanners],
   )
 
-  const liveLocationOptions = useMemo(() => {
-    const seen = new Set<string>()
-    for (const job of data.jobs.data) {
-      const value = job.location.trim()
-      if (value) {
-        seen.add(value)
-      }
-    }
-    return Array.from(seen)
-  }, [data.jobs.data])
-
   useSavedJobsHydrate(homeJobIds)
 
   return (
     <div className="home-page" ref={homeRef}>
-      <HeroPanel content={home.hero} locationOptions={liveLocationOptions} stats={data.stats.data} />
+      <HeroPanel content={home.hero} locationOptions={vietnamProvinces} stats={data.stats.data} />
       <PromoBanner content={heroBanner} />
       <JobSections
         content={home.jobs}

@@ -10,11 +10,11 @@ import { SearchResultsHeader } from './components/SearchResultsHeader'
 import { SearchToolbar } from './components/SearchToolbar'
 import { useSearchJobs } from './hooks/useSearchJobs'
 import { getSearchParams, serializeSearchParams, type SearchFilterValues } from './utils/searchParams'
+import vietnamProvinces from '../../data/vietnam-provinces.json'
 import './search-page.css'
 
 export function SearchPage() {
   const { pages } = useTranslations()
-  const home = pages.home
   const search = pages.search
   const location = useLocation()
   const navigate = useNavigate()
@@ -23,7 +23,6 @@ export function SearchPage() {
   const params = useMemo(() => getSearchParams(location.search), [location.search])
 
   const { jobs, total, totalPages, loading, error, fieldOptions, isCandidateAuthenticated } = useSearchJobs(params)
-  const locationOptions = home.hero.locationOptions
 
   const savedJobIds = useMemo(() => jobs.map((job) => job.id), [jobs])
   useSavedJobsHydrate(savedJobIds)
@@ -67,7 +66,7 @@ export function SearchPage() {
         content={search.toolbar}
         filterContent={search.filters}
         isAuthenticated={isCandidateAuthenticated}
-        locationOptions={locationOptions}
+        locationOptions={vietnamProvinces}
         onSubmit={navigateWithParams}
         params={params}
       />
