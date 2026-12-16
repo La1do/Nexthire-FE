@@ -1,5 +1,8 @@
 import type { HrEvidence } from '../../../../types/hr-review.types'
 
+const restLabel = /^rest(?:ful)?[\s-]+(?:apis?|endpoints?)$/i
+const restMention = /\brest(?:ful)?[\s-]+(?:apis?|endpoints?)\b/g
+
 const ignoredWords = new Set((
   'the a an and or in on at to for of with from by as is are be not ' +
   'experience knowledge skills years year at least must mandatory preferred required have timely ' +
@@ -20,8 +23,15 @@ function stem(word: string): string {
   return word.replace(/(?:ing|ed|s)$/, '').replace(/e$/, '')
 }
 
+export function isListedSkillMatch(hit: HrEvidence, requirement: string): boolean {
+  if (!/^skills?$/i.test(hit.source)) return false
+  const listed = hit.text.normalize('NFKC').trim().toLowerCase()
+  const requested = requirement.normalize('NFKC').trim().toLowerCase()
+  return Boolean(requested) && (listed === requested || (restLabel.test(listed) && restLabel.test(requested)))
+}
+
 function terms(value: string): Set<string> {
-  return new Set((normalized(value).match(/[\p{L}\p{N}]+(?:[+#]+|[./-][\p{L}\p{N}]+)*/gu) ?? [])
+  return new Set((normalized(value).replace(restMention, 'rest-api').match(/[\p{L}\p{N}]+(?:[+#]+|[./-][\p{L}\p{N}]+)*/gu) ?? [])
     .filter(term => !ignoredWords.has(term) && /\p{L}/u.test(term))
     .map(stem))
 }
@@ -39,7 +49,7 @@ function hasWorkContext(hit: HrEvidence): boolean {
  * Pick a passage to open first. This affects presentation only. The retrieved
  * passages, model ranks and scores remain available for HR to inspect.
  */
-export function selectEvidencePreview(items: readonly HrEvidence[], requirement: string) {
+export function selectEvidencePreview(items: readonly HrEvidence[], requirement: string, listedSkill = false) {
   if (/[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}]/u.test(requirement)) {
     return { index: items.length ? 0 : null, needsContext: false }
   }
@@ -51,6 +61,10 @@ export function selectEvidencePreview(items: readonly HrEvidence[], requirement:
   if ((items[0].reasonCodes ?? []).some(code =>
     code === 'EXPLICIT_NEGATION_CUE' || code === 'TOOL_MENTION_WITH_NEGATION_REQUIRES_REVIEW')) {
     return { index: 0, needsContext: true }
+  }
+  if (listedSkill) {
+    const index = items.findIndex(hit => isListedSkillMatch(hit, requirement))
+    if (index >= 0) return { index, needsContext: false }
   }
   const needsProduction = production.test(normalized(requirement))
   const minAnchors = Math.max(1, Math.ceil(anchors.length / 2))

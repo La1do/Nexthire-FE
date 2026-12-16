@@ -156,14 +156,45 @@ export function scopePdfSections(layers: HTMLElement[], source?: string): boolea
   let current: string | null = null
   let found = false
   for (const layer of layers) {
-    const spans = [...layer.querySelectorAll<HTMLSpanElement>('span')].filter(span => !span.querySelector('span'))
-    for (const span of spans) {
-      const text = (span.getAttribute('data-raw-text') ?? span.textContent ?? '').trim().replace(/[:：]$/, '')
+    const line: HTMLElement[] = []
+    let previousRect: DOMRect | undefined
+    const markLine = () => {
+      if (!line.length) return
+      // PDF.js can emit a row label and its value as separate spans.
+      const text = line.map(span => span.getAttribute('data-raw-text') ?? span.textContent ?? '')
+        .join(' ').replace(/\s+/gu, ' ').trim().replace(/[:：]$/, '').trimEnd()
       const heading = Object.entries(sectionHeadings).find(([, pattern]) => pattern.test(text))?.[0]
       if (heading) current = heading
-      span.dataset.pdfSourceAllowed = !requested || (!heading && current === requested) ? 'true' : 'false'
-      if (requested && current === requested) found = true
+      if (current === requested) found = true
+      for (const span of line) {
+        span.dataset.pdfSourceAllowed = !heading && current === requested ? 'true' : 'false'
+      }
+      line.length = 0
+      previousRect = undefined
     }
+
+    for (const item of layer.querySelectorAll<HTMLElement>('span, br')) {
+      if (item.tagName === 'BR') {
+        markLine()
+        continue
+      }
+      if (item.querySelector('span')) continue
+      if (!requested) {
+        item.dataset.pdfSourceAllowed = 'true'
+        continue
+      }
+      const text = item.getAttribute('data-raw-text') ?? item.textContent ?? ''
+      if (text.trim()) {
+        const rect = item.getBoundingClientRect()
+        if (previousRect && previousRect.height && rect.height &&
+            Math.abs(rect.top - previousRect.top) > Math.max(rect.height, previousRect.height) / 2) {
+          markLine()
+        }
+        previousRect = rect
+      }
+      line.push(item)
+    }
+    markLine()
   }
   return !source || Boolean(requested && found)
 }

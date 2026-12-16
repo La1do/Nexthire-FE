@@ -231,11 +231,11 @@ test('same passages are referenced without repeating quotes; distinct evidence a
 test('skill requirement filters out irrelevant passages and highlights exact skill match in skills section', () => {
   const review = ready()
   const q = review.requirements[0]
+  q.requirementId = 'skills/0'
   q.text = 'FastAPI'
   q.evidence = [
-    // BE sets EXACT_KEYWORD_MATCH when skill keyword is found in the passage
     { evidenceId: 'skills/fastapi', source: 'skill', text: 'FastAPI', similarityScore: 98.2,
-      scoreMeaning: 'COSINE_RETRIEVAL_SIMILARITY_NOT_SUPPORT_PROBABILITY', reasonCodes: ['EXACT_KEYWORD_MATCH'] },
+      scoreMeaning: 'COSINE_RETRIEVAL_SIMILARITY_NOT_SUPPORT_PROBABILITY' },
     // BE sets LEXICAL_ABSENT_PENALTY when keyword is absent → FE filters it out
     { evidenceId: 'projects/0/technologies/1', source: 'project', text: 'GitLab CI', similarityScore: 43.3,
       scoreMeaning: 'COSINE_RETRIEVAL_SIMILARITY_NOT_SUPPORT_PROBABILITY', reasonCodes: ['LEXICAL_ABSENT_PENALTY'] },
@@ -270,7 +270,7 @@ test('grouped requirement list separates matched and need-review items without t
   q1.requirementId = 'req-1'
   q1.text = 'PostgreSQL'
   q1.retrievalStatus = 'CANDIDATE_EVIDENCE'
-  q1.reasonCodes = []
+  q1.reasonCodes = ['RETRIEVAL_IS_NOT_ENTAILMENT', 'PAIR_THRESHOLD_NOT_RETRIEVAL_CALIBRATED']
   q1.components = null
   q1.allOf = null
   q1.jointContextRequired = false
@@ -284,11 +284,23 @@ test('grouped requirement list separates matched and need-review items without t
   q2.components = null
   q2.allOf = null
 
-  review.requirements = [q1, q2]
+  const q3 = structuredClone(q1)
+  q3.requirementId = 'req-3'
+  q3.evidence[0].reasonCodes = ['EXPLICIT_NEGATION_CUE']
+  q3.evidence[0].text = 'Never managed PostgreSQL databases in production.'
+  review.requirements = [q1, q2, q3]
   const html = render({ status: 'loaded', review: parse(review) })
 
+  assert.match(html, /Đáp ứng<\/span><span class="ai1-evidence__filter-count">1<\/span>/)
+  assert.match(html, /Cần lưu ý<\/span><span class="ai1-evidence__filter-count">1<\/span>/)
+  assert.match(html, /Chưa đạt<\/span><span class="ai1-evidence__filter-count">1<\/span>/)
   assert.ok(html.includes(ai1Copy.vi.hasEvidenceGroup))
   assert.ok(html.includes(ai1Copy.vi.needReviewGroup))
+  const matchedDetail = render({ status: 'loaded', review: parse({ ...review, requirements: [q1] }) })
+  const warningDetail = render({ status: 'loaded', review: parse({ ...review, requirements: [q3] }) })
+  assert.ok(warningDetail.includes(ai1Copy.vi.warningText.EXPLICIT_NEGATION_CUE))
+  assert.ok(matchedDetail.includes(ai1Copy.vi.warningText.RETRIEVAL_IS_NOT_ENTAILMENT))
+  assert.ok(matchedDetail.includes(ai1Copy.vi.warningText.PAIR_THRESHOLD_NOT_RETRIEVAL_CALIBRATED))
   assert.ok(!html.includes('88.0 / 100'))
   assert.ok(!html.includes(ai1Copy.vi.technical))
 })
@@ -607,6 +619,32 @@ test('prompts for context without automatically opening an unrelated quote', () 
   assert.match(html, /class="ai1-evidence__quote" hidden=""/)
   assert.match(html, /aria-pressed="false">Passage 1</)
   assert.ok(html.includes('Dental Assisting Diploma'))
+})
+
+test('only a skill requirement accepts a listed skill as sufficient context', () => {
+  const q = ready().requirements[0]
+  Object.assign(q, { requirementId: 'skills/0', text: 'TypeScript', retrievalStatus: 'CANDIDATE_EVIDENCE',
+    reasonCodes: [], components: null, allOf: null, jointContextRequired: false, evidence: [
+      { evidenceId: 'skills/typescript', source: 'skill', text: 'TypeScript', similarityScore: 100,
+        scoreMeaning: 'COSINE_RETRIEVAL_SIMILARITY_NOT_SUPPORT_PROBABILITY' },
+    ] })
+  for (const requirementId of ['skills/0', 'v2/skills/0/whole', 'requirements/0']) {
+    const review = ready()
+    review.requirements = [{ ...q, requirementId }]
+    const html = render({ status: 'loaded', review: parse(review) })
+    assert.ok(html.includes(requirementId === 'requirements/0' ? 'ai1-evidence__card--warning' : 'ai1-evidence__card--matched'))
+  }
+  const review = ready()
+  review.requirements = [{ ...q, reasonCodes: ['TOOL_MENTION_WITH_NEGATION_REQUIRES_REVIEW'] }]
+  assert.ok(render({ status: 'loaded', review: parse(review) }).includes('ai1-evidence__card--warning'))
+})
+
+test('REST endpoints can provide context for REST API without skipping work constraints', () => {
+  const hit = { evidenceId: 'experiences/0', source: 'experience',
+    text: 'Developed NestJS REST endpoints for order creation.', similarityScore: 72 }
+  assert.equal(evidenceDisplay.selectEvidencePreview([hit], 'REST API', true).needsContext, false)
+  assert.equal(evidenceDisplay.selectEvidencePreview([hit], 'Deploy REST APIs in production.').needsContext, true)
+  assert.equal(evidenceDisplay.selectEvidencePreview([{ ...hit, text: 'Never developed REST endpoints.' }], 'REST API', true).needsContext, true)
 })
 
 test('a sandbox fragment is not prioritized and a leading limitation remains visible', () => {

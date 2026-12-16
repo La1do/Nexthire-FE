@@ -18,7 +18,7 @@ type HrRequirement = HrReview['requirements'][number]
 type HrRequirementComponent = NonNullable<HrRequirement['components']>[number]
 type HrReviewStatus = HrReview['assessmentStatus']
 import type { Ai1Copy } from './ai1Copy'
-import { selectEvidencePreview } from './evidenceDisplay'
+import { isListedSkillMatch, selectEvidencePreview } from './evidenceDisplay'
 import './ai1-evidence-panel.css'
 
 export type Ai1ViewState =
@@ -51,6 +51,16 @@ type Props = {
 
 const BENIGN_REASON_CODES = new Set(['EXACT_KEYWORD_MATCH', 'EXACT_TERM_MATCH', 'LEXICAL_ABSENT_PENALTY'])
 
+// Model-wide retrieval notices stay visible in the detail, but do not block a requirement.
+const INFORMATIONAL_REASON_CODES = new Set([
+  'RETRIEVAL_IS_NOT_ENTAILMENT',
+  'PAIR_THRESHOLD_NOT_RETRIEVAL_CALIBRATED',
+])
+
+function isBlockingReasonCode(code: string): boolean {
+  return !BENIGN_REASON_CODES.has(code) && !INFORMATIONAL_REASON_CODES.has(code)
+}
+
 function sourceLabel(evidenceId: string, source: string, copy: Ai1Copy): string {
   const path = evidenceId.toLowerCase()
   const section = source.toLowerCase()
@@ -66,9 +76,8 @@ function sourceLabel(evidenceId: string, source: string, copy: Ai1Copy): string 
   return copy.sources.unknown
 }
 
-function isExactSkillMatch(hit: HrEvidence, copy: Ai1Copy): boolean {
-  const hasExact = hit.reasonCodes?.includes('EXACT_KEYWORD_MATCH') ?? false
-  return hasExact && sourceLabel(hit.evidenceId, hit.source, copy) === copy.sources.skill
+function isSkillRequirement(q: HrRequirement): boolean {
+  return /^(?:v2\/)?skills\//.test(q.requirementId)
 }
 
 function hasLexicalPenalty(hit: HrEvidence): boolean {
@@ -123,15 +132,16 @@ function getAllUsableEvidence(q: HrRequirement): HrEvidence[] {
 
 function classifyRequirement(q: HrRequirement): {
   status: RequirementStatus
-  usableEvidence: HrEvidence[]
+  selectedEvidence?: HrEvidence
   needsContext: boolean
   hasNegation: boolean
 } {
   const usableEvidence = getAllUsableEvidence(q)
-  const preview = selectEvidencePreview(filterUsableEvidence(q.evidence), q.text)
-  const activeHit = preview.index !== null ? filterUsableEvidence(q.evidence)[preview.index] : usableEvidence[0]
-  const reqWarnings = (q.reasonCodes ?? []).filter((code) => !BENIGN_REASON_CODES.has(code))
-  const hitWarnings = (activeHit?.reasonCodes ?? []).filter((code) => !BENIGN_REASON_CODES.has(code))
+  const directEvidence = filterUsableEvidence(q.evidence)
+  const preview = selectEvidencePreview(directEvidence, q.text, isSkillRequirement(q))
+  const activeHit = preview.index !== null ? directEvidence[preview.index] : usableEvidence[0]
+  const reqWarnings = (q.reasonCodes ?? []).filter(isBlockingReasonCode)
+  const hitWarnings = (activeHit?.reasonCodes ?? []).filter(isBlockingReasonCode)
   const hasNegation =
     reqWarnings.includes('EXPLICIT_NEGATION_CUE') ||
     reqWarnings.includes('TOOL_MENTION_WITH_NEGATION_REQUIRES_REVIEW') ||
@@ -142,29 +152,27 @@ function classifyRequirement(q: HrRequirement): {
     usableEvidence.length === 0 ||
     q.retrievalStatus === 'NO_EVIDENCE'
   ) {
-    return { status: 'missing', usableEvidence: [], needsContext: false, hasNegation: false }
+    return { status: 'missing', needsContext: false, hasNegation: false }
   }
-
-  const isExactKeyword = activeHit?.reasonCodes?.includes('EXACT_KEYWORD_MATCH') ?? false
-  const effectiveNeedsContext = preview.needsContext && !isExactKeyword
 
   if (
     q.retrievalStatus === 'INSUFFICIENT_SIGNAL' ||
     q.retrievalStatus === 'REVIEW_REQUIRED' ||
     q.retrievalStatus === 'SCORER_UNAVAILABLE' ||
-    effectiveNeedsContext ||
+    preview.needsContext ||
     q.jointContextRequired ||
     reqWarnings.length > 0 ||
     hitWarnings.length > 0
   ) {
-    return { status: 'warning', usableEvidence, needsContext: effectiveNeedsContext, hasNegation }
+    return { status: 'warning', selectedEvidence: activeHit, needsContext: preview.needsContext, hasNegation }
   }
 
-  return { status: 'matched', usableEvidence, needsContext: false, hasNegation: false }
+  return { status: 'matched', selectedEvidence: activeHit, needsContext: false, hasNegation: false }
 }
 
 function buildOneLineSummary(
   classification: ReturnType<typeof classifyRequirement>,
+  q: HrRequirement,
   copy: Ai1Copy,
 ): string {
   if (classification.status === 'missing') {
@@ -176,9 +184,9 @@ function buildOneLineSummary(
   if (classification.needsContext) {
     return copy.summaryContextNeeded
   }
-  const best = classification.usableEvidence[0]
+  const best = classification.selectedEvidence
   if (!best) return copy.summaryMissing
-  if (isExactSkillMatch(best, copy)) {
+  if (isSkillRequirement(q) && isListedSkillMatch(best, q.text)) {
     return copy.summaryFoundInSkills
   }
   const compact = best.text.replace(/\s+/g, ' ').trim()
@@ -216,18 +224,20 @@ function Warnings({ codes, copy }: { codes?: string[]; copy: Ai1Copy }) {
 function Evidence({
   items,
   requirementText,
+  listedSkill = false,
   emptyText,
   copy,
   onJumpToPdf,
 }: {
   items: HrEvidence[]
   requirementText: string
+  listedSkill?: boolean
   emptyText: string
   copy: Ai1Copy
   onJumpToPdf?: (payload: JumpToPdfPayload) => void
 }) {
   const validItems = filterUsableEvidence(items)
-  const preview = selectEvidencePreview(validItems, requirementText)
+  const preview = selectEvidencePreview(validItems, requirementText, listedSkill)
   const [manualIndex, setManualIndex] = useState<number | null>(null)
   useEffect(() => {
     setManualIndex(null)
@@ -251,7 +261,7 @@ function Evidence({
   const selected = validItems[activeIndex] ?? validItems[0]
   const sameText = groups.get(selected.text) ?? [{ item: selected, rank: activeIndex + 1 }]
   const sources = [...new Set(sameText.map((entry) => sourceLabel(entry.item.evidenceId, entry.item.source, copy)))]
-  const exactSkill = isExactSkillMatch(selected, copy)
+  const exactSkill = listedSkill && isListedSkillMatch(selected, requirementText)
   const matchedKeywords = extractMatchingKeywords(requirementText, validItems)
   const truncated = selected.text.length > 480
 
@@ -401,6 +411,7 @@ function RequirementDetail({
       <Evidence
         items={q.evidence}
         requirementText={q.text}
+        listedSkill={isSkillRequirement(q)}
         emptyText={copy.noEvidence}
         copy={copy}
         onJumpToPdf={onJumpToPdf}
@@ -466,10 +477,10 @@ function RequirementCard({
   onJumpToPdf?: (payload: JumpToPdfPayload) => void
 }) {
   const importance = getLeadingImportance(q, copy)
-  const leadHit = classification.usableEvidence[0]
+  const leadHit = classification.selectedEvidence
   const leadSource = leadHit ? sourceLabel(leadHit.evidenceId, leadHit.source, copy) : null
-  const isSkillHit = leadHit ? isExactSkillMatch(leadHit, copy) : false
-  const summaryText = buildOneLineSummary(classification, copy)
+  const isSkillHit = Boolean(leadHit && isSkillRequirement(q) && isListedSkillMatch(leadHit, q.text))
+  const summaryText = buildOneLineSummary(classification, q, copy)
 
   const StatusIcon =
     classification.status === 'matched'

@@ -10,8 +10,12 @@ const pdf = new jsPDF({ unit: 'pt', format: 'a4' })
 pdf.text('OBJECTIVE', 40, 35)
 pdf.text('Objective: design useful software', 40, 60)
 pdf.text('MSSQL (SQL Server)', 40, 650)
+pdf.text('SKILLS', 40, 690)
+pdf.text('Languages', 40, 720)
+pdf.text('JavaScript, TypeScript, Python', 140, 720)
 pdf.addPage()
 pdf.text('PERSONAL PROJECTS', 40, 100)
+pdf.text('Tech Stack: Node.js, TypeScript', 40, 160)
 pdf.text('MSSQL (SQL Server)', 40, 200)
 pdf.text('Distributed data-', 40, 400)
 pdf.text('base systems', 40, 418)
@@ -106,6 +110,14 @@ try {
   assert.ok(await viewport.evaluate((el, first) => el.scrollTop > first, first))
   await page.evaluate(() => window.pdfHarness.search('MSSQL (SQL Server)', null, 'project'))
   await page.waitForFunction(() => document.querySelectorAll('.pdf-cv-highlight').length > 0 && [...document.querySelectorAll('.pdf-cv-highlight')].every(mark => mark.closest('[data-page-number]').dataset.pageNumber === '2'))
+  for (const [section, expectedPage] of [['skill', '1'], ['project', '2']]) {
+    await page.evaluate(section => window.pdfHarness.search('TypeScript', null, section), section)
+    await page.waitForFunction(expectedPage => {
+      const matches = [...document.querySelectorAll('mark.pdf-cv-highlight')]
+      return matches.length === 1 && matches[0].textContent === 'TypeScript' &&
+        matches[0].closest('[data-page-number]').dataset.pageNumber === expectedPage
+    }, expectedPage)
+  }
   await page.evaluate(() => window.pdfHarness.search('MSSQL (SQL Server)', null, 'certification'))
   await page.getByText('Chưa nhận diện được mục nguồn', { exact: false }).waitFor()
   assert.equal(await marks.count(), 0)
