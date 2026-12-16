@@ -1,5 +1,6 @@
 export type SearchFilterValues = {
   keyword: string
+  keywordMatch?: 'any'
   location: string
   experienceLevels: string[]
   salaryRanges: string[]
@@ -65,6 +66,7 @@ export function getSearchParams(search: string): SearchFilterValues {
 
   return {
     keyword: params.get('keyword') ?? '',
+    keywordMatch: params.get('keywordMatch') === 'any' ? 'any' : undefined,
     location: params.get('location') ?? '',
     experienceLevels: experienceLevels.length > 0 ? experienceLevels : legacyLevel === 'SENIOR' ? ['SENIOR'] : [],
     salaryRanges: salaryRanges.length > 0 ? salaryRanges : mapLegacySalary(legacySalary),
@@ -80,7 +82,10 @@ export function getSearchParams(search: string): SearchFilterValues {
 export function serializeSearchParams(values: SearchFilterValues): string {
   const params = new URLSearchParams()
   const keyword = values.keyword.trim()
-  if (keyword) params.set('keyword', keyword)
+  if (keyword) {
+    params.set('keyword', keyword)
+    if (values.keywordMatch === 'any') params.set('keywordMatch', 'any')
+  }
   if (values.location) params.set('location', values.location)
   if (values.experienceLevels.length > 0) params.set('experienceLevels', values.experienceLevels.join(','))
   if (values.salaryRanges.length > 0) params.set('salaryRanges', values.salaryRanges.join(','))

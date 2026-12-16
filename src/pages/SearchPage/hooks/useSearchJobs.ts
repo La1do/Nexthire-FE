@@ -11,6 +11,7 @@ import type { JobCardView } from '../../HomePage/types'
 import { mapJobToCard, type JobLabels } from '../../HomePage/utils/homeMappers'
 import type { SearchFilterValues } from '../utils/searchParams'
 import { matchesClientFilters, SEARCH_PAGE_SIZE, toJobListQuery } from '../utils/searchQuery'
+import { getAlternativeKeywords, mergeKeywordResults } from '../utils/alternativeKeywords'
 
 export type SearchFieldOption = {
   label: string
@@ -58,7 +59,9 @@ export function useSearchJobs(params: SearchFilterValues): SearchJobsData {
 
   const needSaved = isCandidateAuthenticated && params.myJobs === 'SAVED'
   const needApplied = isCandidateAuthenticated && params.myJobs === 'APPLIED'
+  const keywords = getAlternativeKeywords(params)
   const hasClientFilter =
+    keywords.length > 0 ||
     params.experienceLevels.length > 1 ||
     params.experienceLevels.includes('OVER_5_YEARS') ||
     params.employmentTypes.length > 1 ||
@@ -69,9 +72,16 @@ export function useSearchJobs(params: SearchFilterValues): SearchJobsData {
     needApplied
 
   const query = toJobListQuery(params)
-  const queryKey = JSON.stringify({ ...query, page: hasClientFilter ? 1 : query.page, hasClientFilter })
+  const queryKey = JSON.stringify({ ...query, page: hasClientFilter ? 1 : query.page, hasClientFilter, keywords })
   // oxlint-disable-next-line react/react-hooks/exhaustive-deps
   const jobsState = useAsync(async () => {
+    if (keywords.length > 0) {
+      const groups = await Promise.all(keywords.map((q) =>
+        fetchAllPages((page, limit) => jobService.getJobs({ ...query, q, page, limit })),
+      ))
+      const items = mergeKeywordResults(groups, query.sort)
+      return { queryKey, items, total: items.length, totalPages: 0 }
+    }
     if (hasClientFilter) {
       const items = await fetchAllPages((page, limit) => jobService.getJobs({ ...query, page, limit }))
       return { queryKey, items, total: items.length, totalPages: 0 }

@@ -1,5 +1,7 @@
-import { Bell } from 'lucide-react'
-import { useNavigate } from 'react-router-dom'
+import { ArrowRight, Search } from 'lucide-react'
+import { Link } from 'react-router-dom'
+import { useTranslations } from '../../../i18n'
+import { splitAlternativeKeywords } from '../../SearchPage/utils/alternativeKeywords'
 import { emptySearchParams, serializeSearchParams } from '../../SearchPage/utils/searchParams'
 import type { JobDetailOverviewData } from '../types'
 
@@ -16,35 +18,29 @@ export function JobDetailOverview({
   categoryId,
   readOnly = false,
 }: JobDetailOverviewProps) {
-  const navigate = useNavigate()
+  const { pages } = useTranslations()
 
   if (!data) return null
 
-  function handleFindSimilarJobs() {
-    const specialties = data?.specialties?.map((item) => item.trim()).filter(Boolean) ?? []
-    const keyword = specialties.length > 0 ? specialties.join(' ') : jobTitle?.trim() || ''
-
-    const qs = serializeSearchParams({
-      ...emptySearchParams,
-      keyword,
-      category: categoryId || '',
-    })
-    navigate(qs ? `/search?${qs}` : '/search')
-  }
+  const specialties = splitAlternativeKeywords(data.specialties?.join('|') ?? '')
+  const keyword = specialties.length ? specialties.join(' | ') : (jobTitle ?? '').trim().slice(0, 200)
+  const qs = serializeSearchParams({
+    ...emptySearchParams,
+    keyword,
+    keywordMatch: specialties.length ? 'any' : undefined,
+    category: keyword ? '' : categoryId || '',
+  })
 
   return (
     <section className="job-detail-card job-detail-overview">
-      <header className="job-detail-card__header">
-        <h2 className="job-detail-card__title">Tổng quan</h2>
+      <header className="job-detail-card__header job-detail-overview__header">
+        <h2 className="job-detail-card__title">{pages.jobDetail.overviewTitle}</h2>
         {!readOnly && (
-          <button
-            className="job-detail-overview__alert-btn"
-            onClick={handleFindSimilarJobs}
-            type="button"
-          >
-            <Bell size={15} />
-            <span>Gửi tôi việc làm tương tự</span>
-          </button>
+          <Link className="job-detail-overview__similar-link" to={qs ? `/search?${qs}` : '/search'}>
+            <Search aria-hidden="true" size={16} />
+            <span>{pages.jobDetail.findSimilarJobs}</span>
+            <ArrowRight aria-hidden="true" size={16} />
+          </Link>
         )}
       </header>
 

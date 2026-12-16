@@ -86,6 +86,7 @@ export function SearchToolbar({
     const cleared: SearchFilterValues = {
       ...emptySearchParams,
       keyword: draft.keyword,
+      keywordMatch: draft.keywordMatch,
       location: draft.location,
       sort: draft.sort,
       page: 1,
@@ -109,7 +110,7 @@ export function SearchToolbar({
             <span className="search-sr-only">{content.keywordLabel}</span>
             <input
               autoComplete="off"
-              onChange={(e) => handlePatch({ keyword: e.target.value })}
+              onChange={(e) => handlePatch({ keyword: e.target.value, keywordMatch: e.target.value.includes('|') ? draft.keywordMatch : undefined })}
               placeholder={content.keywordPlaceholder}
               type="text"
               value={draft.keyword}
@@ -118,7 +119,7 @@ export function SearchToolbar({
               <button
                 aria-label={content.clearKeyword}
                 className="search-unified-bar__clear"
-                onClick={() => handlePatch({ keyword: '' })}
+                onClick={() => handlePatch({ keyword: '', keywordMatch: undefined })}
                 type="button"
               >
                 <X size={15} />

@@ -358,23 +358,41 @@
 }
 
 /* 6. Overview Card */
-.job-detail-overview__alert-btn {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  font-size: 13px;
-  font-weight: 600;
-  color: var(--color-brand-solid, #f25555);
-  background: transparent;
-  border: none;
-  cursor: pointer;
-  padding: 0;
-  transition: opacity 150ms ease;
+.job-detail-overview__header {
+  flex-wrap: wrap;
+  gap: 12px 16px;
 }
 
-.job-detail-overview__alert-btn:hover {
-  text-decoration: underline;
-  opacity: 0.85;
+.job-detail-overview__similar-link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
+  max-width: 100%;
+  padding: 8px 12px;
+  border: 1px solid #ecbdc1;
+  border-radius: 8px;
+  background: #fff3f3;
+  color: #9d2437;
+  font-size: 14px;
+  font-weight: 650;
+  line-height: 1.35;
+  text-decoration: none;
+}
+
+.job-detail-overview__similar-link svg {
+  flex: none;
+}
+
+.job-detail-overview__similar-link:hover {
+  background: #ffe5e7;
+  color: #861b2e;
+}
+
+.job-detail-overview__similar-link:focus-visible {
+  outline: 2px solid #9d2437;
+  outline-offset: 3px;
 }
 
 .job-detail-overview__body {

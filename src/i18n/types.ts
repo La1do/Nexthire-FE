@@ -1203,6 +1203,8 @@ export type AdminCompaniesTranslations = {
 }
 
 export type JobDetailTranslations = {
+  overviewTitle: string
+  findSimilarJobs: string
   routeLabel: string
   backToSearch: string
   states: {

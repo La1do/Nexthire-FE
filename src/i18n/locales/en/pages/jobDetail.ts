@@ -1,6 +1,8 @@
 import type { JobDetailTranslations } from '../../../types'
 
 export const jobDetail: JobDetailTranslations = {
+  overviewTitle: 'Overview',
+  findSimilarJobs: 'Find similar jobs',
   routeLabel: 'Job detail',
   backToSearch: 'Back to search results',
   states: {
