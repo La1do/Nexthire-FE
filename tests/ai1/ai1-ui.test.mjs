@@ -296,6 +296,7 @@ test('grouped requirement list separates matched and need-review items without t
   assert.match(html, /Chưa đạt<\/span><span class="ai1-evidence__filter-count">1<\/span>/)
   assert.ok(html.includes(ai1Copy.vi.hasEvidenceGroup))
   assert.ok(html.includes(ai1Copy.vi.needReviewGroup))
+  assert.ok(html.indexOf(ai1Copy.vi.hasEvidenceGroup) < html.indexOf(ai1Copy.vi.needReviewGroup))
   const matchedDetail = render({ status: 'loaded', review: parse({ ...review, requirements: [q1] }) })
   const warningDetail = render({ status: 'loaded', review: parse({ ...review, requirements: [q3] }) })
   assert.ok(warningDetail.includes(ai1Copy.vi.warningText.EXPLICIT_NEGATION_CUE))

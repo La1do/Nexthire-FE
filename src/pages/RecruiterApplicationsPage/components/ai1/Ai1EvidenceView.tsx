@@ -687,15 +687,15 @@ function Review({
             <p className="ai1-evidence__empty-filter">{copy.emptyFilterResult}</p>
           ) : (
             <div className="ai1-evidence__groups">
-              {needReviewItems.length > 0 ? (
+              {matchedItems.length > 0 ? (
                 <section className="ai1-evidence__section">
-                  <header className="ai1-evidence__section-head is-warning">
-                    <AlertTriangle size={16} aria-hidden="true" />
-                    <h4>{copy.needReviewGroup}</h4>
-                    <span className="ai1-evidence__section-count">{needReviewItems.length}</span>
+                  <header className="ai1-evidence__section-head is-matched">
+                    <CheckCircle2 size={16} aria-hidden="true" />
+                    <h4>{copy.hasEvidenceGroup}</h4>
+                    <span className="ai1-evidence__section-count">{matchedItems.length}</span>
                   </header>
                   <div className="ai1-evidence__cards">
-                    {needReviewItems.map(({ requirement, classification }) => (
+                    {matchedItems.map(({ requirement, classification }) => (
                       <RequirementCard
                         key={requirement.requirementId}
                         q={requirement}
@@ -710,15 +710,15 @@ function Review({
                 </section>
               ) : null}
 
-              {matchedItems.length > 0 ? (
+              {needReviewItems.length > 0 ? (
                 <section className="ai1-evidence__section">
-                  <header className="ai1-evidence__section-head is-matched">
-                    <CheckCircle2 size={16} aria-hidden="true" />
-                    <h4>{copy.hasEvidenceGroup}</h4>
-                    <span className="ai1-evidence__section-count">{matchedItems.length}</span>
+                  <header className="ai1-evidence__section-head is-warning">
+                    <AlertTriangle size={16} aria-hidden="true" />
+                    <h4>{copy.needReviewGroup}</h4>
+                    <span className="ai1-evidence__section-count">{needReviewItems.length}</span>
                   </header>
                   <div className="ai1-evidence__cards">
-                    {matchedItems.map(({ requirement, classification }) => (
+                    {needReviewItems.map(({ requirement, classification }) => (
                       <RequirementCard
                         key={requirement.requirementId}
                         q={requirement}
