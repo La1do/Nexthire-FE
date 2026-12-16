@@ -82,6 +82,10 @@ export function ApplicationProgressTimeline({
   const completedStepIndex = getCompletedStepIndex(application)
   const currentProgressStep = application.currentProgressStep ?? application.progress?.currentProgressStep
   const cancelledEvent = events.find((event) => event.step === 'CANCELLED')
+  const isAllCompleted =
+    completedStepIndex >= orderedSteps.length - 1 ||
+    application.status === 'OFFERED' ||
+    application.status === 'REJECTED'
 
   const completedCount = completedStepIndex >= 0 ? Math.min(completedStepIndex + 1, orderedSteps.length) : 0
 
@@ -106,8 +110,8 @@ export function ApplicationProgressTimeline({
         <ol className="profile-application-progress-steps">
           {orderedSteps.map((step, index) => {
             const event = eventByStep[step]
-            const isCompleted = index < completedStepIndex
-            const isCurrent = index === completedStepIndex
+            const isCompleted = isAllCompleted ? index <= completedStepIndex : index < completedStepIndex
+            const isCurrent = !isAllCompleted && index === completedStepIndex
             const isDone = index <= completedStepIndex
             const isLineDone = index < completedStepIndex
 

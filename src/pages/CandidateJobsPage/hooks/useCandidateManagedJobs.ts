@@ -1,9 +1,11 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { getApiErrorEnvelope } from '../../../lib/api/apiError'
 import { applicationService } from '../../../services/application.service'
+import { jobService } from '../../../services/job.service'
 import { savedJobService } from '../../../services/savedJob.service'
 import { useSavedJobsStore } from '../../../stores/savedJobs.store'
 import type { ApplicationResponse, ApplicationStatus } from '../../../types/application.types'
+import type { PublicJobDetail } from '../../../types/job.types'
 import type { SavedJobItem, SavedJobListResponse, SavedJobStatus } from '../../../types/savedJob.types'
 import { formatSalary } from '../../_utils/jobFormat'
 import type {
@@ -58,7 +60,11 @@ function isUnavailableJobStatus(status: SavedJobStatus | undefined) {
   return Boolean(status && UNAVAILABLE_JOB_STATUSES.has(status))
 }
 
-function getSalarySortValue(job: SavedJobItem) {
+function getSalarySortValue(job: {
+  isSalaryVisible?: boolean
+  salaryMax?: number | null
+  salaryMin?: number | null
+}) {
   if (!job.isSalaryVisible) return 0
   return job.salaryMax ?? job.salaryMin ?? 0
 }
@@ -101,25 +107,42 @@ function toSavedManagedJob(
 
 function toAppliedManagedJob(
   application: ApplicationResponse,
-  fallbackLabel: string,
+  jobDetail: PublicJobDetail | undefined,
+  { fallbackLabel, locale, salaryNegotiableLabel }: UseCandidateManagedJobsOptions,
 ): CandidateManagedJob {
+  const salaryLabel = jobDetail
+    ? formatSalary(
+        {
+          isSalaryVisible: jobDetail.isSalaryVisible,
+          salaryCurrency: jobDetail.salaryCurrency,
+          salaryMax: jobDetail.salaryMax,
+          salaryMin: jobDetail.salaryMin,
+        },
+        locale,
+        salaryNegotiableLabel,
+      )
+    : fallbackLabel
+
+  const deadline = jobDetail?.deadline ?? null
+
   return {
     appliedAt: application.submittedAt,
     applicationId: application.id,
     applicationStatus: application.status,
     companyId: application.companyId,
-    companyLogoUrl: application.companyLogoUrl,
-    companyName: application.companyName || fallbackLabel,
-    deadlineSortValue: 0,
+    companyLogoUrl: application.companyLogoUrl ?? jobDetail?.companyLogoUrl ?? null,
+    companyName: application.companyName || jobDetail?.companyName || fallbackLabel,
+    deadline,
+    deadlineSortValue: timestamp(deadline),
     isApplied: true,
     isSaved: false,
     jobId: application.jobId,
-    location: fallbackLabel,
-    needsAttention: application.status === 'OFFERED',
-    salaryLabel: fallbackLabel,
-    salarySortValue: 0,
+    location: jobDetail?.location || fallbackLabel,
+    needsAttention: application.status === 'OFFERED' || isNearDeadline(deadline),
+    salaryLabel,
+    salarySortValue: jobDetail ? getSalarySortValue(jobDetail) : 0,
     source: 'applied',
-    title: application.jobTitle,
+    title: application.jobTitle || jobDetail?.title || fallbackLabel,
     updatedAt: application.updatedAt,
   }
 }
@@ -143,6 +166,7 @@ function mergeApplicationIntoJob(job: CandidateManagedJob, application: Applicat
 function createCandidateManagedJobs(
   savedJobs: ReadonlyArray<SavedJobItem>,
   applications: ReadonlyArray<ApplicationResponse>,
+  jobDetailsById: Record<string, PublicJobDetail>,
   options: UseCandidateManagedJobsOptions,
 ) {
   const byJobId = new Map<string, CandidateManagedJob>()
@@ -157,7 +181,10 @@ function createCandidateManagedJobs(
     if (currentJob) {
       byJobId.set(application.jobId, mergeApplicationIntoJob(currentJob, application))
     } else {
-      byJobId.set(application.jobId, toAppliedManagedJob(application, options.fallbackLabel))
+      byJobId.set(
+        application.jobId,
+        toAppliedManagedJob(application, jobDetailsById[application.jobId], options),
+      )
     }
   }
 
@@ -207,7 +234,9 @@ export function sortCandidateManagedJobs(
 
   nextJobs.sort((left, right) => {
     if (sort === 'deadline') {
-      if (!left.deadlineSortValue && !right.deadlineSortValue) return getLatestActivityTime(right) - getLatestActivityTime(left)
+      if (!left.deadlineSortValue && !right.deadlineSortValue) {
+        return getLatestActivityTime(right) - getLatestActivityTime(left)
+      }
       if (!left.deadlineSortValue) return 1
       if (!right.deadlineSortValue) return -1
       return left.deadlineSortValue - right.deadlineSortValue
@@ -276,6 +305,28 @@ async function loadAllApplications() {
   return items
 }
 
+async function loadAppliedJobDetails(
+  savedJobs: ReadonlyArray<SavedJobItem>,
+  applications: ReadonlyArray<ApplicationResponse>,
+): Promise<Record<string, PublicJobDetail>> {
+  const savedJobIds = new Set(savedJobs.map((job) => job.jobId))
+  const missingJobIds = Array.from(
+    new Set(applications.map((app) => app.jobId).filter((jobId) => Boolean(jobId) && !savedJobIds.has(jobId))),
+  )
+
+  const detailsRecord: Record<string, PublicJobDetail> = {}
+  if (!missingJobIds.length) return detailsRecord
+
+  const results = await Promise.allSettled(missingJobIds.map((jobId) => jobService.getJobById(jobId)))
+  results.forEach((result, index) => {
+    if (result.status === 'fulfilled' && result.value) {
+      detailsRecord[missingJobIds[index]] = result.value
+    }
+  })
+
+  return detailsRecord
+}
+
 export function useCandidateManagedJobs(
   options: UseCandidateManagedJobsOptions,
 ): CandidateManagedJobsState & CandidateManagedJobsActions {
@@ -284,6 +335,7 @@ export function useCandidateManagedJobs(
   const removeSavedJobFromStore = useSavedJobsStore((state) => state.remove)
   const [savedJobs, setSavedJobs] = useState<SavedJobItem[]>([])
   const [applications, setApplications] = useState<ApplicationResponse[]>([])
+  const [jobDetailsById, setJobDetailsById] = useState<Record<string, PublicJobDetail>>({})
   const [isLoading, setLoading] = useState(true)
   const [error, setError] = useState<string | undefined>(undefined)
   const [actionError, setActionError] = useState<string | undefined>(undefined)
@@ -296,9 +348,11 @@ export function useCandidateManagedJobs(
 
     try {
       const [nextSavedJobs, nextApplications] = await Promise.all([loadAllSavedJobs(), loadAllApplications()])
+      const nextJobDetails = await loadAppliedJobDetails(nextSavedJobs, nextApplications)
       hydrateSavedJobs(nextSavedJobs.map((job) => job.jobId))
       setSavedJobs(nextSavedJobs)
       setApplications(nextApplications)
+      setJobDetailsById(nextJobDetails)
     } catch (loadError) {
       setError(
         getApiErrorEnvelope(loadError)?.error.message ??
@@ -314,8 +368,8 @@ export function useCandidateManagedJobs(
   }, [reload])
 
   const jobs = useMemo(
-    () => createCandidateManagedJobs(savedJobs, applications, options),
-    [applications, options, savedJobs],
+    () => createCandidateManagedJobs(savedJobs, applications, jobDetailsById, options),
+    [applications, jobDetailsById, options, savedJobs],
   )
   const stats = useMemo(() => getCandidateManagedJobsStats(jobs), [jobs])
   const tabCounts = useMemo(() => getCandidateManagedJobTabCounts(jobs), [jobs])

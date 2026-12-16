@@ -1,13 +1,36 @@
 import { Bell } from 'lucide-react'
+import { useNavigate } from 'react-router-dom'
+import { emptySearchParams, serializeSearchParams } from '../../SearchPage/utils/searchParams'
 import type { JobDetailOverviewData } from '../types'
 
 type JobDetailOverviewProps = {
   data?: JobDetailOverviewData
+  jobTitle?: string
+  categoryId?: string | null
   readOnly?: boolean
 }
 
-export function JobDetailOverview({ data, readOnly = false }: JobDetailOverviewProps) {
+export function JobDetailOverview({
+  data,
+  jobTitle,
+  categoryId,
+  readOnly = false,
+}: JobDetailOverviewProps) {
+  const navigate = useNavigate()
+
   if (!data) return null
+
+  function handleFindSimilarJobs() {
+    const specialties = data?.specialties?.map((item) => item.trim()).filter(Boolean) ?? []
+    const keyword = specialties.length > 0 ? specialties.join(' ') : jobTitle?.trim() || ''
+
+    const qs = serializeSearchParams({
+      ...emptySearchParams,
+      keyword,
+      category: categoryId || '',
+    })
+    navigate(qs ? `/search?${qs}` : '/search')
+  }
 
   return (
     <section className="job-detail-card job-detail-overview">
@@ -16,7 +39,7 @@ export function JobDetailOverview({ data, readOnly = false }: JobDetailOverviewP
         {!readOnly && (
           <button
             className="job-detail-overview__alert-btn"
-            onClick={() => alert('Đã bật thông báo việc làm tương tự!')}
+            onClick={handleFindSimilarJobs}
             type="button"
           >
             <Bell size={15} />

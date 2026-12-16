@@ -3349,6 +3349,95 @@ export type AdminJobModerationPoliciesTranslations = {
   }
 }
 
+export type CandidateJobsTranslations = {
+  recommendations: {
+    ariaLabel: string
+    title: string
+    subtitle: string
+    poolDisclaimer: string
+    refreshCvs: string
+    loadingAccount: string
+    loadingCvs: string
+    emptyCvsPrefix: string
+    emptyCvsLink: string
+    emptyCvsSuffix: string
+    selectorLabel: string
+    selectorPlaceholder: string
+    cvUntitled: string
+    parseActions: {
+      start: string
+      retry: string
+      starting: string
+      parsingStatus: string
+      failedAlert: string
+      pollTimeout: string
+      startFailed: string
+    }
+    parseStatuses: Record<'NOT_PARSED' | 'PARSING' | 'PARSED' | 'FAILED', string>
+    results: {
+      ctaInitial: string
+      ctaRefresh: string
+      ctaRetry: string
+      ctaLoading: string
+      matchingStatus: string
+      indexedSummary: string
+      consideredSummary: string
+      warmingNotice: string
+      partialNotice: string
+      shortlistChangedWarning: string
+      searchFallbackPrefix: string
+      searchFallbackLink: string
+      searchFallbackSuffix: string
+    }
+    filters: {
+      ariaLabel: string
+      all: string
+      unapplied: string
+      highMatch: string
+      remoteOrHybrid: string
+      emptyFiltered: string
+      resetFilter: string
+    }
+    card: {
+      rankBadge: string
+      appliedBadge: string
+      matchPercentLabel: string
+      semanticRawTooltip: string
+      keywordScoreLabel: string
+      companyFallback: string
+      metaFallback: string
+      viewJob: string
+      evidenceSummary: string
+      cvSourceTag: string
+      jdSourceTag: string
+      matchedTermsSummary: string
+      matchedTermsCapNote: string
+      inCvLabel: string
+      inJobLabel: string
+    }
+    pagination: {
+      prev: string
+      next: string
+      pageOf: string
+    }
+    sourceLabels: Record<string, string>
+    workingTypes: Record<string, string>
+    experienceLevels: Record<string, string>
+    emptyReasons: Record<
+      'NO_PUBLIC_JOBS' | 'NO_JOBS_ABOVE_THRESHOLD' | 'NO_KEYWORD_OVERLAP' | 'CV_TEXT_EMPTY',
+      string
+    >
+    errors: {
+      parseRequired: string
+      conflict: string
+      notFound: string
+      unauthorized: string
+      serviceUnavailable: string
+      fallback: string
+    }
+  }
+}
+
 export type Translations = {
   common: CommonTranslations
   pages: {
@@ -3361,6 +3450,7 @@ export type Translations = {
     adminSettings: AdminSettingsTranslations
     adminUsers: AdminUsersTranslations
     candidateCvs: CandidateCvsTranslations
+    candidateJobs: CandidateJobsTranslations
     companies: CompaniesTranslations
     comingSoon: ComingSoonTranslations
     candidateSettings: CandidateSettingsTranslations

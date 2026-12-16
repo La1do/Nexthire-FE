@@ -2,6 +2,8 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useLocale, useTranslations } from '../../i18n'
 import { getApiErrorEnvelope } from '../../lib/api/apiError'
 import { applicationService } from '../../services/application.service'
+import { jobService } from '../../services/job.service'
+import type { PublicJobDetail } from '../../types/job.types'
 import { Button } from '../_components'
 import { ApplicationEmptyState } from './components/ApplicationEmptyState'
 import { ApplicationFilters } from './components/ApplicationFilters'
@@ -14,7 +16,7 @@ import './profile-applications.css'
 
 export function ProfileApplicationsPage() {
   const { locale } = useLocale()
-  const { pages } = useTranslations()
+  const { common, pages } = useTranslations()
   const content = pages.profile.applications
   const [activeFilter, setActiveFilter] = useState<ApplicationFilter>('all')
   const [applications, setApplications] = useState<CandidateApplication[]>([])
@@ -41,12 +43,34 @@ export function ProfileApplicationsPage() {
 
     try {
       const response = await applicationService.getMyApplications({ limit: 50, page: 1 })
+      const uniqueJobIds = Array.from(
+        new Set(response.data.map((app) => app.jobId).filter(Boolean)),
+      )
+
+      const jobDetailsById: Record<string, PublicJobDetail> = {}
+      if (uniqueJobIds.length > 0) {
+        const results = await Promise.allSettled(
+          uniqueJobIds.map((jobId) => jobService.getJobById(jobId)),
+        )
+        results.forEach((result, index) => {
+          if (result.status === 'fulfilled' && result.value) {
+            jobDetailsById[uniqueJobIds[index]] = result.value
+          }
+        })
+      }
+
       setApplications(
         response.data.map((application) =>
           createCandidateApplicationFromApi(
             application,
             content.meta.notAvailable,
             content.meta.noCoverLetter,
+            {
+              jobDetail: jobDetailsById[application.jobId],
+              locale,
+              salaryNegotiableLabel: common.job.salaryNegotiable,
+              workingTypeLabels: common.job.workingType,
+            },
           ),
         ),
       )
@@ -55,7 +79,14 @@ export function ProfileApplicationsPage() {
     } finally {
       setLoading(false)
     }
-  }, [content.meta.noCoverLetter, content.meta.notAvailable, content.states.errorDescription])
+  }, [
+    common.job.salaryNegotiable,
+    common.job.workingType,
+    content.meta.noCoverLetter,
+    content.meta.notAvailable,
+    content.states.errorDescription,
+    locale,
+  ])
 
   useEffect(() => {
     void loadApplications()

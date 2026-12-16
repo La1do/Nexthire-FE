@@ -8,6 +8,7 @@ import { adminJobs as enAdminJobs } from './locales/en/pages/adminJobs'
 import { adminSettings as enAdminSettings } from './locales/en/pages/adminSettings'
 import { adminUsers as enAdminUsers } from './locales/en/pages/adminUsers'
 import { candidateCvs as enCandidateCvs } from './locales/en/pages/candidateCvs'
+import { candidateJobs as enCandidateJobs } from './locales/en/pages/candidateJobs'
 import { candidateSettings as enCandidateSettings } from './locales/en/pages/candidateSettings'
 import { comingSoon as enComingSoon } from './locales/en/pages/comingSoon'
 import { companies as enCompanies } from './locales/en/pages/companies'
@@ -39,6 +40,7 @@ import { adminJobs as jaAdminJobs } from './locales/ja/pages/adminJobs'
 import { adminSettings as jaAdminSettings } from './locales/ja/pages/adminSettings'
 import { adminUsers as jaAdminUsers } from './locales/ja/pages/adminUsers'
 import { candidateCvs as jaCandidateCvs } from './locales/ja/pages/candidateCvs'
+import { candidateJobs as jaCandidateJobs } from './locales/ja/pages/candidateJobs'
 import { candidateSettings as jaCandidateSettings } from './locales/ja/pages/candidateSettings'
 import { comingSoon as jaComingSoon } from './locales/ja/pages/comingSoon'
 import { companies as jaCompanies } from './locales/ja/pages/companies'
@@ -70,6 +72,7 @@ import { adminJobs as viAdminJobs } from './locales/vi/pages/adminJobs'
 import { adminSettings as viAdminSettings } from './locales/vi/pages/adminSettings'
 import { adminUsers as viAdminUsers } from './locales/vi/pages/adminUsers'
 import { candidateCvs as viCandidateCvs } from './locales/vi/pages/candidateCvs'
+import { candidateJobs as viCandidateJobs } from './locales/vi/pages/candidateJobs'
 import { candidateSettings as viCandidateSettings } from './locales/vi/pages/candidateSettings'
 import { comingSoon as viComingSoon } from './locales/vi/pages/comingSoon'
 import { companies as viCompanies } from './locales/vi/pages/companies'
@@ -109,6 +112,7 @@ export const translations = {
       adminSettings: enAdminSettings,
       adminUsers: enAdminUsers,
       candidateCvs: enCandidateCvs,
+      candidateJobs: enCandidateJobs,
       candidateSettings: enCandidateSettings,
       companies: enCompanies,
       comingSoon: enComingSoon,
@@ -144,6 +148,7 @@ export const translations = {
       adminSettings: viAdminSettings,
       adminUsers: viAdminUsers,
       candidateCvs: viCandidateCvs,
+      candidateJobs: viCandidateJobs,
       candidateSettings: viCandidateSettings,
       companies: viCompanies,
       comingSoon: viComingSoon,
@@ -179,6 +184,7 @@ export const translations = {
       adminSettings: jaAdminSettings,
       adminUsers: jaAdminUsers,
       candidateCvs: jaCandidateCvs,
+      candidateJobs: jaCandidateJobs,
       candidateSettings: jaCandidateSettings,
       companies: jaCompanies,
       comingSoon: jaComingSoon,

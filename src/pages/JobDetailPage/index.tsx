@@ -80,7 +80,12 @@ export function JobDetailPage({ recruiterPreview = false }: { recruiterPreview?:
         <div className="job-detail-layout">
           <div className="job-detail-content">
             {/* Overview / Tổng quan */}
-            <JobDetailOverview data={job.overview} readOnly={recruiterPreview} />
+            <JobDetailOverview
+              categoryId={'categoryId' in job ? (job.categoryId as string | null) : null}
+              data={job.overview}
+              jobTitle={job.title}
+              readOnly={recruiterPreview}
+            />
 
             {/* Content Sections: Mô tả công việc, Yêu cầu ứng viên, Quyền lợi ứng viên */}
             {sections.map((section) => (
