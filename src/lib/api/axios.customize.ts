@@ -6,6 +6,8 @@ import type {
   InternalAxiosRequestConfig,
 } from 'axios'
 
+import { getApiErrorEnvelope } from './apiError'
+
 type RetryableRequestConfig = InternalAxiosRequestConfig & {
   _retry?: boolean
 }
@@ -34,6 +36,16 @@ type AuthTokens = RefreshTokenResponse['data']['tokens']
 const ACCESS_TOKEN_KEY = 'nexhire_access_token'
 const REFRESH_TOKEN_KEY = 'nexhire_refresh_token'
 const TOKEN_PERSISTENCE_KEY = 'nexhire_token_persistence'
+const SESSION_REVOKED_EVENT = 'nexhire:session-revoked'
+const accountErrorCodes = new Set(['AUTH.ACCOUNT_NOT_ACTIVE', 'AUTH.ACCOUNT_BANNED', 'AUTH.ACCOUNT_ARCHIVED'])
+export type SessionRevocation = { code: string; reason?: string }
+
+export function subscribeToSessionRevocation(listener: (notice: SessionRevocation) => void) {
+  const handler = (event: Event) => listener((event as CustomEvent<SessionRevocation>).detail)
+  window.addEventListener(SESSION_REVOKED_EVENT, handler)
+  return () => window.removeEventListener(SESSION_REVOKED_EVENT, handler)
+}
+
 const REFRESH_TOKEN_ENDPOINT = '/auth/refresh'
 const API_BASE_URL = import.meta.env.VITE_API_BASE_URL as string | undefined
 
@@ -104,7 +116,7 @@ const refreshClient: AxiosInstance = axios.create({
   withCredentials: true,
 })
 
-let isRefreshing = false
+let refreshingToken: string | undefined
 let failedQueue: QueueItem[] = []
 
 const processQueue = (error: unknown, token?: string) => {
@@ -120,11 +132,27 @@ const processQueue = (error: unknown, token?: string) => {
   failedQueue = []
 }
 
+function endRevokedSession(error: unknown) {
+  const failure = getApiErrorEnvelope(error)?.error
+  if (!failure || (!accountErrorCodes.has(failure.code) && failure.code !== 'AUTH.SESSION_REVOKED' &&
+      failure.code !== 'AUTH.INVALID_REFRESH_TOKEN')) return false
+  authTokenStorage.clearTokens()
+  processQueue(error)
+  refreshingToken = undefined
+  const reason = accountErrorCodes.has(failure.code) && failure.message &&
+    !['Account is not active', 'Account is banned', 'Account is archived'].includes(failure.message)
+    ? failure.message : undefined
+  window.dispatchEvent(new CustomEvent<SessionRevocation>(SESSION_REVOKED_EVENT, {
+    detail: { code: failure.code, reason },
+  }))
+  return true
+}
+
 apiClient.interceptors.request.use(
   (config: InternalAxiosRequestConfig) => {
     const token = authTokenStorage.getAccessToken()
 
-    if (token) {
+    if (token && !isPublicAuthRequest(config.url)) {
       config.headers.Authorization = `Bearer ${token}`
     }
 
@@ -143,10 +171,15 @@ apiClient.interceptors.response.use(
       return Promise.reject(error)
     }
 
+    const sentCurrentToken = accessToken && originalRequest.headers.Authorization === `Bearer ${accessToken}`
+    if (sentCurrentToken && !isPublicAuthRequest(originalRequest.url) && endRevokedSession(error)) {
+      return Promise.reject(error)
+    }
+
     if (
       error.response?.status === 401 &&
       !originalRequest._retry &&
-      accessToken &&
+      sentCurrentToken &&
       !isPublicAuthRequest(originalRequest.url)
     ) {
       originalRequest._retry = true
@@ -157,7 +190,7 @@ apiClient.interceptors.response.use(
         return Promise.reject(error)
       }
 
-      if (isRefreshing) {
+      if (refreshingToken === refreshToken) {
         return new Promise((resolve, reject) => {
           failedQueue.push({
             resolve: (token: string) => {
@@ -169,7 +202,8 @@ apiClient.interceptors.response.use(
         })
       }
 
-      isRefreshing = true
+      if (refreshingToken) processQueue(error)
+      refreshingToken = refreshToken
 
       try {
         const response = await refreshClient.post<RefreshTokenResponse>(
@@ -182,17 +216,24 @@ apiClient.interceptors.response.use(
           throw new Error('Missing refreshed access token')
         }
 
+        if (authTokenStorage.getRefreshToken() !== refreshToken) {
+          return Promise.reject(error)
+        }
         authTokenStorage.setTokens(response.data.data.tokens)
         processQueue(null, newAccessToken)
 
         originalRequest.headers.Authorization = `Bearer ${newAccessToken}`
         return apiClient(originalRequest)
       } catch (refreshError) {
-        processQueue(refreshError)
-        authTokenStorage.clearTokens()
+        if (authTokenStorage.getRefreshToken() === refreshToken) {
+          if (!endRevokedSession(refreshError)) {
+            processQueue(refreshError)
+            authTokenStorage.clearTokens()
+          }
+        }
         return Promise.reject(refreshError)
       } finally {
-        isRefreshing = false
+        if (refreshingToken === refreshToken) refreshingToken = undefined
       }
     }
 

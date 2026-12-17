@@ -6,15 +6,23 @@ import {
   useState,
 } from 'react'
 import axios from 'axios'
+import { useQueryClient } from '@tanstack/react-query'
 import type { PropsWithChildren } from 'react'
 import { isLocale, useLocale, useTranslations } from '../i18n'
-import { authTokenStorage } from '../lib/api'
+import { authTokenStorage, subscribeToSessionRevocation } from '../lib/api'
 import { authService } from '../services/auth.service'
 import { currentUserService } from '../services/currentUser.service'
 import { AuthContext } from './authContextValue'
 import { useGlobalLoader } from './useGlobalLoader'
+import { useToast } from './useToast'
 import type { AuthResponse, AuthUser } from '../services/auth.service'
 import type { AuthContextValue, AuthPersistence } from './authContextValue'
+
+const accountSessionMessages = {
+  vi: { suspended: 'Tài khoản đang bị đình chỉ hoặc ngừng hoạt động.', banned: 'Tài khoản đã bị cấm.', archived: 'Tài khoản đã được lưu trữ.', revoked: 'Phiên đăng nhập đã bị thu hồi. Vui lòng đăng nhập lại.' },
+  en: { suspended: 'Your account has been suspended or is inactive.', banned: 'Your account has been banned.', archived: 'Your account has been archived.', revoked: 'Your session has been revoked. Please sign in again.' },
+  ja: { suspended: 'アカウントは一時停止または無効化されています。', banned: 'アカウントは利用禁止になりました。', archived: 'アカウントはアーカイブされました。', revoked: 'セッションが取り消されました。もう一度ログインしてください。' },
+} as const
 
 const AUTH_USER_STORAGE_KEY = 'nexhire_auth_user'
 
@@ -85,7 +93,9 @@ function isSessionExpiredError(error: unknown) {
 
 export function AuthProvider({ children }: PropsWithChildren) {
   const { common } = useTranslations()
-  const { syncLocale } = useLocale()
+  const { locale, syncLocale } = useLocale()
+  const { error: showError } = useToast()
+  const queryClient = useQueryClient()
   const { track: trackGlobalLoader } = useGlobalLoader()
   const hydratedIdentityRef = useRef<string | null>(null)
   const hydrationRequestRef = useRef(0)
@@ -107,11 +117,23 @@ export function AuthProvider({ children }: PropsWithChildren) {
   const userRole = user?.role ?? null
 
   const clearSession = useCallback(() => {
+    hydrationRequestRef.current += 1
     hydratedIdentityRef.current = null
+    setHydratingUser(false)
     authTokenStorage.clearTokens()
     clearStoredUser()
     setUser(null)
   }, [])
+
+  useEffect(() => subscribeToSessionRevocation(({ code, reason }) => {
+    clearSession()
+    queryClient.clear()
+    const copy = accountSessionMessages[locale]
+    const message = code === 'AUTH.ACCOUNT_BANNED' ? copy.banned :
+      code === 'AUTH.ACCOUNT_ARCHIVED' ? copy.archived :
+      code === 'AUTH.ACCOUNT_NOT_ACTIVE' ? copy.suspended : copy.revoked
+    showError(reason ? `${message} ${reason}` : message)
+  }), [clearSession, locale, queryClient, showError])
 
   // Đồng bộ khi tab khác clear token (logout) → user trở về null
   useEffect(() => {
