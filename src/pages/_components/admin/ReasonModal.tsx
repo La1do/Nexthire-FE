@@ -9,6 +9,8 @@ type ReasonModalProps = {
   isOpen: boolean
   isPending?: boolean
   maxLength?: number
+  minLength?: number
+  minLengthMessage?: string
   onCancel: () => void
   onConfirm: (reason: string) => void
   placeholder?: string
@@ -25,6 +27,8 @@ export function ReasonModal({
   isOpen,
   isPending = false,
   maxLength = 500,
+  minLength = 0,
+  minLengthMessage,
   onCancel,
   onConfirm,
   placeholder,
@@ -57,6 +61,10 @@ export function ReasonModal({
     const normalizedReason = reason.trim()
     if (required && !normalizedReason) {
       setError(requiredMessage)
+      return
+    }
+    if (normalizedReason && [...normalizedReason].length < minLength) {
+      setError(minLengthMessage ?? requiredMessage)
       return
     }
     onConfirm(normalizedReason)

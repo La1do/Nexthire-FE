@@ -2,6 +2,7 @@ import type { PropsWithChildren } from 'react'
 import { useEffect, useRef, useState } from 'react'
 import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom'
 import { getAuthUserDisplayName, getInitials, useAuth, useToast } from '../context'
+import { useRecruiterCompanyGate } from '../hooks/useRecruiterCompanyGate'
 import { useTranslations } from '../i18n'
 import { BrandMark, LanguageSwitch } from '../pages/_components'
 import { UserNotificationPopover } from './components/UserNotificationPopover'
@@ -30,6 +31,7 @@ export function RecruiterLayout({ children }: PropsWithChildren) {
   const { common, pages } = useTranslations()
   const content = pages.recruiterHome
   const { logout, user } = useAuth()
+  const { hasCompany, isApproved } = useRecruiterCompanyGate()
   const toast = useToast()
   const navigate = useNavigate()
   const [isSidebarOpen, setSidebarOpen] = useState(false)
@@ -62,10 +64,15 @@ export function RecruiterLayout({ children }: PropsWithChildren) {
   const avatarLabel = user?.logoUrl ? user.companyName ?? displayName : getInitials(displayName)
   const navItems = [
     { href: '/recruiter', label: content.sidebar.overview },
-    { href: '/recruiter/jobs', label: content.sidebar.jobs },
-    { href: '/recruiter/applications', label: pages.recruiterApplications.routeLabel },
-    { href: '/recruiter/candidates', label: content.sidebar.candidates },
+    ...(hasCompany ? [{ href: '/recruiter/jobs', label: content.sidebar.jobs }] : []),
+    ...(isApproved ? [
+      { href: '/recruiter/applications', label: pages.recruiterApplications.routeLabel },
+      { href: '/recruiter/candidates', label: content.sidebar.candidates },
+    ] : []),
     { href: '/recruiter/company', label: content.sidebar.company },
+    ...(!isApproved || isVerificationPath
+      ? [{ href: '/recruiter/verification', label: pages.recruiterVerification.routeLabel }]
+      : []),
     { href: '/recruiter/settings', label: content.sidebar.settings },
   ]
 

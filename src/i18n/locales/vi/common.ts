@@ -61,6 +61,7 @@ export const common = {
       'COMMON.RATE_LIMITED': 'Bạn thao tác quá nhanh, vui lòng thử lại sau.',
       'COMMON.INTERNAL_ERROR': 'Hệ thống đang gặp lỗi, vui lòng thử lại sau.',
       'AUTH.INVALID_CREDENTIALS': 'Email hoặc mật khẩu không đúng.',
+      'AUTH.ACCOUNT_NOT_ACTIVE': 'Tài khoản của bạn đang bị đình chỉ hoặc ngừng hoạt động. Vui lòng kiểm tra hộp thư email đã đăng ký (Gmail nếu bạn dùng Gmail) để xem hướng dẫn kháng cáo.',
       'AUTH.EMAIL_NOT_VERIFIED': 'Bạn cần xác thực email trước khi đăng nhập.',
       'AUTH.GOOGLE_TOKEN_INVALID': 'Phiên đăng nhập Google không hợp lệ. Vui lòng thử lại.',
       'AUTH.GOOGLE_EMAIL_NOT_VERIFIED': 'Email Google của bạn chưa được xác minh.',

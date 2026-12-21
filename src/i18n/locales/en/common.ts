@@ -61,6 +61,7 @@ export const common = {
       'COMMON.RATE_LIMITED': 'You are doing that too quickly. Please try again later.',
       'COMMON.INTERNAL_ERROR': 'The system is having trouble. Please try again later.',
       'AUTH.INVALID_CREDENTIALS': 'Email or password is incorrect.',
+      'AUTH.ACCOUNT_NOT_ACTIVE': 'Your account has been suspended or is inactive. Please check the inbox for your registered email address (Gmail if you use it) for instructions on how to appeal.',
       'AUTH.EMAIL_NOT_VERIFIED': 'You need to verify your email before signing in.',
       'AUTH.GOOGLE_TOKEN_INVALID': 'The Google sign-in token is invalid. Please try again.',
       'AUTH.GOOGLE_EMAIL_NOT_VERIFIED': 'Your Google email is not verified.',

@@ -4,7 +4,7 @@ import { AdminShieldIcon, CandidateIcon, RecruiterIcon, UsersGroupIcon } from '.
 import { useAuth, useToast } from '../../context'
 import { useAdminUserAction, useAdminUsers, useAdminUsersOverview } from '../../hooks/useAdminQueries'
 import { useTranslations } from '../../i18n'
-import { getApiErrorCode } from '../../lib/api/apiError'
+import { getApiActionErrorMessage, getApiErrorCode } from '../../lib/api/apiError'
 import type { AdminUserRole, AdminUserStatus } from '../../types/admin.types'
 import { AdminPagination } from '../_components/admin/AdminPagination'
 import { AdminStatCard } from '../_components/admin/AdminStatCard'
@@ -22,7 +22,7 @@ import './admin-users-page.css'
 const PAGE_SIZE = 20
 
 export function AdminUsersPage() {
-  const { pages } = useTranslations()
+  const { pages, common } = useTranslations()
   const content = pages.adminUsers
   const navigate = useNavigate()
   const toast = useToast()
@@ -61,7 +61,11 @@ export function AdminUsersPage() {
           setPendingAction(null)
         },
         onError: (error) => {
-          toast.error(getApiErrorCode(error) === 'AUTH.CANNOT_MANAGE_SELF' ? content.feedback.cannotManageSelf : content.feedback.actionError)
+          toast.error(
+            getApiErrorCode(error) === 'AUTH.CANNOT_MANAGE_SELF'
+              ? content.feedback.cannotManageSelf
+              : getApiActionErrorMessage(error, content.feedback.actionError, common.apiErrors.byCode),
+          )
         },
       },
     )
@@ -96,7 +100,7 @@ export function AdminUsersPage() {
       </>}
     </div>
     <AdminPagination labels={content.pagination} onPageChange={setPage} page={page} totalPages={totalPages} />
-    <ReasonModal cancelLabel={content.actions.cancel} confirmLabel={pendingAction ? content.actions[pendingAction.action] : content.actions.confirm} description={pendingAction ? content.actions.description.replace('{{name}}', pendingAction.user.name) : undefined} inputLabel={content.actions.reasonLabel} isOpen={Boolean(pendingAction)} isPending={actionMutation.isPending} onCancel={() => setPendingAction(null)} onConfirm={submitAction} placeholder={content.actions.reasonPlaceholder} requiredMessage={content.actions.reasonRequired} title={content.actions.title} />
+    <ReasonModal cancelLabel={content.actions.cancel} confirmLabel={pendingAction ? content.actions[pendingAction.action] : content.actions.confirm} description={pendingAction ? content.actions.description.replace('{{name}}', pendingAction.user.name) : undefined} inputLabel={content.actions.reasonLabel} isOpen={Boolean(pendingAction)} isPending={actionMutation.isPending} minLength={3} minLengthMessage={content.actions.reasonPlaceholder} onCancel={() => setPendingAction(null)} onConfirm={submitAction} placeholder={content.actions.reasonPlaceholder} requiredMessage={content.actions.reasonRequired} title={content.actions.title} />
   </div>
 }
 

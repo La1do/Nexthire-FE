@@ -121,8 +121,8 @@ function BellIcon() {
 }
 
 function getDataString(item: NotificationItem, key: string) {
-  const value = (item.data as Record<string, unknown>)[key]
-  return typeof value === 'string' && value.trim() ? value : null
+  const value = (item.data as Record<string, unknown> | null | undefined)?.[key]
+  return typeof value === 'string' ? value.trim() || null : null
 }
 
 function routeFor(item: NotificationItem, fallbackHref: string) {
@@ -130,15 +130,23 @@ function routeFor(item: NotificationItem, fallbackHref: string) {
 
   if (item.type === 'COMPANY_FOLLOWED_JOB_PUBLISHED') {
     const jobId = getDataString(item, 'jobId')
-    return jobId ? `/jobs/${encodeURIComponent(jobId)}` : fallbackHref
+    return jobId ? `/jobs/${encodeURIComponent(jobId)}` : '/jobs/latest'
   }
 
-  if (item.type === 'APPLICATION_SUBMITTED') {
-    return isRecruiter ? '/recruiter/applications' : '/profile/applications'
+  if (item.type === 'JOB_REVIEW_RESULT_CHANGED' || item.type === 'JOB_REVISION_REVIEW_RESULT_CHANGED') {
+    const jobId = getDataString(item, 'jobId')
+    return isRecruiter
+      ? (jobId ? `/recruiter/jobs/${encodeURIComponent(jobId)}` : '/recruiter/jobs')
+      : '/profile/jobs'
   }
 
-  if (item.type === 'APPLICATION_STAGE_CHANGED') {
-    return '/profile/applications'
+  if (item.type === 'APPLICATION_SUBMITTED' || item.type === 'APPLICATION_STAGE_CHANGED' || item.type === 'APPLICATION_CV_VIEWED') {
+    if (!isRecruiter) return '/profile/applications'
+
+    const applicationId = getDataString(item, 'applicationId')
+    return applicationId
+      ? `/recruiter/applications?${new URLSearchParams({ applicationId })}`
+      : '/recruiter/applications'
   }
 
   if (item.type === 'COMPANY_VERIFICATION_CHANGED') {

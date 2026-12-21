@@ -39,3 +39,27 @@ export function getApiErrorEnvelope(error: unknown) {
 export function getApiErrorCode(error: unknown) {
   return getApiErrorEnvelope(error)?.error.code
 }
+
+export function getApiActionErrorMessage(
+  error: unknown,
+  fallback: string,
+  byCode: Readonly<Record<string, string>>,
+) {
+  const envelope = getApiErrorEnvelope(error)
+  if (!envelope || !axios.isAxiosError(error)) return fallback
+
+  const failure = envelope.error
+  const localized = byCode[failure.code]
+  if (localized) return localized
+
+  // Do not expose exception messages from server-side or upstream failures.
+  const status = error.response?.status ?? 0
+  if (status < 400 || status >= 500) return fallback
+
+  const issues = Array.isArray(failure.details)
+    ? failure.details.flatMap((detail) =>
+        typeof detail?.issue === 'string' && detail.issue.trim() ? [detail.issue.trim()] : [],
+      )
+    : []
+  return issues.join('; ') || (typeof failure.message === 'string' && failure.message.trim()) || fallback
+}

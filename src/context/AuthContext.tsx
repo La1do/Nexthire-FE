@@ -19,9 +19,9 @@ import type { AuthResponse, AuthUser } from '../services/auth.service'
 import type { AuthContextValue, AuthPersistence } from './authContextValue'
 
 const accountSessionMessages = {
-  vi: { suspended: 'Tài khoản đang bị đình chỉ hoặc ngừng hoạt động.', banned: 'Tài khoản đã bị cấm.', archived: 'Tài khoản đã được lưu trữ.', revoked: 'Phiên đăng nhập đã bị thu hồi. Vui lòng đăng nhập lại.' },
-  en: { suspended: 'Your account has been suspended or is inactive.', banned: 'Your account has been banned.', archived: 'Your account has been archived.', revoked: 'Your session has been revoked. Please sign in again.' },
-  ja: { suspended: 'アカウントは一時停止または無効化されています。', banned: 'アカウントは利用禁止になりました。', archived: 'アカウントはアーカイブされました。', revoked: 'セッションが取り消されました。もう一度ログインしてください。' },
+  vi: { banned: 'Tài khoản đã bị cấm.', archived: 'Tài khoản đã được lưu trữ.', revoked: 'Phiên đăng nhập đã bị thu hồi. Vui lòng đăng nhập lại.' },
+  en: { banned: 'Your account has been banned.', archived: 'Your account has been archived.', revoked: 'Your session has been revoked. Please sign in again.' },
+  ja: { banned: 'アカウントは利用禁止になりました。', archived: 'アカウントはアーカイブされました。', revoked: 'セッションが取り消されました。もう一度ログインしてください。' },
 } as const
 
 const AUTH_USER_STORAGE_KEY = 'nexhire_auth_user'
@@ -131,9 +131,9 @@ export function AuthProvider({ children }: PropsWithChildren) {
     const copy = accountSessionMessages[locale]
     const message = code === 'AUTH.ACCOUNT_BANNED' ? copy.banned :
       code === 'AUTH.ACCOUNT_ARCHIVED' ? copy.archived :
-      code === 'AUTH.ACCOUNT_NOT_ACTIVE' ? copy.suspended : copy.revoked
+      code === 'AUTH.ACCOUNT_NOT_ACTIVE' ? (common.apiErrors.byCode[code] ?? copy.revoked) : copy.revoked
     showError(reason ? `${message} ${reason}` : message)
-  }), [clearSession, locale, queryClient, showError])
+  }), [clearSession, common.apiErrors.byCode, locale, queryClient, showError])
 
   // Đồng bộ khi tab khác clear token (logout) → user trở về null
   useEffect(() => {

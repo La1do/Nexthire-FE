@@ -203,43 +203,45 @@ export function ApplicationTable({
                 <AiMatchBadge application={application} labels={matchLabels} />
               </td>
               <td className="recruiter-applications-table__meta">{application.submittedAt}</td>
-              <td className="recruiter-applications-table__actions">
-                <button
-                  aria-label={`${actions.actionView}: ${candidateDisplayName}`}
-                  className="recruiter-applications-icon-button"
-                  onClick={(event) => {
-                    event.stopPropagation()
-                    handlers.onView(application)
-                  }}
-                  title={actions.actionView}
-                  type="button"
-                >
-                  <ViewIcon />
-                </button>
-                <button
-                  aria-label={`${actions.actionEmail}: ${candidateDisplayName}`}
-                  className="recruiter-applications-icon-button"
-                  onClick={(event) => {
-                    event.stopPropagation()
-                    handlers.onEmail(application)
-                  }}
-                  title={actions.actionEmail}
-                  type="button"
-                >
-                  <MailIcon />
-                </button>
-                <button
-                  aria-label={`${actions.actionDownload}: ${candidateDisplayName}`}
-                  className="recruiter-applications-icon-button"
-                  onClick={(event) => {
-                    event.stopPropagation()
-                    handlers.onOpenResume(application)
-                  }}
-                  title={actions.actionDownload}
-                  type="button"
-                >
-                  <ResumeIcon />
-                </button>
+              <td>
+                <div className="recruiter-applications-table__actions">
+                  <button
+                    aria-label={`${actions.actionView}: ${candidateDisplayName}`}
+                    className="recruiter-applications-icon-button"
+                    onClick={(event) => {
+                      event.stopPropagation()
+                      handlers.onView(application)
+                    }}
+                    title={actions.actionView}
+                    type="button"
+                  >
+                    <ViewIcon />
+                  </button>
+                  <button
+                    aria-label={`${actions.actionEmail}: ${candidateDisplayName}`}
+                    className="recruiter-applications-icon-button"
+                    onClick={(event) => {
+                      event.stopPropagation()
+                      handlers.onEmail(application)
+                    }}
+                    title={actions.actionEmail}
+                    type="button"
+                  >
+                    <MailIcon />
+                  </button>
+                  <button
+                    aria-label={`${actions.actionDownload}: ${candidateDisplayName}`}
+                    className="recruiter-applications-icon-button"
+                    onClick={(event) => {
+                      event.stopPropagation()
+                      handlers.onOpenResume(application)
+                    }}
+                    title={actions.actionDownload}
+                    type="button"
+                  >
+                    <ResumeIcon />
+                  </button>
+                </div>
               </td>
             </tr>
             )

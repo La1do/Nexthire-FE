@@ -4,6 +4,7 @@ import { ArrowLeft } from 'lucide-react'
 import { useToast } from '../../context'
 import { useAdminCompanies, useAdminCompanyDocuments, useAdminCompanyStatusAction, useAdminCompanyTrustHistory, useUpdateAdminCompanyTrustLevel, useVerifyAdminCompany } from '../../hooks/useAdminQueries'
 import { useTranslations } from '../../i18n'
+import { getApiActionErrorMessage } from '../../lib/api/apiError'
 import { ErrorState } from '../_components/admin/ErrorState'
 import { LoadingSkeleton } from '../_components/admin/LoadingSkeleton'
 import { ReasonModal } from '../_components/admin/ReasonModal'
@@ -18,7 +19,7 @@ type Action = 'reject' | 'suspend' | 'restore' | 'trust' | null
 
 export function AdminCompanyDetailPage() {
   const { id = '' } = useParams()
-  const { pages } = useTranslations()
+  const { pages, common } = useTranslations()
   const content = pages.adminCompanies
   const toast = useToast()
   const [action, setAction] = useState<Action>(null)
@@ -34,7 +35,9 @@ export function AdminCompanyDetailPage() {
   const pending = verifyMutation.isPending || suspendMutation.isPending || restoreMutation.isPending || trustMutation.isPending
 
   const success = () => { toast.success(content.feedback.actionSuccess); setAction(null) }
-  const failure = () => toast.error(content.feedback.actionError)
+  const failure = (error: unknown) => {
+    toast.error(getApiActionErrorMessage(error, content.feedback.actionError, common.apiErrors.byCode))
+  }
   const approve = () => verifyMutation.mutate({ action: 'APPROVE' }, { onSuccess: success, onError: failure })
   const submitReason = (reason: string) => {
     if (action === 'reject') verifyMutation.mutate({ action: 'REJECT', reason }, { onSuccess: success, onError: failure })
