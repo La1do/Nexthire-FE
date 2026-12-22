@@ -11,7 +11,6 @@ import {
   UserCheck,
   X,
 } from 'lucide-react'
-import { Ai2DemoPanel } from './ai2/Ai2DemoPanel'
 import type { RecruiterApplicationsTranslations } from '../../../i18n/types'
 import type { HrReview } from '../../../types/hr-review.types'
 import type { RecruiterApplicationItem } from '../types'
@@ -498,18 +497,6 @@ export function ApplicationDetailDrawer({
               ) : <p className="ai1-evidence__notice">{text.sheetPending}</p>}
             </div>
             <div className="recruiter-review-tab-content" hidden={reviewTab !== 'profile'}>
-            {reviewTab === 'profile' && (
-              <details>
-                <summary>{text.experimentalOrder}</summary>
-                <Ai2DemoPanel
-                  key={`ai2:${application.id}`}
-                  applicationId={application.id}
-                  jobId={application.jobId}
-                  updatedAt={application.updatedAt}
-                  isMatching={isMatching}
-                />
-              </details>
-            )}
             <section className="recruiter-application-detail-card recruiter-application-detail-card--identity">
               <div className="recruiter-application-detail-card__candidate">
                 <span aria-hidden="true" className="recruiter-applications-avatar">
