@@ -57,6 +57,8 @@ const INFORMATIONAL_REASON_CODES = new Set([
   'PAIR_THRESHOLD_NOT_RETRIEVAL_CALIBRATED',
 ])
 
+const TOP_PASSAGE_MISSING_TOOL = 'TOP_PASSAGE_LACKS_REQUESTED_TOOL_MENTION'
+
 function isBlockingReasonCode(code: string): boolean {
   return !BENIGN_REASON_CODES.has(code) && !INFORMATIONAL_REASON_CODES.has(code)
 }
@@ -97,29 +99,6 @@ function highlightSpan(text: string, span: string | null | undefined) {
   )
 }
 
-function extractMatchingKeywords(reqText: string, passages: HrEvidence[]): string[] {
-  const stopWords = new Set([
-    'with', 'and', 'for', 'the', 'from', 'that', 'this', 'have', 'has', 'are', 'was',
-    'kinh', 'nghiem', 'lam', 'viec', 'voi', 'trong', 'cac', 'duoc', 'cua', 'cho', 'khi',
-    'can', 'biet', 'hieu', 'su', 'dung', 'phat', 'trien', 'xay', 'yeu', 'cau',
-    'nam', 'tu', 'den', 'hoac', 'va', 'nhu', 've', 'mot', 'nhung', 'nhieu', 'tot',
-  ])
-  const reqTokens = reqText
-    .split(/[\s,;()/]+/)
-    .map((t) => t.trim())
-    .filter((t) => t.length >= 2 && !stopWords.has(t.toLowerCase()))
-
-  const matched = new Set<string>()
-  const corpus = passages.map((p) => p.text.toLowerCase()).join(' ')
-  for (const token of reqTokens) {
-    const clean = token.replace(/^[^a-zA-Z0-9\u00C0-\u1EF9]+|[^a-zA-Z0-9\u00C0-\u1EF9+#.]+$/g, '')
-    if (clean.length >= 2 && corpus.includes(clean.toLowerCase())) {
-      matched.add(clean)
-    }
-  }
-  return Array.from(matched).slice(0, 5)
-}
-
 function filterUsableEvidence(items: HrEvidence[]): HrEvidence[] {
   return items.filter((h) => !hasLexicalPenalty(h))
 }
@@ -138,9 +117,15 @@ function classifyRequirement(q: HrRequirement): {
 } {
   const usableEvidence = getAllUsableEvidence(q)
   const directEvidence = filterUsableEvidence(q.evidence)
-  const preview = selectEvidencePreview(directEvidence, q.text, isSkillRequirement(q))
+  const listedSkill = isSkillRequirement(q)
+  const requireTool = !listedSkill && (q.reasonCodes ?? []).includes(TOP_PASSAGE_MISSING_TOOL)
+  const preview = selectEvidencePreview(directEvidence, q.text, listedSkill, requireTool)
   const activeHit = preview.index !== null ? directEvidence[preview.index] : usableEvidence[0]
-  const reqWarnings = (q.reasonCodes ?? []).filter(isBlockingReasonCode)
+  const laterPassageResolvesMissingTool =
+    requireTool && q.retrievalStatus === 'CANDIDATE_EVIDENCE' &&
+    preview.index !== null && !preview.needsContext && activeHit !== q.evidence[0]
+  const reqWarnings = (q.reasonCodes ?? []).filter(code =>
+    isBlockingReasonCode(code) && !(laterPassageResolvesMissingTool && code === TOP_PASSAGE_MISSING_TOOL))
   const hitWarnings = (activeHit?.reasonCodes ?? []).filter(isBlockingReasonCode)
   const hasNegation =
     reqWarnings.includes('EXPLICIT_NEGATION_CUE') ||
@@ -225,6 +210,7 @@ function Evidence({
   items,
   requirementText,
   listedSkill = false,
+  requireToolInWorkSentence = false,
   emptyText,
   copy,
   onJumpToPdf,
@@ -232,12 +218,13 @@ function Evidence({
   items: HrEvidence[]
   requirementText: string
   listedSkill?: boolean
+  requireToolInWorkSentence?: boolean
   emptyText: string
   copy: Ai1Copy
   onJumpToPdf?: (payload: JumpToPdfPayload) => void
 }) {
   const validItems = filterUsableEvidence(items)
-  const preview = selectEvidencePreview(validItems, requirementText, listedSkill)
+  const preview = selectEvidencePreview(validItems, requirementText, listedSkill, requireToolInWorkSentence)
   const [manualIndex, setManualIndex] = useState<number | null>(null)
   useEffect(() => {
     setManualIndex(null)
@@ -262,7 +249,6 @@ function Evidence({
   const sameText = groups.get(selected.text) ?? [{ item: selected, rank: activeIndex + 1 }]
   const sources = [...new Set(sameText.map((entry) => sourceLabel(entry.item.evidenceId, entry.item.source, copy)))]
   const exactSkill = listedSkill && isListedSkillMatch(selected, requirementText)
-  const matchedKeywords = extractMatchingKeywords(requirementText, validItems)
   const truncated = selected.text.length > 480
 
   return (
@@ -312,15 +298,6 @@ function Evidence({
             </span>
           ) : null}
         </div>
-
-        {matchedKeywords.length > 0 ? (
-          <div className="ai1-evidence__keywords">
-            <span className="ai1-evidence__keywords-label">{copy.matchedKeywordsLabel}:</span>
-            {matchedKeywords.map((kw) => (
-              <span key={kw} className="ai1-evidence__keyword-tag">{kw}</span>
-            ))}
-          </div>
-        ) : null}
 
         {sameText.length > 1 ? (
           <p className="ai1-evidence__muted">
@@ -402,6 +379,7 @@ function RequirementDetail({
         items={q.evidence}
         requirementText={q.text}
         listedSkill={isSkillRequirement(q)}
+        requireToolInWorkSentence={!isSkillRequirement(q) && (q.reasonCodes ?? []).includes(TOP_PASSAGE_MISSING_TOOL)}
         emptyText={copy.noEvidence}
         copy={copy}
         onJumpToPdf={onJumpToPdf}
@@ -434,6 +412,7 @@ function RequirementDetail({
                       <Evidence
                         items={c.evidence}
                         requirementText={c.text}
+                        requireToolInWorkSentence={(c.reasonCodes ?? []).includes(TOP_PASSAGE_MISSING_TOOL)}
                         emptyText={copy.noEvidence}
                         copy={copy}
                         onJumpToPdf={onJumpToPdf}

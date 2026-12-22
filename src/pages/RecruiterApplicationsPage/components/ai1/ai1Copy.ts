@@ -12,7 +12,7 @@ export const ai1Copy = {
     summaryMissing: 'Chưa tìm thấy bằng chứng liên quan trong CV.',
     summaryFoundInSkills: 'Tìm thấy trực tiếp trong mục Kỹ năng của ứng viên.',
     skillNotFound: 'Chưa thấy trong hồ sơ ứng viên', skillNotFoundDesc: 'Các đoạn truy hồi chưa xác lập kỹ năng "{skill}"; cần đọc CV gốc, không kết luận toàn bộ hồ sơ thiếu kỹ năng.',
-    matchedKeywordsLabel: 'Từ khóa phát hiện', jumpToPdf: 'Soi trên PDF',
+    jumpToPdf: 'Soi trên PDF',
     sources: { profile: 'Giới thiệu bản thân', summary: 'Giới thiệu bản thân · tóm tắt', headline: 'Giới thiệu bản thân · tiêu đề', skill: 'Kỹ năng liệt kê', experience: 'Kinh nghiệm làm việc', project: 'Dự án', technology: 'Dự án · công nghệ được liệt kê', education: 'Học vấn', certification: 'Chứng chỉ', unknown: 'Mục hồ sơ khác' },
     warningText: {
       UNREVIEWED_DESCRIPTION_FALLBACK: 'Đang dùng mô tả JD khi chưa có yêu cầu riêng; HR cần kiểm tra lại yêu cầu.',
@@ -59,7 +59,7 @@ export const ai1Copy = {
     summaryMissing: 'No supporting evidence found in the CV.',
     summaryFoundInSkills: 'Mentioned directly in candidate Skills section.',
     skillNotFound: 'Not found in candidate profile', skillNotFoundDesc: 'The candidate did not mention skill "{skill}" in Skills, Experience or Projects.',
-    matchedKeywordsLabel: 'Detected keywords', jumpToPdf: 'Locate on PDF',
+    jumpToPdf: 'Locate on PDF',
     sources: { profile: 'Personal profile', summary: 'Personal profile · summary', headline: 'Personal profile · headline', skill: 'Listed skills', experience: 'Work experience', project: 'Projects', technology: 'Projects · listed technologies', education: 'Education', certification: 'Certifications', unknown: 'Other profile section' },
     warningText: {
       UNREVIEWED_DESCRIPTION_FALLBACK: 'Using the JD description because separate requirements are unavailable; HR should check the requirements.',
@@ -106,7 +106,7 @@ export const ai1Copy = {
     summaryMissing: 'CV内に関連する根拠が見つかりませんでした。',
     summaryFoundInSkills: '候補者のスキル欄に直接記載があります。',
     skillNotFound: '候補者プロフィールに未記載', skillNotFoundDesc: '候補者のスキル・職歴・プロジェクトに「{skill}」の記載は見つかりませんでした。',
-    matchedKeywordsLabel: '検出されたキーワード', jumpToPdf: 'PDFで確認',
+    jumpToPdf: 'PDFで確認',
     sources: { profile: '自己紹介', summary: '自己紹介 · 概要', headline: '自己紹介 · 見出し', skill: '記載スキル', experience: '職務経歴', project: 'プロジェクト', technology: 'プロジェクト · 記載技術', education: '学歴', certification: '資格', unknown: 'その他のCV項目' },
     warningText: {
       UNREVIEWED_DESCRIPTION_FALLBACK: '個別要件がないため求人説明を使用しています。HRが要件を確認してください。',

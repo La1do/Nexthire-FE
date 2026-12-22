@@ -663,3 +663,46 @@ test('a sandbox fragment is not prioritized and a leading limitation remains vis
   assert.equal(result.index, 0)
   assert.equal(result.needsContext, true)
 })
+
+test('later work evidence resolves a leading passage tool warning without changing retrieval gates', () => {
+  const review = ready()
+  const q = review.requirements[0]
+  const hit = (evidenceId, source, text, similarityScore, reasonCodes = []) => ({
+    evidenceId, source, text, similarityScore, reasonCodes,
+    scoreMeaning: 'COSINE_RETRIEVAL_SIMILARITY_NOT_SUPPORT_PROBABILITY',
+  })
+  const topPassage = hit('experiences/0', 'experience', 'Built order processing services with NestJS.', 81)
+  const skills = hit('skills/0', 'skill', 'REST API', 76)
+  const positive = hit('experiences/1', 'experience', 'Developed REST endpoints for order processing with NestJS.', 72)
+  const topWarning = 'TOP_PASSAGE_LACKS_REQUESTED_TOOL_MENTION'
+  Object.assign(q, {
+    requirementId: 'requirements/0', text: 'Build REST APIs for order processing with NestJS.',
+    retrievalStatus: 'CANDIDATE_EVIDENCE', reasonCodes: [topWarning],
+    components: null, allOf: null, jointContextRequired: false,
+  })
+  review.requirements = [q]
+  const show = () => render({ status: 'loaded', review: parse(review) }, 'en')
+  for (const [number, evidence] of [[2, [topPassage, positive]], [3, [topPassage, skills, positive]]]) {
+    q.evidence = evidence
+    const html = show()
+    assert.match(html, /ai1-evidence__card--matched/)
+    assert.ok(html.includes('aria-pressed="true">Passage ' + number + '<'))
+    assert.doesNotMatch(html, /Detected keywords|ai1-evidence__keyword-tag/)
+  }
+
+  q.evidence = [topPassage, positive]
+  for (const status of ['INSUFFICIENT_SIGNAL', 'REVIEW_REQUIRED']) {
+    q.retrievalStatus = status
+    assert.match(show(), /ai1-evidence__card--warning/)
+  }
+  q.retrievalStatus = 'CANDIDATE_EVIDENCE'
+  q.reasonCodes = [topWarning, 'TOOL_MENTION_WITH_NEGATION_REQUIRES_REVIEW']
+  assert.match(show(), /ai1-evidence__card--warning/)
+  q.reasonCodes = [topWarning]
+  q.evidence = [topPassage, skills]
+  assert.match(show(), /ai1-evidence__card--warning/)
+  q.evidence = [topPassage, { ...positive, text: 'Never developed REST endpoints for order processing with NestJS.' }]
+  assert.match(show(), /ai1-evidence__card--warning/)
+  q.evidence = [topPassage, { ...positive, reasonCodes: ['EXPLICIT_NEGATION_CUE'] }]
+  assert.match(show(), /ai1-evidence__card--warning/)
+})

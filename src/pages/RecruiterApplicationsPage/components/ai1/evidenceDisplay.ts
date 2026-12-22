@@ -3,6 +3,13 @@ import type { HrEvidence } from '../../../../types/hr-review.types'
 const restLabel = /^rest(?:ful)?[\s-]+(?:apis?|endpoints?)$/i
 const restMention = /\brest(?:ful)?[\s-]+(?:apis?|endpoints?)\b/g
 
+// Match the technology aliases used by the matching service's passage diagnostic.
+const requestedToolPatterns = [
+  'node\\.?js', 'typescript', 'postgres(?:ql)?', 'mysql', 'git',
+  'aws|amazon web services', 'python', 'docker', 'authentication|auth|xác thực',
+  'rbac|role[ -]based access control|role guards?|phân quyền', restLabel.source.slice(1, -1),
+].map(pattern => new RegExp(String.raw`(?<![\p{L}\p{N}_])(?:${pattern})(?![\p{L}\p{N}_])`, 'iu'))
+
 const ignoredWords = new Set((
   'the a an and or in on at to for of with from by as is are be not ' +
   'experience knowledge skills years year at least must mandatory preferred required have timely ' +
@@ -49,7 +56,12 @@ function hasWorkContext(hit: HrEvidence): boolean {
  * Pick a passage to open first. This affects presentation only. The retrieved
  * passages, model ranks and scores remain available for HR to inspect.
  */
-export function selectEvidencePreview(items: readonly HrEvidence[], requirement: string, listedSkill = false) {
+export function selectEvidencePreview(
+  items: readonly HrEvidence[],
+  requirement: string,
+  listedSkill = false,
+  requireToolInWorkSentence = false,
+) {
   if (/[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}]/u.test(requirement)) {
     return { index: items.length ? 0 : null, needsContext: false }
   }
@@ -66,14 +78,18 @@ export function selectEvidencePreview(items: readonly HrEvidence[], requirement:
     const index = items.findIndex(hit => isListedSkillMatch(hit, requirement))
     if (index >= 0) return { index, needsContext: false }
   }
+  const requestedTools = requireToolInWorkSentence ? requestedToolPatterns.filter(tool => tool.test(requirement)) : []
   const needsProduction = production.test(normalized(requirement))
   const minAnchors = Math.max(1, Math.ceil(anchors.length / 2))
   let best: number | null = null
   let bestStrength = 0
 
   items.forEach((hit, index) => {
-    if (!hasWorkContext(hit)) return
-    for (const sentence of normalized(hit.text).split(/(?<=[.!?])\s+|\n+/)) {
+    if (!hasWorkContext(hit) || hit.reasonCodes?.some(code =>
+      code === 'EXPLICIT_NEGATION_CUE' || code === 'TOOL_MENTION_WITH_NEGATION_REQUIRES_REVIEW')) return
+    for (const passage of hit.text.split(/(?<=[.!?])\s+|\n+/)) {
+      if (requireToolInWorkSentence && !requestedTools.some(tool => tool.test(passage))) continue
+      const sentence = normalized(passage)
       if (limitation.test(sentence) || (needsProduction && !production.test(sentence))) continue
       const words = terms(sentence)
       const matchingAnchors = anchors.filter(term => words.has(term)).length

@@ -509,28 +509,6 @@
   color: #065f46;
 }
 
-.ai1-evidence__keywords {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 6px;
-  font-size: 0.75rem;
-}
-
-.ai1-evidence__keywords-label {
-  color: var(--color-text-muted, #6b7280);
-  font-weight: 600;
-}
-
-.ai1-evidence__keyword-tag {
-  padding: 2px 8px;
-  border-radius: 6px;
-  background: var(--color-home-accent-soft, #ecfdf5);
-  color: #065f46;
-  border: 1px solid #a7f3d0;
-  font-weight: 600;
-}
-
 .ai1-evidence__quote blockquote {
   margin: 0;
   padding: 10px 12px;
@@ -550,8 +528,8 @@
 .ai1-evidence__span-highlight {
   padding: 1px 4px;
   border-radius: 4px;
-  background: #fef08a;
-  color: #111827;
+  background: var(--color-home-accent-soft, #ecfdf5);
+  color: #065f46;
   font-weight: 600;
 }
 
