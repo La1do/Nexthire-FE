@@ -91,12 +91,12 @@ test('loading/empty/forbidden/network/invalid/not-performed/unavailable explicit
     }
   }
 })
-test('negation/truncation explanations visible as text; raw technical codes hidden', () => {
+test('overview notices stay visible while passage notices and raw codes stay hidden', () => {
   const review = ready(); review.retrievalWarnings = ['M1_CONTEXT_TRUNCATED', 'FUTURE_WARNING']
   review.requirements = [review.requirements[0]]
   review.requirements[0].evidence[0].reasonCodes = ['EXPLICIT_NEGATION_CUE']
   const html = render({ status: 'loaded', review: parse(review) }, 'en', true)
-  assert.ok(html.includes(ai1Copy.en.warningText.EXPLICIT_NEGATION_CUE))
+  assert.ok(!html.includes(ai1Copy.en.warningText.EXPLICIT_NEGATION_CUE))
   assert.ok(html.includes(ai1Copy.en.warningText.M1_CONTEXT_TRUNCATED))
   assert.ok(html.includes(ai1Copy.en.unknownNotice))
   assert.ok(!html.includes('FUTURE_WARNING'))
@@ -137,8 +137,8 @@ test('identical quotes combine visually without technical scores or raw IDs', ()
   assert.equal((html.match(/<blockquote>/g) ?? []).length, 1)
   assert.ok(html.includes('Cùng nội dung tại') && html.includes('3 vị trí'))
   assert.ok(!html.includes(' / 100') && !html.includes('source-0'))
-  assert.ok(html.includes(ai1Copy.vi.warningText.EXPLICIT_NEGATION_CUE))
-  assert.ok(html.includes(ai1Copy.vi.warningText.RETRIEVAL_IS_NOT_ENTAILMENT))
+  assert.ok(!html.includes(ai1Copy.vi.warningText.EXPLICIT_NEGATION_CUE))
+  assert.ok(!html.includes(ai1Copy.vi.warningText.RETRIEVAL_IS_NOT_ENTAILMENT))
   assert.ok(!html.includes('RETRIEVAL_IS_NOT_ENTAILMENT'))
 })
 
@@ -152,7 +152,9 @@ test('selected source disclosure opens readable occurrence labels; technical dis
     assert.ok(sources?.includes(ai1Copy[locale].cvSources))
     assert.equal((sources.match(/<li>/g) ?? []).length, 3)
     assert.ok(!sources.includes('opaque-') && !sources.includes('NEW_UNKNOWN_CODE'))
-    assert.ok(html.includes(ai1Copy[locale].unknownNotice) && !html.includes('NEW_UNKNOWN_CODE'))
+    assert.ok(!html.includes('NEW_UNKNOWN_CODE'))
+    const quote = html.match(/<div class="ai1-evidence__quote"[^>]*>[\s\S]*?<details class="ai1-evidence__sources"/)
+    assert.ok(quote && !quote[0].includes(ai1Copy[locale].unknownNotice))
     assert.ok(!html.includes('ai1-evidence__provenance'))
   }
 })
@@ -175,7 +177,7 @@ test('source paths and importance map without guessing unknown values in all loc
     for (const code of ['UNREVIEWED_DESCRIPTION_FALLBACK','INCOMPLETE_SEMANTIC_SCORING']) {
       const review=ready(); review.requirements = [review.requirements[0]]
       review.requirements[0].reasonCodes=[code]
-      assert.ok(render({status:'loaded',review:parse(review)},locale).includes(ai1Copy[locale].warningText[code]))
+      assert.ok(!render({status:'loaded',review:parse(review)},locale).includes(ai1Copy[locale].warningText[code]))
     }
   }
 })
@@ -206,7 +208,7 @@ test('whole Node.js component and its identical evidence render once, with no on
   }
 })
 
-test('same passages are referenced without repeating quotes; distinct evidence and warning differences remain', () => {
+test('same passages are referenced without repeating quotes and distinct evidence remains', () => {
   const review = ready(); const q = review.requirements[0]
   const part = structuredClone(q.components[0])
   q.evidence = [q.evidence[0]]; q.evidence[0].text = 'Parent evidence.'
@@ -215,7 +217,8 @@ test('same passages are referenced without repeating quotes; distinct evidence a
   q.components = [part]; q.allOf = [[part.componentId]]; review.requirements = [q]
   let html = render({ status: 'loaded', review: parse(review) })
   assert.equal((html.match(/ai1-evidence__passages/g) ?? []).length, 1)
-  assert.ok(html.includes(ai1Copy.vi.sharedEvidence) && html.includes(ai1Copy.vi.warningText.EXPLICIT_NEGATION_CUE))
+  assert.ok(html.includes(ai1Copy.vi.sharedEvidence))
+  assert.ok(!html.includes(ai1Copy.vi.warningText.EXPLICIT_NEGATION_CUE))
   assert.ok(html.includes(part.text))
   part.evidence = [{ ...q.evidence[0], evidenceId: 'distinct-evidence', text: 'Different component evidence.' }]
   q.components = [part]
@@ -299,9 +302,9 @@ test('grouped requirement list separates matched and need-review items without t
   assert.ok(html.indexOf(ai1Copy.vi.hasEvidenceGroup) < html.indexOf(ai1Copy.vi.needReviewGroup))
   const matchedDetail = render({ status: 'loaded', review: parse({ ...review, requirements: [q1] }) })
   const warningDetail = render({ status: 'loaded', review: parse({ ...review, requirements: [q3] }) })
-  assert.ok(warningDetail.includes(ai1Copy.vi.warningText.EXPLICIT_NEGATION_CUE))
-  assert.ok(matchedDetail.includes(ai1Copy.vi.warningText.RETRIEVAL_IS_NOT_ENTAILMENT))
-  assert.ok(matchedDetail.includes(ai1Copy.vi.warningText.PAIR_THRESHOLD_NOT_RETRIEVAL_CALIBRATED))
+  assert.ok(!warningDetail.includes(ai1Copy.vi.warningText.EXPLICIT_NEGATION_CUE))
+  assert.ok(!matchedDetail.includes(ai1Copy.vi.warningText.RETRIEVAL_IS_NOT_ENTAILMENT))
+  assert.ok(!matchedDetail.includes(ai1Copy.vi.warningText.PAIR_THRESHOLD_NOT_RETRIEVAL_CALIBRATED))
   assert.ok(!html.includes('88.0 / 100'))
   assert.ok(!html.includes(ai1Copy.vi.technical))
 })
@@ -604,10 +607,9 @@ test('opens the contextual work passage and preserves the original ranks', () =>
   assert.match(html, /aria-pressed="true">Passage 3</)
   assert.match(html, /<blockquote>Managed production AWS infrastructure with Terraform\.<\/blockquote>/)
   assert.ok(!html.includes('76.0 / 100') && html.includes('Passage 1') && html.includes('Passage 2'))
-  assert.ok(!html.includes(ai1Copy.en.contextNeeded))
 })
 
-test('prompts for context without automatically opening an unrelated quote', () => {
+test('keeps unrelated quotes collapsed and passages selectable without a yellow notice', () => {
   const review = ready()
   const q = review.requirements[0]
   q.text = 'Prepare and file state sales tax returns.'
@@ -616,7 +618,7 @@ test('prompts for context without automatically opening an unrelated quote', () 
   q.allOf = null
   review.requirements = [q]
   const html = render({ status: 'loaded', review: parse(review) }, 'en')
-  assert.ok(html.includes(ai1Copy.en.contextNeeded))
+  assert.ok(!html.includes('ai1-evidence__notice--warning'))
   assert.match(html, /class="ai1-evidence__quote" hidden=""/)
   assert.match(html, /aria-pressed="false">Passage 1</)
   assert.ok(html.includes('Dental Assisting Diploma'))

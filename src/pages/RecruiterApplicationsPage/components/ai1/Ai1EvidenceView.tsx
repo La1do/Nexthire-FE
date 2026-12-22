@@ -51,7 +51,7 @@ type Props = {
 
 const BENIGN_REASON_CODES = new Set(['EXACT_KEYWORD_MATCH', 'EXACT_TERM_MATCH', 'LEXICAL_ABSENT_PENALTY'])
 
-// Model-wide retrieval notices stay visible in the detail, but do not block a requirement.
+// Model-wide retrieval notices do not block a requirement.
 const INFORMATIONAL_REASON_CODES = new Set([
   'RETRIEVAL_IS_NOT_ENTAILMENT',
   'PAIR_THRESHOLD_NOT_RETRIEVAL_CALIBRATED',
@@ -267,10 +267,6 @@ function Evidence({
 
   return (
     <div className="ai1-evidence__passages">
-      {preview.needsContext && manualIndex === null ? (
-        <p className="ai1-evidence__notice ai1-evidence__notice--warning">{copy.contextNeeded}</p>
-      ) : null}
-
       <div className="ai1-evidence__passage-toolbar">
         {validItems.length > 1 || preview.needsContext ? (
           <div className="ai1-evidence__passage-nav" role="group" aria-label={copy.evidence}>
@@ -346,11 +342,6 @@ function Evidence({
           </details>
         ) : null}
 
-        <Warnings
-          codes={[...new Set(sameText.flatMap((entry) => entry.item.reasonCodes ?? []))]}
-          copy={copy}
-        />
-
         {sameText.length > 0 ? (
           <details className="ai1-evidence__sources" open={sameText.length > 1}>
             <summary>{copy.cvSources}</summary>
@@ -406,8 +397,7 @@ function RequirementDetail({
   return (
     <div className="ai1-evidence__detail-body">
       <RetrievalState status={q.retrievalStatus} copy={copy} />
-      {q.jointContextRequired ? <p className="ai1-evidence__notice">{copy.joint}</p> : null}
-      <Warnings codes={q.reasonCodes} copy={copy} />
+      {q.jointContextRequired ? <p className="ai1-evidence__muted">{copy.joint}</p> : null}
       <Evidence
         items={q.evidence}
         requirementText={q.text}
@@ -438,7 +428,6 @@ function RequirementDetail({
                       </span>
                     </div>
                     <RetrievalState status={c.retrievalStatus} copy={copy} />
-                    <Warnings codes={c.reasonCodes} copy={copy} />
                     {shared ? (
                       <p className="ai1-evidence__muted">{copy.sharedEvidence}</p>
                     ) : (
